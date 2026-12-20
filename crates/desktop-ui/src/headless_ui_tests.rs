@@ -20,8 +20,8 @@ use std::time::{Duration, Instant};
 
 use egui::{Event, Key, Modifiers};
 use sitasirs_core_model::{
-    Author, ItemType, Note, Reference, RetractionStatus, SmartFilter, Theme, UiLanguage,
-    VerificationStatus, now_iso8601,
+    Attachment, Author, ItemType, Note, ReadingStatus, Reference, RetractionStatus, SmartFilter,
+    Theme, UiLanguage, VerificationStatus, load_config, now_iso8601,
 };
 use sitasirs_formats::{ReferenceFormat, export_to_path};
 use sitasirs_storage::ListScope;
@@ -179,6 +179,130 @@ impl Harness {
             std::thread::sleep(Duration::from_millis(25));
         }
         ready(app)
+    }
+
+    /// Menjalankan satu frame penuh seperti `run_with`, tetapi mengumpulkan titik tengah galley untuk
+    /// `Shape::Text` yang teksnya persis `label` dari `FullOutput.shapes` **sebelum** `tessellate`.
+    fn label_positions(&mut self, app: &mut SitasiRsApp, label: &str) -> Vec<egui::Pos2> {
+        self.time += 1.0 / 60.0;
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1440.0, 900.0));
+        let mut viewports = egui::ViewportIdMap::default();
+        viewports.insert(
+            egui::ViewportId::ROOT,
+            egui::ViewportInfo {
+                inner_rect: Some(screen),
+                monitor_size: Some(egui::vec2(1920.0, 1080.0)),
+                native_pixels_per_point: Some(1.0),
+                ..egui::ViewportInfo::default()
+            },
+        );
+        let input = egui::RawInput {
+            screen_rect: Some(screen),
+            viewports,
+            time: Some(self.time),
+            focused: true,
+            ..egui::RawInput::default()
+        };
+        let mut out = self.ctx.run_ui(input, |ui| {
+            app.ui_contents(ui);
+        });
+        let mut positions = Vec::new();
+        for cs in &out.shapes {
+            collect_label_positions(&cs.shape, label, &mut positions);
+        }
+        let shapes = std::mem::take(&mut out.shapes);
+        let prims = self.ctx.tessellate(shapes, out.pixels_per_point);
+        out.drop_without_applying_deltas();
+        assert!(
+            prims.len() > 10,
+            "frame pencarian tombol '{label}' harus menghasilkan geometri render nyata"
+        );
+        positions
+    }
+
+    /// Menyuntik satu klik tombol kiri pointer OS-style pada koordinat `pos` (move → down → up → settle).
+    fn click_at(&mut self, app: &mut SitasiRsApp, pos: egui::Pos2) {
+        self.frame(app, vec![Event::PointerMoved(pos)]);
+        self.frame(
+            app,
+            vec![
+                Event::PointerMoved(pos),
+                Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed: true,
+                    modifiers: Modifiers::default(),
+                },
+            ],
+        );
+        self.frame(
+            app,
+            vec![
+                Event::PointerMoved(pos),
+                Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed: false,
+                    modifiers: Modifiers::default(),
+                },
+            ],
+        );
+        self.idle_frames(app, 1);
+    }
+
+    /// Mengklik tombol berlabel `label` lewat event pointer nyata di `ui_contents` sampai efeknya
+    /// (`done`) teramati pada state aplikasi/SQLite. Kandidat yang berada paling bawah di layar dicoba
+    /// lebih dulu (tombol aksi berada di bawah label judul atau tab bar yang teksnya sama).
+    fn click_label_until(
+        &mut self,
+        app: &mut SitasiRsApp,
+        label: &str,
+        mut done: impl FnMut(&SitasiRsApp) -> bool,
+    ) {
+        self.idle_frames(app, 4);
+        let mut cands = self.label_positions(app, label);
+        assert!(
+            !cands.is_empty(),
+            "Label tombol '{label}' harus muncul sebagai teks pada shapes `ui_contents`; status_message={}",
+            app.status_message
+        );
+        cands.sort_by(|a, b| b.y.total_cmp(&a.y));
+        let mut uniq: Vec<egui::Pos2> = Vec::new();
+        for pos in cands {
+            if !uniq
+                .iter()
+                .any(|u| (u.x - pos.x).abs() < 1.0 && (u.y - pos.y).abs() < 1.0)
+            {
+                uniq.push(pos);
+            }
+        }
+        for pos in &uniq {
+            self.click_at(app, *pos);
+            if done(app) {
+                return;
+            }
+        }
+        panic!(
+            "Mengklik tombol '{label}' pada {} kandidat posisi tidak memicu efek yang diharapkan; status_message={}",
+            uniq.len(),
+            app.status_message
+        );
+    }
+}
+
+fn collect_label_positions(shape: &egui::Shape, label: &str, out: &mut Vec<egui::Pos2>) {
+    match shape {
+        egui::Shape::Vec(items) => {
+            for child in items {
+                collect_label_positions(child, label, out);
+            }
+        }
+        egui::Shape::Text(ts) => {
+            if ts.galley.text().trim() == label {
+                out.push(ts.pos + ts.galley.size() * 0.5);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -1317,4 +1441,1128 @@ fn quick_picker_search_modes_and_selection_populate_results() {
 
     app.picker_open = false;
     h.idle_frames(&mut app, 2);
+}
+
+/// Menulis file PDF valid ke `root/<rel_path>` lalu mendaftarkan baris `attachments` di SQLite dengan
+/// `relative_path` relatif (`pdfs/...`) agar aturan kepemilikan file saat `empty_trash` dapat diuji nyata.
+fn write_test_pdf_and_attachment(
+    db: &sitasirs_storage::LibraryDb,
+    root: &Path,
+    reference_id: &str,
+    rel_path: &str,
+) -> Attachment {
+    let full = root.join(rel_path);
+    if let Some(parent) = full.parent() {
+        std::fs::create_dir_all(parent).expect("buat folder induk PDF uji");
+    }
+    let bytes = build_valid_test_pdf(
+        "Lampiran uji integrasi gelombang dua",
+        "Halaman kedua PDF untuk verifikasi penyimpanan",
+    );
+    std::fs::write(&full, &bytes).expect("tulis PDF fisik ke folder temporer");
+    let original_filename = rel_path
+        .rsplit('/')
+        .next()
+        .unwrap_or("lampiran.pdf")
+        .to_string();
+    let att = Attachment {
+        id: sitasirs_core_model::generate_id(),
+        reference_id: reference_id.to_string(),
+        kind: "pdf".to_string(),
+        relative_path: rel_path.to_string(),
+        original_filename,
+        sha256: String::new(),
+        file_size: u64::try_from(bytes.len()).unwrap_or(0),
+        page_count: Some(2),
+        is_scanned: false,
+        extracted_text_indexed: false,
+        added_at: now_iso8601(),
+    };
+    db.save_attachment(&att)
+        .expect("simpan baris attachment ke SQLite");
+    att
+}
+
+// ════════════════════════════════════════════════════════════════════════════════════════
+// Gelombang 2 — 7 uji integrasi UI headless tambahan. Menggunakan klik event pointer nyata pada
+// tombol berlabel di dalam `ui_contents` untuk bagian yang memang mengklik tombol (dicatat eksplisit
+// di komentar dan assertion hasil), serta method aksi domain publik crate untuk setup yang tidak
+// melalui tombol — tidak ada klaim UAT visual/manusia (`needs-manual-uat` tetap berlaku di luar CI).
+// Seluruh jalur di bawah bebas `rfd`, dialog file OS, clipboard, `Command`, COM, maupun HTTP online.
+// ════════════════════════════════════════════════════════════════════════════════════════
+
+#[test]
+fn merger_merge_all_button_enriches_trashes_source_and_undo_redo_roundtrip() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("wave2-merger-merge");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::Indonesian;
+
+    // Hanya ada SATU pasangan duplikat di DB agar `merger_sugs` deterministik berisi 1 elemen.
+    let r_a = insert_ref(
+        &mut app,
+        &make_ref(
+            "Studi Duplikat Kualitas Air Muara Pesisir Headless Gelombang Dua",
+            2024,
+            "10.6155/merge.headless.wave2.1",
+            VerificationStatus::NeedsReview,
+        ),
+    );
+    let r_b = insert_ref(
+        &mut app,
+        &make_ref(
+            "Studi Duplikat Kualitas Air Muara Pesisir Headless Gelombang Dua",
+            2024,
+            "10.6155/merge.headless.wave2.1",
+            VerificationStatus::Verified,
+        ),
+    );
+    assert_ne!(r_a, r_b);
+
+    app.refresh_library_view();
+    app.load_duplicates_into_merger();
+    assert!(app.merger_open, "Smart Duplicate Merger terbuka");
+    assert_eq!(
+        app.merger_sugs.len(),
+        1,
+        "tepat satu pasangan duplikat terdeteksi"
+    );
+    let keep_id = app.merger_sugs[0].keep_id.clone();
+    let merge_id = app.merger_sugs[0].merge_id.clone();
+    assert_ne!(keep_id, merge_id);
+
+    // Siapkan field yang akan diperkaya, tag union, catatan, lampiran, dan koleksi pada item Merge.
+    let mut kref = app.db.get_reference(&keep_id).unwrap().expect("keep ada");
+    kref.publisher.clear();
+    app.db.save_reference(&mut kref).unwrap();
+
+    let mut mref = app.db.get_reference(&merge_id).unwrap().expect("merge ada");
+    mref.publisher = "Penerbit Nusantara Gelombang Dua".to_string();
+    mref.isbn = "9786027788990".to_string();
+    app.db.save_reference(&mut mref).unwrap();
+
+    app.db
+        .set_reference_tags(&keep_id, &["TagAwalKeepWaveDua".to_string()])
+        .unwrap();
+    app.db
+        .set_reference_tags(&merge_id, &["TagBaruMergeWaveDua".to_string()])
+        .unwrap();
+
+    let col = app
+        .db
+        .create_collection("Koleksi Asal Merge Wave Dua", None)
+        .expect("buat koleksi asal merge");
+    app.db
+        .add_to_collections(
+            std::slice::from_ref(&merge_id),
+            std::slice::from_ref(&col.id),
+        )
+        .unwrap();
+
+    let note_id = format!("note-merge-{}", sitasirs_core_model::generate_short_id());
+    app.db
+        .add_note(&Note {
+            id: note_id.clone(),
+            reference_id: merge_id.clone(),
+            page_number: Some(3),
+            quoted_text: Some("Kutipan dari item merge".to_string()),
+            content_md: "Catatan unik milik item merge untuk dipindahkan".to_string(),
+            color: "#F5D76E".to_string(),
+            created_at: now_iso8601(),
+            updated_at: now_iso8601(),
+        })
+        .unwrap();
+
+    let rel_pdf = "pdfs/merge_lampiran_pindah_wave2.pdf";
+    let att = write_test_pdf_and_attachment(&app.db, &ws.root, &merge_id, rel_pdf);
+    let pdf_disk = ws.root.join(rel_pdf);
+    assert!(pdf_disk.is_file(), "PDF awal ada di disk sebelum merge");
+
+    assert!(app.db.notes_for(&keep_id).unwrap().is_empty());
+    assert!(app.db.attachments_for(&keep_id).unwrap().is_empty());
+    assert!(
+        !app.db
+            .reference_collection_ids(&keep_id)
+            .unwrap()
+            .contains(&col.id)
+    );
+
+    // KLIK TOMBOL UI NYATA: "Gabungkan Semua Pasangan" pada jendela merger di `ui_contents`.
+    app.merger_open = true;
+    app.tools.open = false;
+    h.click_label_until(&mut app, "Gabungkan Semua Pasangan", |a| {
+        a.merger_sugs.is_empty()
+    });
+    h.idle_frames(&mut app, 2);
+
+    // Verifikasi di SQLite nyata pasca-merge.
+    let kept = app
+        .db
+        .get_reference(&keep_id)
+        .unwrap()
+        .expect("keep tetap ada");
+    assert!(!kept.is_trashed, "item keep tidak ikut masuk Sampah");
+    assert_eq!(kept.publisher, "Penerbit Nusantara Gelombang Dua");
+    assert_eq!(kept.isbn, "9786027788990");
+    assert_eq!(kept.verification_status, VerificationStatus::Verified);
+    assert!(kept.tags.iter().any(|t| t == "TagAwalKeepWaveDua"));
+    assert!(kept.tags.iter().any(|t| t == "TagBaruMergeWaveDua"));
+
+    let keep_notes = app.db.notes_for(&keep_id).unwrap();
+    assert_eq!(keep_notes.len(), 1);
+    assert_eq!(keep_notes[0].id, note_id);
+    assert!(
+        app.db.notes_for(&merge_id).unwrap().is_empty(),
+        "catatan item merge sudah dipindah dari merge_id"
+    );
+    assert!(
+        app.db
+            .attachments_for(&keep_id)
+            .unwrap()
+            .iter()
+            .any(|a| a.id == att.id && a.reference_id == keep_id),
+        "lampiran item merge pindah menempel ke keep_id di tabel attachments"
+    );
+    assert!(app.db.attachments_for(&merge_id).unwrap().is_empty());
+    assert!(
+        app.db
+            .reference_collection_ids(&keep_id)
+            .unwrap()
+            .contains(&col.id)
+    );
+
+    let merged_row = app
+        .db
+        .get_reference(&merge_id)
+        .unwrap()
+        .expect("merge masih di DB");
+    assert!(
+        merged_row.is_trashed,
+        "item merge hanya dipindah ke Trash (non-destruktif), bukan dihapus"
+    );
+    assert!(
+        app.db
+            .list_references(ListScope::Trash)
+            .unwrap()
+            .iter()
+            .any(|r| r.id == merge_id)
+    );
+    assert!(
+        pdf_disk.is_file(),
+        "file PDF fisik tidak dihapus oleh merge"
+    );
+
+    // Undo mengembalikan snapshot awal lengkap: relasi catatan, lampiran, koleksi, tag, is_trashed.
+    app.undo_action();
+    h.idle_frames(&mut app, 2);
+    assert!(
+        app.db.notes_for(&keep_id).unwrap().is_empty()
+            && app
+                .db
+                .notes_for(&merge_id)
+                .unwrap()
+                .iter()
+                .any(|n| n.id == note_id),
+        "Undo mengembalikan catatan ke reference_id semula"
+    );
+    assert!(
+        app.db.attachments_for(&keep_id).unwrap().is_empty()
+            && app
+                .db
+                .attachments_for(&merge_id)
+                .unwrap()
+                .iter()
+                .any(|a| a.id == att.id),
+        "Undo mengembalikan attachment ke reference_id semula"
+    );
+    assert!(
+        !app.db
+            .reference_collection_ids(&keep_id)
+            .unwrap()
+            .contains(&col.id)
+    );
+    assert!(
+        app.db
+            .reference_collection_ids(&merge_id)
+            .unwrap()
+            .contains(&col.id)
+    );
+    let keep_undo = app.db.get_reference(&keep_id).unwrap().unwrap();
+    assert!(keep_undo.tags.iter().any(|t| t == "TagAwalKeepWaveDua"));
+    assert!(!keep_undo.tags.iter().any(|t| t == "TagBaruMergeWaveDua"));
+    assert!(keep_undo.publisher.is_empty());
+    let merge_undo = app.db.get_reference(&merge_id).unwrap().unwrap();
+    assert!(
+        !merge_undo.is_trashed,
+        "Undo mengeluarkan item merge dari Trash"
+    );
+    assert!(app.db.list_references(ListScope::Trash).unwrap().is_empty());
+
+    // Redo menerapkan kembali penggabungan persis ke keadaan setelah merge.
+    app.redo_action();
+    h.idle_frames(&mut app, 2);
+    assert!(
+        app.db
+            .notes_for(&keep_id)
+            .unwrap()
+            .iter()
+            .any(|n| n.id == note_id)
+    );
+    assert!(
+        app.db
+            .attachments_for(&keep_id)
+            .unwrap()
+            .iter()
+            .any(|a| a.id == att.id)
+    );
+    assert!(
+        app.db
+            .reference_collection_ids(&keep_id)
+            .unwrap()
+            .contains(&col.id)
+    );
+    let keep_redo = app.db.get_reference(&keep_id).unwrap().unwrap();
+    assert!(keep_redo.tags.iter().any(|t| t == "TagBaruMergeWaveDua"));
+    assert_eq!(keep_redo.publisher, "Penerbit Nusantara Gelombang Dua");
+    assert!(
+        app.db.get_reference(&merge_id).unwrap().unwrap().is_trashed,
+        "Redo memasukkan kembali item merge ke Trash"
+    );
+    assert!(pdf_disk.is_file(), "file PDF tetap aman setelah Undo/Redo");
+}
+
+#[test]
+fn trash_restore_and_confirm_dialog_buttons_manage_rows_and_pdf_disk_safely() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("wave2-trash-confirm");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::Indonesian;
+
+    let r_keep = insert_ref(
+        &mut app,
+        &make_ref(
+            "Referensi Pemegang Bersama PDF Utama",
+            2021,
+            "10.6161/keep.shared.wave2",
+            VerificationStatus::Verified,
+        ),
+    );
+    let r_shared_trash = insert_ref(
+        &mut app,
+        &make_ref(
+            "Referensi Duplikat Berkas PDF Bersama",
+            2021,
+            "10.6161/trash.shared.wave2",
+            VerificationStatus::Unresolved,
+        ),
+    );
+    let r_orphan_trash = insert_ref(
+        &mut app,
+        &make_ref(
+            "Referensi Pemilik Tunggal PDF Yatim",
+            2022,
+            "10.6162/trash.orphan.wave2",
+            VerificationStatus::Unresolved,
+        ),
+    );
+    let r_direct_perm = insert_ref(
+        &mut app,
+        &make_ref(
+            "Referensi Dihapus Permanen Tanpa Trash",
+            2023,
+            "10.6163/perm.direct.wave2",
+            VerificationStatus::NeedsReview,
+        ),
+    );
+
+    let rel_shared = "pdfs/wave2_shared_holder.pdf";
+    write_test_pdf_and_attachment(&app.db, &ws.root, &r_keep, rel_shared);
+    write_test_pdf_and_attachment(&app.db, &ws.root, &r_shared_trash, rel_shared);
+    let rel_orphan = "pdfs/wave2_trash_orphan_only.pdf";
+    write_test_pdf_and_attachment(&app.db, &ws.root, &r_orphan_trash, rel_orphan);
+    let shared_disk = ws.root.join(rel_shared);
+    let orphan_disk = ws.root.join(rel_orphan);
+    assert!(shared_disk.is_file() && orphan_disk.is_file());
+
+    // Method aksi aplikasi `move_ids_to_trash` / `restore_ids_from_trash` diuji di SQLite & Undo-nya
+    // (pemulihan UI context-menu berada di menu klik kanan; tombol modal diuji lewat klik pointer di bawah).
+    app.move_ids_to_trash(std::slice::from_ref(&r_shared_trash));
+    assert!(
+        app.db
+            .get_reference(&r_shared_trash)
+            .unwrap()
+            .unwrap()
+            .is_trashed
+    );
+    assert_eq!(app.db.list_references(ListScope::Trash).unwrap().len(), 1);
+
+    app.undo_action();
+    assert!(
+        !app.db
+            .get_reference(&r_shared_trash)
+            .unwrap()
+            .unwrap()
+            .is_trashed
+    );
+    assert!(app.db.list_references(ListScope::Trash).unwrap().is_empty());
+
+    app.move_ids_to_trash(&[r_shared_trash.clone(), r_orphan_trash.clone()]);
+    assert_eq!(app.db.list_references(ListScope::Trash).unwrap().len(), 2);
+
+    app.restore_ids_from_trash(std::slice::from_ref(&r_shared_trash));
+    assert!(
+        !app.db
+            .get_reference(&r_shared_trash)
+            .unwrap()
+            .unwrap()
+            .is_trashed,
+        "restore_ids_from_trash mengembalikan referensi ke pustaka aktif"
+    );
+    assert_eq!(app.db.list_references(ListScope::Trash).unwrap().len(), 1);
+
+    app.move_ids_to_trash(std::slice::from_ref(&r_shared_trash));
+    assert_eq!(app.db.list_references(ListScope::Trash).unwrap().len(), 2);
+
+    // KLIK TOMBOL UI NYATA #1: "Kosongkan Sampah Permanen" di dialog konfirmasi Sampah.
+    app.empty_trash_confirm_open = true;
+    h.click_label_until(&mut app, "Kosongkan Sampah Permanen", |a| {
+        !a.empty_trash_confirm_open
+    });
+
+    assert!(app.db.get_reference(&r_shared_trash).unwrap().is_none());
+    assert!(app.db.get_reference(&r_orphan_trash).unwrap().is_none());
+    assert!(app.db.list_references(ListScope::Trash).unwrap().is_empty());
+    assert!(app.db.attachments_for(&r_orphan_trash).unwrap().is_empty());
+    assert_eq!(
+        app.db.list_references(ListScope::All).unwrap().len(),
+        2,
+        "hanya 2 referensi di Trash yang terhapus dari DB"
+    );
+    assert!(
+        !orphan_disk.is_file(),
+        "file PDF yatim yang tidak lagi dirujuk attachment lain terhapus dari disk"
+    );
+    assert!(
+        shared_disk.is_file(),
+        "file PDF bersama TIDAK dihapus karena masih dirujuk attachment milik referensi aktif"
+    );
+
+    // KLIK TOMBOL UI NYATA #2: "Hapus Permanen" pada konfirmasi hapus langsung item aktif.
+    app.confirm_perm_delete_ids = vec![r_direct_perm.clone()];
+    h.click_label_until(&mut app, "Hapus Permanen", |a| {
+        a.confirm_perm_delete_ids.is_empty()
+    });
+
+    assert!(app.db.get_reference(&r_direct_perm).unwrap().is_none());
+    assert!(
+        app.db.list_references(ListScope::Trash).unwrap().is_empty(),
+        "hapus permanen langsung tidak mengirim baris ke Trash"
+    );
+    let remaining = app.db.list_references(ListScope::All).unwrap();
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(remaining[0].id, r_keep);
+    assert!(shared_disk.is_file());
+
+    app.nav = NavSelection::All;
+    app.refresh_library_view();
+    h.idle_frames(&mut app, 3);
+    assert_eq!(app.visible_refs.len(), 1);
+}
+
+#[test]
+fn collection_dialog_buttons_create_rename_delete_reparent_and_keep_items() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("wave2-collections");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::Indonesian;
+
+    // KLIK TOMBOL UI #1: "Buat Koleksi" untuk koleksi induk.
+    app.open_new_collection_dialog(None);
+    app.new_collection_name = "Induk Koleksi Wave Dua".to_string();
+    h.click_label_until(&mut app, "Buat Koleksi", |a| !a.new_collection_dialog_open);
+
+    let parent_id = app
+        .db
+        .list_collections()
+        .unwrap()
+        .into_iter()
+        .find(|c| c.name == "Induk Koleksi Wave Dua")
+        .expect("koleksi induk dibuat di SQLite")
+        .id;
+    assert_eq!(app.nav, NavSelection::Collection(parent_id.clone()));
+
+    // KLIK TOMBOL UI #2: "Buat Koleksi" sebagai subkoleksi di dalam induk.
+    app.open_new_collection_dialog(Some(parent_id.clone()));
+    app.new_collection_name = "Anak Subkoleksi Wave Dua".to_string();
+    h.click_label_until(&mut app, "Buat Koleksi", |a| !a.new_collection_dialog_open);
+    let child = app
+        .db
+        .list_collections()
+        .unwrap()
+        .into_iter()
+        .find(|c| c.name == "Anak Subkoleksi Wave Dua")
+        .expect("subkoleksi dibuat di SQLite");
+    assert_eq!(child.parent_id, Some(parent_id.clone()));
+    let child_id = child.id.clone();
+
+    // KLIK TOMBOL UI #3: "Buat Koleksi" untuk cucu (anak dari `child_id`).
+    app.open_new_collection_dialog(Some(child_id.clone()));
+    app.new_collection_name = "Cucu Subkoleksi Wave Dua".to_string();
+    h.click_label_until(&mut app, "Buat Koleksi", |a| !a.new_collection_dialog_open);
+    let grandchild_id = app
+        .db
+        .list_collections()
+        .unwrap()
+        .into_iter()
+        .find(|c| c.name == "Cucu Subkoleksi Wave Dua")
+        .expect("cucu dibuat di SQLite")
+        .id;
+    let before_empty_try_count = app.db.list_collections().unwrap().len();
+    assert_eq!(before_empty_try_count, 3);
+
+    // Guard nama kosong: tombol `can` pada UI memang disabled ketika nama kosong, sehingga fungsi guard
+    // domain diverifikasi langsung untuk memastikan DB tidak ditambahi koleksi tanpa nama.
+    app.open_new_collection_dialog(None);
+    app.new_collection_name = "   ".to_string();
+    h.idle_frames(&mut app, 2);
+    app.create_new_collection();
+    assert_eq!(app.status_message, "Nama koleksi tidak boleh kosong.");
+    assert!(app.new_collection_dialog_open);
+    assert_eq!(app.db.list_collections().unwrap().len(), 3);
+    app.new_collection_dialog_open = false;
+
+    // KLIK TOMBOL UI #4: "Simpan Nama" pada dialog rename.
+    app.rename_collection_id = Some(child_id.clone());
+    app.rename_collection_input = "Anak Koleksi Hasil Rename UI".to_string();
+    app.rename_collection_open = true;
+    h.click_label_until(&mut app, "Simpan Nama", |a| !a.rename_collection_open);
+    let renamed = app
+        .db
+        .list_collections()
+        .unwrap()
+        .into_iter()
+        .find(|c| c.id == child_id)
+        .expect("koleksi hasil rename tetap ada dengan id sama");
+    assert_eq!(renamed.name, "Anak Koleksi Hasil Rename UI");
+
+    // Isi referensi ke induk dan satu di antaranya juga ke anak.
+    let rid1 = insert_ref(
+        &mut app,
+        &make_ref(
+            "Referensi Anggota Koleksi Satu",
+            2020,
+            "10.6171/collection.member.one",
+            VerificationStatus::Unresolved,
+        ),
+    );
+    let rid2 = insert_ref(
+        &mut app,
+        &make_ref(
+            "Referensi Anggota Koleksi Dua",
+            2020,
+            "10.6172/collection.member.two",
+            VerificationStatus::Unresolved,
+        ),
+    );
+    app.db
+        .add_to_collections(
+            &[rid1.clone(), rid2.clone()],
+            std::slice::from_ref(&parent_id),
+        )
+        .unwrap();
+    app.db
+        .add_to_collections(std::slice::from_ref(&rid1), std::slice::from_ref(&child_id))
+        .unwrap();
+
+    let in_child = app
+        .db
+        .list_references(ListScope::Collection {
+            collection_id: child_id.clone(),
+            include_subfolders: false,
+        })
+        .unwrap();
+    assert_eq!(in_child.len(), 1);
+    assert_eq!(in_child[0].id, rid1);
+
+    app.navigate_to(NavSelection::Collection(child_id.clone()));
+    h.idle_frames(&mut app, 3);
+    assert_eq!(app.visible_refs.len(), 1);
+    assert_eq!(app.visible_refs[0].id, rid1);
+
+    // KLIK TOMBOL UI #5: "Ya, Hapus Koleksi Saja" — anak/cucu direparent, referensi tidak ikut dihapus.
+    app.delete_collection_confirm = Some((child_id.clone(), renamed.name.clone()));
+    h.click_label_until(&mut app, "Ya, Hapus Koleksi Saja", |a| {
+        a.delete_collection_confirm.is_none()
+    });
+
+    let cols_after = app.db.list_collections().unwrap();
+    assert_eq!(cols_after.len(), 2);
+    assert!(!cols_after.iter().any(|c| c.id == child_id));
+    let grand_after = cols_after
+        .iter()
+        .find(|c| c.id == grandchild_id)
+        .expect("subkoleksi cucu tetap ada");
+    assert_eq!(
+        grand_after.parent_id,
+        Some(parent_id.clone()),
+        "subkoleksi cucu naik satu tingkat ke induk koleksi yang dihapus"
+    );
+    assert_eq!(app.db.list_references(ListScope::All).unwrap().len(), 2);
+    assert!(app.db.get_reference(&rid1).unwrap().is_some());
+    let rid1_cols = app.db.reference_collection_ids(&rid1).unwrap();
+    assert!(!rid1_cols.contains(&child_id));
+    assert!(rid1_cols.contains(&parent_id));
+    assert!(
+        app.db
+            .reference_collection_ids(&rid2)
+            .unwrap()
+            .contains(&parent_id)
+    );
+
+    app.navigate_to(NavSelection::All);
+    h.idle_frames(&mut app, 3);
+    assert_eq!(app.visible_refs.len(), 2);
+}
+
+#[test]
+fn reading_retraction_and_tag_actions_undo_redo_stack_restores_sqlite_in_order() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("wave2-status-undo");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::Indonesian;
+
+    let id1 = insert_ref(
+        &mut app,
+        &make_ref(
+            "Artikel Status Baca Dan Retraksi Uji",
+            2023,
+            "10.6181/status.reading.wave2",
+            VerificationStatus::Unresolved,
+        ),
+    );
+    let id2 = insert_ref(
+        &mut app,
+        &make_ref(
+            "Artikel Tag Undo Lifo Tersendiri",
+            2023,
+            "10.6182/status.tags.wave2",
+            VerificationStatus::Unresolved,
+        ),
+    );
+    let init_reading = app.db.get_reference(&id1).unwrap().unwrap().reading_status;
+    assert_ne!(init_reading, ReadingStatus::Read);
+
+    app.refresh_library_view();
+    app.select_reference(Some(id1.clone()));
+    h.idle_frames(&mut app, 2);
+
+    // Method aksi aplikasi `actions.rs` yang sama dengan yang dipanggil menu bar dipanggil langsung
+    // (panggilan fungsi, bukan klik pointer pada item dropdown), lalu diverifikasi di tabel SQLite.
+    app.set_items_reading_status(std::slice::from_ref(&id1), ReadingStatus::Read);
+    assert_eq!(
+        app.db.get_reference(&id1).unwrap().unwrap().reading_status,
+        ReadingStatus::Read
+    );
+
+    app.set_items_retraction_status(
+        std::slice::from_ref(&id1),
+        RetractionStatus::Retracted,
+        "Ditandai manual oleh pengguna uji headless gelombang 2",
+    );
+    assert_eq!(
+        app.db
+            .get_reference(&id1)
+            .unwrap()
+            .unwrap()
+            .retraction_status,
+        RetractionStatus::Retracted
+    );
+
+    app.db
+        .set_reference_tags(&id2, &["TagUndoWaveDua".to_string()])
+        .unwrap();
+    assert!(
+        app.db
+            .list_by_tag("TagUndoWaveDua")
+            .unwrap()
+            .iter()
+            .any(|r| r.id == id2)
+    );
+    h.idle_frames(&mut app, 2);
+
+    // Tiga Undo berurutan membatalkan tag (terakhir), lalu retraksi, lalu status baca (pertama).
+    app.undo_action();
+    assert!(
+        !app.db
+            .list_by_tag("TagUndoWaveDua")
+            .unwrap()
+            .iter()
+            .any(|r| r.id == id2),
+        "Undo pertama membatalkan perubahan tag terakhir"
+    );
+    assert_eq!(
+        app.db
+            .get_reference(&id1)
+            .unwrap()
+            .unwrap()
+            .retraction_status,
+        RetractionStatus::Retracted
+    );
+
+    app.undo_action();
+    assert_eq!(
+        app.db
+            .get_reference(&id1)
+            .unwrap()
+            .unwrap()
+            .retraction_status,
+        RetractionStatus::None
+    );
+    assert_eq!(
+        app.db.get_reference(&id1).unwrap().unwrap().reading_status,
+        ReadingStatus::Read
+    );
+
+    app.undo_action();
+    assert_eq!(
+        app.db.get_reference(&id1).unwrap().unwrap().reading_status,
+        init_reading
+    );
+
+    // Tiga Redo berurutan mengembalikan status baca, lalu retraksi, lalu tag.
+    app.redo_action();
+    assert_eq!(
+        app.db.get_reference(&id1).unwrap().unwrap().reading_status,
+        ReadingStatus::Read
+    );
+    app.redo_action();
+    assert_eq!(
+        app.db
+            .get_reference(&id1)
+            .unwrap()
+            .unwrap()
+            .retraction_status,
+        RetractionStatus::Retracted
+    );
+    app.redo_action();
+    assert!(
+        app.db
+            .list_by_tag("TagUndoWaveDua")
+            .unwrap()
+            .iter()
+            .any(|r| r.id == id2)
+    );
+
+    app.right_tab = RightTab::Details;
+    h.idle_frames(&mut app, 3);
+    assert_eq!(app.visible_refs.len(), 2);
+}
+
+#[test]
+fn tools_export_and_import_buttons_roundtrip_six_reference_formats_to_collection() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("wave2-formats-roundtrip");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::Indonesian;
+
+    // Koleksi tujuan dibuat lewat method storage sebagai setup; impor nanti ditargetkan ke koleksi ini.
+    let target_col = app
+        .db
+        .create_collection("Koleksi Tujuan Impor Multi Format", None)
+        .expect("buat koleksi tujuan impor");
+
+    let formats = [
+        ReferenceFormat::Bibtex,
+        ReferenceFormat::Ris,
+        ReferenceFormat::EndNoteTagged,
+        ReferenceFormat::Nbib,
+        ReferenceFormat::CslJson,
+        ReferenceFormat::HayagrivaYaml,
+    ];
+    let tokens = [
+        "BibtexTokenNusantara",
+        "RisTokenSamudera",
+        "EnwTokenCakrawala",
+        "NbibTokenGalaksi",
+        "CslJsonTokenLestari",
+        "HayagrivaTokenBahagia",
+    ];
+
+    let mut source_pairs: Vec<(String, String)> = Vec::new();
+    for (i, token) in tokens.iter().enumerate() {
+        let a = make_ref(
+            &format!("{token} Varian Pertama"),
+            2019,
+            &format!("10.4791/wave2fmt.{i}0"),
+            VerificationStatus::NeedsReview,
+        );
+        let b = make_ref(
+            &format!("{token} Varian Kedua"),
+            2022,
+            &format!("10.4791/wave2fmt.{i}1"),
+            VerificationStatus::Verified,
+        );
+        let ia = insert_ref(&mut app, &a);
+        let ib = insert_ref(&mut app, &b);
+        source_pairs.push((ia, ib));
+    }
+
+    for (i, fmt) in formats.into_iter().enumerate() {
+        let (src_a, src_b) = source_pairs[i].clone();
+        let token_lc = tokens[i].to_ascii_lowercase();
+        let dest = ws
+            .root
+            .join(format!("roundtrip_wave2_{i}.{}", fmt.extension()));
+
+        // KLIK TOMBOL UI #1 per format: "Ekspor Pustaka" di tab Tools ExportLibrary
+        // (jalur `export_to_path` lokal langsung dari `export_path`, bukan tombol `Browse`/`rfd`).
+        app.nav = NavSelection::All;
+        app.search_query.clear();
+        app.refresh_library_view();
+        app.checked_ids = vec![src_a.clone(), src_b.clone()];
+        app.tools.open = true;
+        app.tools.tab = ToolsTab::ExportLibrary;
+        app.tools.export_all = false;
+        app.tools.export_fmt = fmt;
+        app.tools.export_path = dest.display().to_string();
+        app.tools.export_status.clear();
+
+        let expected_export_prefix = "Berhasil mengekspor 2 referensi";
+        h.click_label_until(&mut app, "Ekspor Pustaka", |a| {
+            a.tools.export_status.starts_with(expected_export_prefix) && dest.is_file()
+        });
+        assert!(dest.is_file(), "file ekspor {:?} terbentuk di disk", fmt);
+        assert!(std::fs::metadata(&dest).unwrap().len() > 0);
+
+        // Hapus permanen pasangan sumber di DB (setup pembersihan) agar saat berkas yang baru diekspor
+        // diimpor balik melalui tombol UI, pasangan itu benar-benar tersimpan sebagai baris baru.
+        app.db.delete_reference_permanently(&src_a).unwrap();
+        app.db.delete_reference_permanently(&src_b).unwrap();
+        assert!(app.db.get_reference(&src_a).unwrap().is_none());
+        assert!(app.db.get_reference(&src_b).unwrap().is_none());
+
+        // KLIK TOMBOL UI #2 per format: "Impor Berkas" di tab Tools ImportMigrate dengan path eksplisit.
+        app.tools.tab = ToolsTab::ImportMigrate;
+        app.tools.import_path = dest.display().to_string();
+        app.tools.import_status.clear();
+        app.nav = NavSelection::Collection(target_col.id.clone());
+        app.refresh_library_view();
+
+        h.click_label_until(&mut app, "Impor Berkas", |a| {
+            a.tools.import_status.contains("latar belakang")
+        });
+        let done = h.pump_until(&mut app, 20_000, |a| {
+            !a.tools.import_status.is_empty() && !a.tools.import_status.contains("latar belakang")
+        });
+        assert!(
+            done,
+            "impor balik {} selesai tanpa timeout; status={}",
+            fmt.label(),
+            app.tools.import_status
+        );
+
+        let in_col = app
+            .db
+            .list_references(ListScope::Collection {
+                collection_id: target_col.id.clone(),
+                include_subfolders: false,
+            })
+            .unwrap();
+        assert_eq!(
+            in_col.len(),
+            2 * (i + 1),
+            "setiap format menambahkan tepat 2 referensi ke koleksi target di SQLite; putaran={}",
+            fmt.label()
+        );
+        assert_eq!(
+            in_col
+                .iter()
+                .filter(|r| r.title.to_ascii_lowercase().contains(&token_lc))
+                .count(),
+            2,
+            "judul ber-token unik {} kembali utuh dari roundtrip {:?}",
+            tokens[i],
+            fmt
+        );
+        h.idle_frames(&mut app, 2);
+    }
+
+    assert_eq!(app.db.list_references(ListScope::All).unwrap().len(), 12);
+    app.tools.open = false;
+    app.nav = NavSelection::Collection(target_col.id.clone());
+    app.refresh_library_view();
+    h.idle_frames(&mut app, 3);
+    assert_eq!(app.visible_refs.len(), 12);
+}
+
+#[test]
+fn settings_theme_click_csl_ieee_preview_and_local_auto_sync_buttons_write_files() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("wave2-settings-autosync");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::Indonesian;
+    assert_ne!(app.cfg.theme, Theme::Sepia);
+
+    let rid = insert_ref(
+        &mut app,
+        &make_ref(
+            "Judul Untuk Pratinjau IEEE Gelombang Dua",
+            2024,
+            "10.5123/ieee.preview.wave2",
+            VerificationStatus::Verified,
+        ),
+    );
+
+    // KLIK TOMBOL UI #1: pilih tema "Kertas Sepia" di draft settings, lalu #2 klik "Simpan Pengaturan".
+    app.open_settings_modal();
+    h.click_label_until(&mut app, "Kertas Sepia", |a| {
+        a.settings_draft.theme == Theme::Sepia
+    });
+    assert_ne!(app.cfg.theme, Theme::Sepia, "draft belum disimpan ke cfg");
+    assert!(app.settings_open);
+
+    h.click_label_until(&mut app, "Simpan Pengaturan", |a| !a.settings_open);
+    assert_eq!(app.cfg.theme, Theme::Sepia);
+    assert!(!app.settings_open);
+    let (disk_cfg, warn) = load_config(&ws.root);
+    assert!(
+        warn.is_none(),
+        "config.toml dapat diparse ulang tanpa peringatan"
+    );
+    assert_eq!(disk_cfg.theme, Theme::Sepia);
+
+    // Gaya sitasi CSL diubah lewat aksi domain `set_csl_style_id` dan diverifikasi persisten di config.toml
+    // serta benar-benar dipakai ulang oleh `rebuild_preview_cache` di panel kanan saat `ui_contents`.
+    app.set_csl_style_id("ieee");
+    assert_eq!(app.cfg.csl_style_id, "ieee");
+    assert!(app.preview_cache_key.is_empty());
+    let (disk_csl, warn_csl) = load_config(&ws.root);
+    assert!(warn_csl.is_none());
+    assert_eq!(disk_csl.csl_style_id, "ieee");
+
+    app.nav = NavSelection::All;
+    app.refresh_library_view();
+    app.select_reference(Some(rid));
+    app.show_right_panel = true;
+    app.right_tab = RightTab::Preview;
+    app.preview_kind = PreviewKind::Bibliography;
+    app.preview_cache_key.clear();
+    h.idle_frames(&mut app, 3);
+    assert!(app.preview_text.contains("Mukhlis"));
+    assert!(
+        app.preview_layout_note.contains("ieee"),
+        "pratinjau daftar pustaka memakai gaya CSL ieee (note={})",
+        app.preview_layout_note
+    );
+    app.preview_kind = PreviewKind::Citation;
+    app.preview_cache_key.clear();
+    h.idle_frames(&mut app, 2);
+    assert!(!app.preview_text.trim().is_empty());
+
+    // Auto-sync lokal (.bib & .yml ke folder `exports/`) diuji lewat klik checkbox & tombol di tab Ekspor.
+    insert_ref(
+        &mut app,
+        &make_ref(
+            "Bibliografi Sinkron Lokal Wave Dua",
+            2024,
+            "10.5124/autosync.lokal.wave2",
+            VerificationStatus::Unresolved,
+        ),
+    );
+    app.tools.open = true;
+    app.tools.tab = ToolsTab::ExportLibrary;
+    app.cfg.language = UiLanguage::Indonesian;
+    app.cfg.auto_sync_bib = false;
+    app.cfg.auto_sync_yml = false;
+
+    // KLIK UI #3: checkbox Auto-sync BibTeX (.bib) ke exports/.
+    h.click_label_until(&mut app, "Auto-sync BibTeX (.bib) ke exports/", |a| {
+        a.cfg.auto_sync_bib
+    });
+    assert!(h.pump_until(&mut app, 20_000, |a| !a.sync_in_flight));
+
+    // KLIK UI #4: checkbox Auto-sync Hayagriva (.yml) ke exports/.
+    h.click_label_until(&mut app, "Auto-sync Hayagriva (.yml) ke exports/", |a| {
+        a.cfg.auto_sync_yml
+    });
+    assert!(h.pump_until(&mut app, 20_000, |a| !a.sync_in_flight));
+
+    let (cfg_flags, warn_flags) = load_config(&ws.root);
+    assert!(warn_flags.is_none());
+    assert!(cfg_flags.auto_sync_bib && cfg_flags.auto_sync_yml);
+
+    // KLIK UI #5: tombol manual "Sinkronkan references.bib & references.yml Sekarang" (force_manual=true).
+    app.tools.export_status.clear();
+    h.click_label_until(
+        &mut app,
+        "Sinkronkan references.bib & references.yml Sekarang",
+        |a| a.sync_in_flight || !a.tools.export_status.trim().is_empty(),
+    );
+    assert!(
+        h.pump_until(&mut app, 20_000, |a| !a.sync_in_flight),
+        "thread auto-sync manual menyelesaikan penulisan file lokal"
+    );
+    assert!(app.status_message.contains("Sinkron") || !app.tools.export_status.trim().is_empty());
+
+    let bib_path = ws.root.join("exports").join("references.bib");
+    let yml_path = ws.root.join("exports").join("references.yml");
+    assert!(bib_path.is_file(), "exports/references.bib ditulis ke disk");
+    assert!(yml_path.is_file(), "exports/references.yml ditulis ke disk");
+    let bib_text = std::fs::read_to_string(&bib_path).unwrap();
+    let yml_text = std::fs::read_to_string(&yml_path).unwrap();
+    assert!(bib_text.contains('@') && bib_text.contains("Bibliografi Sinkron Lokal Wave Dua"));
+    assert!(
+        yml_text.contains("Bibliografi Sinkron Lokal Wave Dua"),
+        "file Hayagriva YAML lokal memuat judul referensi di SQLite"
+    );
+
+    app.tools.open = false;
+    h.idle_frames(&mut app, 2);
+}
+
+#[test]
+fn backup_json_storage_roundtrip_restores_relations_and_renders_restored_ui() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("wave2-backup-json");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::Indonesian;
+
+    // Tombol Backup/Restore di menu UI produksi melewati picker `rfd` (dilarang di CI Windows headless).
+    // Test ini karena itu sengaja memanggil API file `LibraryDb::write_backup_to_file` & `import_backup_json`
+    // yang dipakai tombol-tombol itu setelah picker memilih path, lalu memverifikasi isi SQLite & render UI.
+    let col_parent = app
+        .db
+        .create_collection("Koleksi Induk Backup JSON", None)
+        .unwrap();
+    let col_child = app
+        .db
+        .create_collection("Subkoleksi Anak Backup JSON", Some(col_parent.id.as_str()))
+        .unwrap();
+
+    let mut base = make_ref(
+        "Referensi Lengkap Untuk Cadangan JSON Gelombang Dua",
+        2023,
+        "10.6190/backup.json.wave2",
+        VerificationStatus::Verified,
+    );
+    base.publisher = "Penerbit Arsip Cadangan".to_string();
+    let rb_id = insert_ref(&mut app, &base);
+    app.db
+        .set_reference_tags(
+            &rb_id,
+            &["TagBackupPertama".to_string(), "TagBackupKedua".to_string()],
+        )
+        .unwrap();
+    app.db
+        .add_to_collections(
+            std::slice::from_ref(&rb_id),
+            std::slice::from_ref(&col_child.id),
+        )
+        .unwrap();
+    app.db
+        .add_note(&Note {
+            id: format!("note-bak-{}", sitasirs_core_model::generate_short_id()),
+            reference_id: rb_id.clone(),
+            page_number: Some(2),
+            quoted_text: Some("Kutipan untuk dicadangkan".to_string()),
+            content_md: "Catatan penting cadangan JSON harus dipulihkan utuh".to_string(),
+            color: "#F5D76E".to_string(),
+            created_at: now_iso8601(),
+            updated_at: now_iso8601(),
+        })
+        .unwrap();
+    let rel_pdf = "pdfs/backup_json_lampiran_utuh.pdf";
+    write_test_pdf_and_attachment(&app.db, &ws.root, &rb_id, rel_pdf);
+
+    let backup_file = ws.root.join("cadangan_pustaka_wave2.json");
+    app.db.write_backup_to_file(&backup_file).unwrap();
+    assert!(backup_file.is_file());
+    let json_text = std::fs::read_to_string(&backup_file).unwrap();
+    assert!(json_text.trim_start().starts_with('{'));
+    assert!(json_text.contains("Referensi Lengkap Untuk Cadangan JSON Gelombang Dua"));
+
+    // Ubah/hancurkan isi pustaka aktif agar pemulihan benar-benar terbukti mengembalikan data yang hilang.
+    app.db.delete_reference_permanently(&rb_id).unwrap();
+    app.db.delete_collection(&col_child.id).unwrap();
+    app.db.delete_collection(&col_parent.id).unwrap();
+    assert!(app.db.list_references(ListScope::All).unwrap().is_empty());
+    assert!(app.db.list_collections().unwrap().is_empty());
+    app.refresh_library_view();
+    h.idle_frames(&mut app, 2);
+
+    // Mode 1: replace_existing = true -> isi lama digantikan persis oleh snapshot JSON.
+    app.db.import_backup_json(&json_text, true).unwrap();
+    let restored = app
+        .db
+        .get_reference(&rb_id)
+        .unwrap()
+        .expect("id asli dipulihkan");
+    assert_eq!(
+        restored.title,
+        "Referensi Lengkap Untuk Cadangan JSON Gelombang Dua"
+    );
+    assert_eq!(restored.publisher, "Penerbit Arsip Cadangan");
+    assert!(restored.tags.iter().any(|t| t == "TagBackupPertama"));
+    assert!(restored.tags.iter().any(|t| t == "TagBackupKedua"));
+
+    let cols = app.db.list_collections().unwrap();
+    assert_eq!(cols.len(), 2);
+    let child_restored = cols
+        .iter()
+        .find(|c| c.id == col_child.id)
+        .expect("anak kembali");
+    assert_eq!(child_restored.parent_id, Some(col_parent.id.clone()));
+    assert!(
+        app.db
+            .reference_collection_ids(&rb_id)
+            .unwrap()
+            .contains(&col_child.id)
+    );
+    assert_eq!(app.db.notes_for(&rb_id).unwrap().len(), 1);
+    assert_eq!(
+        app.db.notes_for(&rb_id).unwrap()[0].content_md,
+        "Catatan penting cadangan JSON harus dipulihkan utuh"
+    );
+    assert!(
+        app.db
+            .attachments_for(&rb_id)
+            .unwrap()
+            .iter()
+            .any(|a| a.relative_path == rel_pdf)
+    );
+
+    app.refresh_sidebar();
+    app.navigate_to(NavSelection::All);
+    app.select_reference(Some(rb_id.clone()));
+    app.show_right_panel = true;
+    app.right_tab = RightTab::Notes;
+    h.idle_frames(&mut app, 3);
+    assert!(app.visible_refs.iter().any(|r| r.id == rb_id));
+    assert_eq!(app.notes_cache.len(), 1);
+
+    // Mode 2: replace_existing = false -> menambah salinan baru tanpa menimpa baris yang sudah ada.
+    app.db.import_backup_json(&json_text, false).unwrap();
+    let all_now = app.db.list_references(ListScope::All).unwrap();
+    assert_eq!(
+        all_now.len(),
+        2,
+        "mode gabung menambah satu baris baru tanpa menimpa"
+    );
+    assert!(all_now.iter().any(|r| r.id == rb_id));
+    assert!(
+        all_now
+            .iter()
+            .any(|r| r.id != rb_id && r.title == restored.title)
+    );
+
+    app.refresh_library_view();
+    h.idle_frames(&mut app, 3);
+    assert_eq!(app.visible_refs.len(), 2);
 }
