@@ -103,7 +103,7 @@ pub fn parse_hayagriva_yaml(text: &str) -> Result<Vec<Reference>, FormatError> {
         }
         Err(primary_err) => {
             // Jalur toleran via `serde_yaml` bila parser ketat Hayagriva gagal karena bentuk field non-standar.
-            let entries = match &yaml_val {
+            let entries: Vec<(String, YValue)> = match &yaml_val {
                 YValue::Mapping(m) => m
                     .iter()
                     .map(|(k, v)| (yaml_key_str(k), v.clone()))
@@ -564,7 +564,7 @@ fn parse_loose_date_str(s: &str) -> (Option<i32>, Option<u32>, Option<u32>) {
         .trim()
         .parse::<i32>()
         .ok()
-        .filter(|y| parts[0].trim().len() == 4);
+        .filter(|_| parts[0].trim().len() == 4);
     let m = parts
         .get(1)
         .and_then(|m| m.trim().parse::<u32>().ok())

@@ -133,7 +133,7 @@ pub fn extract_journal_patterns(text: &str) -> JournalPatterns {
             let candidate = &head[after..slice_end];
             if let Some(found) = candidate
                 .split(|c: char| !c.is_ascii_alphanumeric() && c != '-')
-                .find_map(|tok| crate::identifiers::normalize_issn(tok))
+                .find_map(crate::identifiers::normalize_issn)
             {
                 if is_electronic {
                     if eissn.is_none() {
@@ -381,7 +381,7 @@ pub fn infer_title_from_first_page(text_pages_1_2: &str, links_doi: &[String]) -
                 ]
                 .iter()
                 .any(|g| lower.contains(g));
-            if title_lines.len() >= 1 && likely_author_line {
+            if !title_lines.is_empty() && likely_author_line {
                 mode = "authors";
             } else {
                 title_lines.push((*line).to_string());
@@ -477,7 +477,7 @@ fn extract_keyword_list(line: &str) -> Vec<String> {
         .trim_start_matches(|c: char| c.is_alphabetic() && c != ' ' && !matches!(c, 'k' | 'K'))
         .trim_start_matches(|c: char| c == ':' || c == '—' || c == '-' || c.is_whitespace());
     cleaned
-        .split(|c: char| c == ';' || c == ',')
+        .split([';', ','])
         .map(str::trim)
         .filter(|s| !s.is_empty() && s.len() < 60)
         .map(str::to_string)

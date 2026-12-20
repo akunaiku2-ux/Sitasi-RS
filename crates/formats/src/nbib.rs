@@ -76,7 +76,6 @@ fn record_to_ref(rec: &[(String, String)]) -> Reference {
         verification_reason: "Diimpor dari rekaman PubMed (.nbib)".to_string(),
         ..Reference::default()
     };
-    let mut pmid = String::new();
     let mut pmcid = String::new();
     let mut mesh: Vec<String> = Vec::new();
     let mut ptype: Vec<String> = Vec::new();
@@ -85,9 +84,8 @@ fn record_to_ref(rec: &[(String, String)]) -> Reference {
     for (tag, v) in rec {
         match tag.as_str() {
             "PMID" => {
-                pmid = v.trim().to_string();
                 if r.pmid.is_empty() {
-                    r.pmid = pmid.clone();
+                    r.pmid = v.trim().to_string();
                 }
             }
             "TI" => r.title = v.trim_end_matches('.').trim().to_string(),

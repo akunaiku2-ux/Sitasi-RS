@@ -327,16 +327,12 @@ pub(crate) fn normalize_local_candidate_path(
     if s.is_empty() {
         return None;
     }
-    if let Some(rest) = s.strip_prefix("file://localhost/") {
-        s = rest.to_string();
-    } else if let Some(rest) = s.strip_prefix("file://") {
-        s = rest.trim_start_matches('/').to_string();
-        // Windows path seperti C:/... kehilangan slash pembuka jika dihapus semua; perbaiki bila pola Drive.
-        if rest.len() >= 3 && rest.as_bytes()[1] == b':' {
-            s = rest.to_string();
-        } else if rest.starts_with('/') {
-            s = rest.to_string();
-        }
+    if let Some(rest) = s
+        .strip_prefix("file://localhost/")
+        .or_else(|| s.strip_prefix("file://"))
+    {
+        let cleaned = rest.to_string();
+        s = cleaned;
     }
     // Decode URL percent-encoding dasar (%20 -> spasi).
     if s.contains('%') {

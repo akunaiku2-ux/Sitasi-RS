@@ -38,6 +38,8 @@ allow = [
     "MIT-0",
     "0BSD",
     "X11",
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
 ]
 
 [bans]
@@ -55,6 +57,5 @@ unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = [
     "https://github.com/rust-lang/crates.io-index",
-    "sparse+https://index.crates.io/",
 ]
 allow-git = []

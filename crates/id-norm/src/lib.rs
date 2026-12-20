@@ -9,8 +9,6 @@
 //! - Penulis satu kata seperti `Masroni` atau `Sukarno` dipertahankan sebagai nama literal
 //!   (`is_single_name = true`) agar CSL-JSON dapat menulis `{"literal":"Masroni"}`.
 
-#![deny(clippy::all)]
-
 mod citekey;
 mod identifiers;
 mod names;

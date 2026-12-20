@@ -133,7 +133,6 @@ fn group_to_ref(g: &[(char, String)]) -> Reference {
     let mut extra0 = String::new();
     let mut notes: Vec<String> = Vec::new();
     let mut ed_raws: Vec<String> = Vec::new();
-    let mut ed_codes: Vec<String> = Vec::new();
 
     for (code, val) in g {
         let v = val.trim();
@@ -247,7 +246,7 @@ fn group_to_ref(g: &[(char, String)]) -> Reference {
             }
             'I' => r.publisher = v.to_string(),
             'C' => r.publisher_place = v.to_string(),
-            'L' => r.call_number = v.to_string(),
+            'L' => r.set_extra_str("call_number", v),
             'Y' | 'G' | 'Z' => {
                 // %Y = diterjemahkan, %G = bahasa (bisa juga %G di EndNote), %Z = bahasa asli
                 if *code == 'G' || *code == 'Z' {
@@ -259,7 +258,6 @@ fn group_to_ref(g: &[(char, String)]) -> Reference {
             _ => {
                 if *code != '0' {
                     notes.push(format!("%{code} {v}"));
-                    ed_codes.push(v.clone());
                 }
             }
         }

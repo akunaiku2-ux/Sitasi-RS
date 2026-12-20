@@ -16,7 +16,7 @@ use sitasirs_word_protocol::{
 use crate::app::SitasiRsApp;
 use crate::file_picker::{pick_file, save_file, supports_native_dialog};
 use crate::i18n::tr;
-use crate::state::{FieldChoices, PickerMode, RightTab, ToolsTab};
+use crate::state::{FieldChoices, PickerMode, ToolsTab};
 use crate::theme::palette_for;
 use crate::views_right::render_edit_form_fields;
 use crate::word_ops::{BridgeWordTarget, format_inputs_for, insert_citations_in_port};

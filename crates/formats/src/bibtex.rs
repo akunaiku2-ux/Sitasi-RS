@@ -127,7 +127,7 @@ impl<'a> Cursor<'a> {
         let start = self.pos;
         let mut depth = 1_i32;
         while let Some(c) = self.bump() {
-            if is_char_escaped(&self.s[..self.pos - c.len_utf8()]) {
+            if is_char_escaped(&self.s.as_bytes()[..self.pos - c.len_utf8()]) {
                 continue;
             }
             if c == open {

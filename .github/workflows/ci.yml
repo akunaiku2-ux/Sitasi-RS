@@ -82,6 +82,17 @@ jobs:
           mkdir -p "$LOG_DIR"
           cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core.log"
 
+      - name: Clippy all core crates keep-going (diagnostic discovery; clippy_core gate remains exact)
+        id: clippy_core_keepgoing
+        if: ${ !cancelled() }
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets --keep-going -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core_keepgoing.log"
+
+
       - name: Enforce job gate (all required CI checks must pass)
         if: ${{ !cancelled() }}
         shell: bash
@@ -135,7 +146,7 @@ jobs:
               elseif ($ln -match 'FAILED|failures:|panicked at|denied|exit status') { $isMatch = $true }
               elseif ($ln -match '^(error|warning)\[') { $isMatch = $true }
               if ($isMatch) {
-                $max = [Math]::Min($lines.Count - 1, $i + 8)
+                $max = [Math]::Min($lines.Count - 1, $i + 12)
                 for ($j = $i; $j -le $max; $j++) { $keep[$j] = $true }
               }
             }
@@ -241,6 +252,28 @@ jobs:
           mkdir -p "$LOG_DIR"
           cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core_on_test.log"
 
+      - name: Run all core tests without fail-fast or build abort (diagnostic discovery)
+        id: test_core_keepgoing
+        if: ${ !cancelled() }
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo test --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --no-fail-fast --keep-going 2>&1 | tee "${LOG_DIR}/test_core_keepgoing.log"
+
+
+      - name: Clippy core crates keep-going (diagnostic discovery)
+        id: clippy_core_kg2
+        if: ${ !cancelled() }
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets --keep-going -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core_kg2.log"
+
+
       - name: Enforce job gate (all required CI checks must pass)
         if: ${{ !cancelled() }}
         shell: bash
@@ -290,7 +323,7 @@ jobs:
               elseif ($ln -match 'FAILED|failures:|panicked at|denied|exit status') { $isMatch = $true }
               elseif ($ln -match '^(error|warning)\[') { $isMatch = $true }
               if ($isMatch) {
-                $max = [Math]::Min($lines.Count - 1, $i + 8)
+                $max = [Math]::Min($lines.Count - 1, $i + 12)
                 for ($j = $i; $j -le $max; $j++) { $keep[$j] = $true }
               }
             }
@@ -410,6 +443,17 @@ jobs:
           mkdir -p "$LOG_DIR"
           cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_win.log"
 
+      - name: Clippy entire workspace keep-going on Windows MSVC (diagnostic discovery)
+        id: clippy_win_keepgoing
+        if: ${ !cancelled() }
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc --keep-going -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_win_keepgoing.log"
+
+
       - name: Run entire workspace test suite on Windows MSVC
         id: test_win
         if: ${{ !cancelled() }}
@@ -422,7 +466,7 @@ jobs:
 
       - name: Build release desktop binary SitasiRS.exe
         id: build_release
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.test_win.outcome == 'success' }}
         continue-on-error: true
         shell: bash
         run: |
@@ -603,7 +647,7 @@ jobs:
               elseif ($ln -match 'FAILED|failures:|panicked at|denied|exit status') { $isMatch = $true }
               elseif ($ln -match '^(error|warning)\[') { $isMatch = $true }
               if ($isMatch) {
-                $max = [Math]::Min($lines.Count - 1, $i + 8)
+                $max = [Math]::Min($lines.Count - 1, $i + 12)
                 for ($j = $i; $j -le $max; $j++) { $keep[$j] = $true }
               }
             }

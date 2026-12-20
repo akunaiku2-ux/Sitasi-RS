@@ -374,9 +374,7 @@ pub fn to_sentence_case(input: &str) -> String {
             start_of_clause = false;
         } else {
             let c = chars[i];
-            if matches!(c, '.' | '?' | '!') {
-                start_of_clause = true;
-            } else if c == ':' {
+            if matches!(c, '.' | '?' | '!' | ':') {
                 start_of_clause = true;
             }
             out.push(c);

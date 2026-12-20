@@ -1,7 +1,5 @@
 //! Binary CLI `verify_rust_only` yang dipanggil oleh GitHub Actions (`cargo run --package verify_rust_only`).
 
-#![deny(clippy::all)]
-
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 

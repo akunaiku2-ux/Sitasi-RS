@@ -522,7 +522,7 @@ pub fn normalize_arxiv_id(raw: &str) -> Option<String> {
     if let Some(stripped) = s.strip_suffix(".pdf") {
         s = stripped;
     }
-    s = s.trim_end_matches(|c: char| matches!(c, '.' | ',' | ';' | ')' | ']'));
+    s = s.trim_end_matches(['.', ',', ';', ')', ']']);
     let base = if let Some(vpos) = s.rfind('v') {
         let tail = &s[vpos + 1..];
         if !tail.is_empty() && tail.bytes().all(|b| b.is_ascii_digit()) && vpos >= 4 {

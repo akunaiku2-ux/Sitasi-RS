@@ -81,7 +81,7 @@ fn make_private_sqlite_copy(source: &Path) -> Result<(PrivateCopyDir, PathBuf), 
         path: dir.clone(),
         source: source_err,
     })?;
-    let guard = PrivateCopyDir { dir };
+    let guard = PrivateCopyDir { dir: dir.clone() };
 
     let fname = source
         .file_name()
@@ -500,7 +500,7 @@ pub fn import_from_zotero_sqlite_copy(
         let authors_list = creators_by_item.get(zid).cloned().unwrap_or_default();
 
         let mut r = build_zotero_reference(
-            zid,
+            *zid,
             type_name,
             key,
             fm,

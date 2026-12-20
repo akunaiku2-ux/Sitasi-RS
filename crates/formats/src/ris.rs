@@ -337,7 +337,7 @@ fn record_to_ref(rec: &[(String, String)]) -> Reference {
                     r.language = v.to_string();
                 }
             }
-            "CN" => r.call_number = v.to_string(),
+            "CN" => r.set_extra_str("call_number", v),
             "ID" => {
                 if r.citekey.is_empty() {
                     r.citekey = v.to_string();
@@ -409,7 +409,7 @@ fn push_person(out: &mut Vec<Author>, raw: &str, role: AuthorRole) {
             let p = parse_person(&c);
             let mut fam = p.family_name;
             let mut lit = p.literal_name;
-            let mut is_single = p.is_single_name;
+            let is_single = p.is_single_name;
             if is_single && lit.is_none() && !fam.is_empty() {
                 // `Masroni` dari parser sudah menangani literal_name; fallback ini aman.
                 lit = Some(fam.clone());

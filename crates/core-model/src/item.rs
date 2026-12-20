@@ -3,7 +3,6 @@
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value, json};
 
-use crate::error::ModelError;
 use crate::ids::generate_id;
 use crate::time::{days_since_iso_date, now_iso8601};
 

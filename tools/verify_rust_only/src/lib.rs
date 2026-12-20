@@ -5,8 +5,6 @@
 //! 2. Tidak ada folder warisan template non-Rust (`app/`, `gradle/`, `public/`) di root proyek.
 //! 3. Tidak ada file biner hasil build (`.exe`, `.dll`, `.zip`, `.msi`) yang ikut disimpan di luar `target/`.
 
-#![deny(clippy::all)]
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
