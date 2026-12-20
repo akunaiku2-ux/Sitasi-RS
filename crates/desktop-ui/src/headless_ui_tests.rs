@@ -25,6 +25,7 @@ use sitasirs_core_model::{
 };
 use sitasirs_formats::{ReferenceFormat, export_to_path};
 use sitasirs_storage::ListScope;
+use sitasirs_word_protocol::{export_clean_docx_file, import_traveling_library, inspect_docx};
 
 use crate::app::SitasiRsApp;
 use crate::state::{
