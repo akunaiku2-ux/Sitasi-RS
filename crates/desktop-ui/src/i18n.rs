@@ -5,7 +5,7 @@
 
 use sitasirs_core_model::UiLanguage;
 
-pub fn tr<'a>(lang: UiLanguage, key: &'a str) -> &'a str {
+pub fn tr(lang: UiLanguage, key: &str) -> &str {
     match lang {
         UiLanguage::Indonesian => key,
         UiLanguage::English => match key {

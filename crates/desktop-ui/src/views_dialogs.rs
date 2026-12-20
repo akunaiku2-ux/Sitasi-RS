@@ -461,15 +461,11 @@ impl SitasiRsApp {
                 match sitasirs_pdf_pipeline::render_pages_from_bytes(bytes, &[idx0], max_w_i32) {
                     Ok(bitmaps) => {
                         if let Some(bmp) = bitmaps.into_iter().next() {
-                            let pixels: Vec<egui::Color32> = bmp
-                                .rgba
-                                .chunks_exact(4)
-                                .map(|px| {
-                                    egui::Color32::from_rgba_unmultiplied(
-                                        px[0], px[1], px[2], px[3],
-                                    )
-                                })
-                                .collect();
+                            let (rgba_px, _) = bmp.rgba.as_chunks::<4>();
+                            let mut pixels: Vec<egui::Color32> = Vec::with_capacity(rgba_px.len());
+                            for &[r, g, b, a] in rgba_px {
+                                pixels.push(egui::Color32::from_rgba_unmultiplied(r, g, b, a));
+                            }
                             let img = egui::ColorImage::new(
                                 [bmp.width as usize, bmp.height as usize],
                                 pixels,
@@ -601,7 +597,7 @@ impl SitasiRsApp {
                         .max_height(590.0)
                         .show(left, |ui| {
                             if let Some((_, _, tex)) = &self.pdf_reader.texture {
-                                let sz = tex.size_vec2();
+                                let sz = tex.resolution_vec2();
                                 ui.add(egui::Image::new(egui::load::SizedTexture::new(
                                     tex.id(),
                                     sz,
@@ -774,15 +770,11 @@ impl SitasiRsApp {
                         sitasirs_pdf_pipeline::render_pages_from_bytes(&bytes, &[0], 420)
                     {
                         if let Some(bmp) = bitmaps.into_iter().next() {
-                            let pixels: Vec<egui::Color32> = bmp
-                                .rgba
-                                .chunks_exact(4)
-                                .map(|px| {
-                                    egui::Color32::from_rgba_unmultiplied(
-                                        px[0], px[1], px[2], px[3],
-                                    )
-                                })
-                                .collect();
+                            let (rgba_px, _) = bmp.rgba.as_chunks::<4>();
+                            let mut pixels: Vec<egui::Color32> = Vec::with_capacity(rgba_px.len());
+                            for &[r, g, b, a] in rgba_px {
+                                pixels.push(egui::Color32::from_rgba_unmultiplied(r, g, b, a));
+                            }
                             let img = egui::ColorImage::new(
                                 [bmp.width as usize, bmp.height as usize],
                                 pixels,
@@ -938,7 +930,7 @@ impl SitasiRsApp {
                             if self.verify.source_pdf.is_some() {
                                 ui.label("Pratinjau PDF Halaman 1:");
                                 if let Some(tex) = &self.verify.pdf_tex {
-                                    let sz = tex.size_vec2();
+                                    let sz = tex.resolution_vec2();
                                     ui.add(egui::Image::new(egui::load::SizedTexture::new(
                                         tex.id(),
                                         sz,

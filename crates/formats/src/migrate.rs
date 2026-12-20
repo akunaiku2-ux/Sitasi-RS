@@ -1042,8 +1042,7 @@ pub fn import_from_mendeley_sqlite_copy(
             .unwrap_or_else(|| normalize_doi(&r.url).unwrap_or_default());
         r.isbn = normalize_isbn(&getm("isbn")).unwrap_or_default();
         let issn_m = getm("issn");
-        let issn_opt = normalize_issn(&issn_m)
-            .or_else(|| crate::normalize_issn_shape(&issn_m));
+        let issn_opt = normalize_issn(&issn_m).or_else(|| crate::normalize_issn_shape(&issn_m));
         if let Some(issn_or_isbn) = issn_opt {
             r.issn = issn_or_isbn;
         } else if r.isbn.is_empty() {

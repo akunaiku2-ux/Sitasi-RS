@@ -39,6 +39,7 @@ pub struct SelfCheckOutcome {
 /// - SQLite (`LibraryDb::open` WAL) + indeks penuh teks **FTS5** (`search` menemukan token unik uji);
 /// - Render CSL `hayagriva` gaya **APA** dan **IEEE** (`CslEngine::load` + `format_citation` + `format_bibliography`);
 /// - Pemuatan library native **PDFium** (`global_pdfium()` → wajib OK bila `require_pdfium` = true).
+///
 /// Hasil ditulis secara atomik ke `<data_root>/self-check-report.txt` (paling aman untuk smoke test CI Windows).
 pub fn run_self_check(root: &Path, require_pdfium: bool) -> SelfCheckOutcome {
     let mut lines: Vec<String> = Vec::new();
@@ -438,7 +439,7 @@ mod tests {
                     authors: vec![Author::person(&format!("Keluarga{}", i % 97), "Peneliti")],
                     ..Reference::default()
                 };
-                r.citekey = format!("keluarga{}2020seri", i % 97);
+                r.citekey = format!("keluarga{}-seri", i % 97);
                 r
             })
             .collect();

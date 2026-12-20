@@ -474,11 +474,7 @@ impl ComSession {
         let para_fmt = spec
             .paragraph_format
             .unwrap_or(ParagraphFormatSpec::plain());
-        write_field_result(
-            &field,
-            std::slice::from_ref(&spec.display_spans),
-            &para_fmt,
-        )?;
+        write_field_result(&field, std::slice::from_ref(&spec.display_spans), &para_fmt)?;
         Ok(())
     }
 

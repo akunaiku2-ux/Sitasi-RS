@@ -134,7 +134,7 @@ impl SitasiRsApp {
                             (PreviewKind::Citation, "Sitasi (in-text)"),
                             (PreviewKind::Bibliography, "Daftar Pustaka"),
                             (PreviewKind::BibTeX, "BibTeX"),
-                            (PreviewKind::RIS, "RIS"),
+                            (PreviewKind::Ris, "RIS"),
                         ] {
                             ui.selectable_value(&mut self.preview_kind, k, lbl);
                         }

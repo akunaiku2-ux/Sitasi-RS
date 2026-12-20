@@ -30,7 +30,7 @@ pub enum PreviewKind {
     Citation,
     Bibliography,
     BibTeX,
-    RIS,
+    Ris,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

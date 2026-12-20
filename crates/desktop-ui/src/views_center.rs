@@ -238,7 +238,7 @@ impl SitasiRsApp {
         ui.horizontal(|ui| {
             let resp = ui.add(
                 egui::TextEdit::singleline(&mut self.search_query)
-                    .id(egui::Id::new("main_quick_search_input"))
+                    .id(egui::Id::unique("main_quick_search_input"))
                     .hint_text(tr(
                         lang,
                         "Cari judul, penulis, DOI, citekey, tag... (Ctrl+K)",

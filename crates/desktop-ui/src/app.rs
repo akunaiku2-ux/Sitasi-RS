@@ -260,7 +260,7 @@ impl SitasiRsApp {
         });
         match self.sort_col {
             SortCol::Title => {
-                items.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
+                items.sort_by_key(|a| a.title.to_lowercase());
             }
             SortCol::Authors => {
                 items.sort_by_key(|r| crate::authors_short_text(r).to_lowercase());
@@ -269,7 +269,7 @@ impl SitasiRsApp {
                 items.sort_by_key(|r| r.year.unwrap_or(0));
             }
             SortCol::Citekey => {
-                items.sort_by(|a, b| a.citekey.to_lowercase().cmp(&b.citekey.to_lowercase()));
+                items.sort_by_key(|a| a.citekey.to_lowercase());
             }
         }
         if !self.sort_asc {
@@ -778,7 +778,7 @@ impl SitasiRsApp {
             PreviewKind::Citation => "Sitasi (in-text)",
             PreviewKind::Bibliography => "Daftar Pustaka",
             PreviewKind::BibTeX => "BibTeX",
-            PreviewKind::RIS => "RIS",
+            PreviewKind::Ris => "RIS",
         }
     }
 
@@ -800,7 +800,7 @@ impl SitasiRsApp {
         let custom_dir = self.layout.csl_styles_dir();
         let text = match self.preview_kind {
             PreviewKind::BibTeX => preview_bibtex_for(reference),
-            PreviewKind::RIS => preview_ris_for(reference),
+            PreviewKind::Ris => preview_ris_for(reference),
             PreviewKind::Citation => {
                 match sitasirs_csl_engine::CslEngine::load(
                     &engine_style,
@@ -957,10 +957,13 @@ impl SitasiRsApp {
                     self.verify.open = true;
                 }
                 WorkerEvent::VerifyCandidates {
-                    reference_id: _,
+                    reference_id,
                     candidates,
                     error,
                 } => {
+                    if reference_id != self.verify.left_local.id {
+                        continue;
+                    }
                     if !candidates.is_empty() {
                         self.verify.cand_index = 0;
                         self.verify.right_cand = candidates[0].clone();

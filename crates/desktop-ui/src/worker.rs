@@ -240,7 +240,7 @@ fn execute_job(
 
         WorkerJob::AnalyzePdf { path, creds } => {
             let ex = extract_local_from_path(&path);
-            let (mut local_ref, mut online_ref, page_count, is_scanned, note) = match ex {
+            let (local_ref, online_ref, page_count, is_scanned, note) = match ex {
                 Ok(ex) => {
                     let mut lref = ex.local_reference.clone();
                     let note_base = format!(
