@@ -118,6 +118,23 @@ pub(crate) fn build_collection_rows(
         }
     }
 
+    // Koleksi yang dapat dijangkau dari `roots` secara struktural (abaikan status expand/collapse),
+    // dipakai untuk membedakan "anak tersembunyi karena folder tertutup" dari "node terjebak siklus induk".
+    let mut structurally_reachable: BTreeSet<String> = BTreeSet::new();
+    let mut stack: Vec<&Collection> = roots.clone();
+    while let Some(col) = stack.pop() {
+        if !structurally_reachable.insert(col.id.clone()) {
+            continue;
+        }
+        if let Some(kids) = children_of.get(&col.id) {
+            for &k in kids {
+                if !structurally_reachable.contains(&k.id) {
+                    stack.push(k);
+                }
+            }
+        }
+    }
+
     fn walk_list(
         items: &[&Collection],
         depth: usize,
@@ -143,10 +160,10 @@ pub(crate) fn build_collection_rows(
     let mut out = Vec::new();
     let mut visited = BTreeSet::new();
     walk_list(&roots, 0, &children_of, expanded, &mut visited, &mut out);
-    // Fallback anti-siklus: jika ada node di dalam lingkaran induk yang tidak menjangkau akar,
-    // tetap tampilkan sekali di tingkat akar sehingga tidak hilang dari sidebar.
+    // Fallback anti-siklus: hanya untuk node dalam lingkaran induk yang tidak menjangkau akar
+    // (bukan anak dari folder yang sedang di-collapse), tetap tampilkan sekali di tingkat akar.
     for c in cols {
-        if !visited.contains(&c.id) {
+        if !structurally_reachable.contains(&c.id) && !visited.contains(&c.id) {
             walk_list(
                 std::slice::from_ref(&c),
                 0,

@@ -217,12 +217,10 @@ pub(crate) fn label_tool_button(
             egui::StrokeKind::Inside,
         );
     }
-    let icon_color = if !enabled {
-        pal.text_secondary
-    } else if accent {
+    let icon_color = if enabled {
         pal.accent
     } else {
-        pal.accent
+        pal.text_secondary
     };
     paint_icon(
         ui.painter(),
