@@ -209,10 +209,10 @@ fn ref_from_hayagriva_entry(key: &str, e: &hayagriva::Entry, side: &Mapping) -> 
     };
 
     r.title = e.title().map(ToString::to_string).unwrap_or_default();
-    for p in e.authors().map(Vec::as_slice).unwrap_or(&[]) {
+    for p in e.authors().unwrap_or(&[]) {
         r.authors.push(author_from_person(p, AuthorRole::Author));
     }
-    for ed in e.editors().map(Vec::as_slice).unwrap_or(&[]) {
+    for ed in e.editors().unwrap_or(&[]) {
         r.authors.push(author_from_person(ed, AuthorRole::Editor));
     }
     if let Some(d) = e.date().or_else(|| e.date_any()) {

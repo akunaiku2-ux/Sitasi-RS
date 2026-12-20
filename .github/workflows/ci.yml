@@ -11,6 +11,13 @@ concurrency:
 
 permissions:
   contents: read
+  # Dipakai hanya saat CI gagal oleh langkah diagnostik (`if: failure()`) untuk menerbitkan ringkasan log
+  # resmi job ke Check Run terpisah berkesimpulan `neutral` (terbaca via GitHub REST API).
+  # Kesimpulan check run ketiga job CI utama tetap ditentukan sepenuhnya oleh step `Enforce job gate`.
+  checks: write
+
+env:
+  CARGO_TERM_COLOR: never
 
 jobs:
   lint-audit-ubuntu:
@@ -31,10 +38,24 @@ jobs:
           cache-on-failure: "true"
 
       - name: Check formatting
-        run: cargo fmt --all -- --check
+        id: fmt
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo fmt --all -- --check 2>&1 | tee "${LOG_DIR}/fmt.log"
 
       - name: Verify repository is Rust-only
-        run: cargo run --package verify_rust_only
+        id: verify_rust
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo run --package verify_rust_only 2>&1 | tee "${LOG_DIR}/verify_rust.log"
 
       - name: Install cargo-deny 0.22.3
         uses: taiki-e/install-action@v2
@@ -42,10 +63,127 @@ jobs:
           tool: cargo-deny@0.22.3
 
       - name: Run cargo deny (advisories, bans, licenses, sources)
-        run: cargo deny check
+        id: deny
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo deny check 2>&1 | tee "${LOG_DIR}/deny.log"
 
       - name: Run clippy on core crates with -D warnings
-        run: cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets -- -D warnings
+        id: clippy_core
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core.log"
+
+      - name: Enforce job gate (all required CI checks must pass)
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          OUT_fmt: ${{ steps.fmt.outcome }}
+          OUT_verify_rust: ${{ steps.verify_rust.outcome }}
+          OUT_deny: ${{ steps.deny.outcome }}
+          OUT_clippy_core: ${{ steps.clippy_core.outcome }}
+        run: |
+          check_one() {
+            if [ "$2" != "success" ]; then
+              echo "CI CHECK FAILED: $1 (outcome=$2)"
+              return 1
+            fi
+            echo "CI CHECK OK: $1"
+            return 0
+          }
+          fail=0
+          check_one "cargo fmt --check" "${OUT_fmt}" || fail=1
+          check_one "verify_rust_only" "${OUT_verify_rust}" || fail=1
+          check_one "cargo deny check" "${OUT_deny}" || fail=1
+          check_one "clippy core -D warnings" "${OUT_clippy_core}" || fail=1
+          if [ "$fail" -ne 0 ]; then
+            echo "At least one required CI check failed."
+          fi
+          exit "$fail"
+
+      - name: Publish CI diagnostics summary (failure only)
+        if: failure()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIAG_JOB_ID: lint-audit-ubuntu
+        run: |
+          $ErrorActionPreference = "Continue"
+          $jobId = $env:DIAG_JOB_ID
+          $logDir = Join-Path $env:RUNNER_TEMP "sitasirs-ci-logs"
+          if (-not (Test-Path $logDir)) { exit 0 }
+          $files = Get-ChildItem -Path $logDir -Filter "*.log" | Sort-Object Name
+          $sb = New-Object System.Text.StringBuilder
+          foreach ($f in $files) {
+            $lines = @(Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue)
+            if ($lines.Count -eq 0) { continue }
+            [void]$sb.AppendLine("=== LOG: " + $f.Name + " (" + $lines.Count + " lines) ===")
+            $keep = New-Object 'bool[]' $lines.Count
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+              $ln = [string]$lines[$i]
+              $isMatch = $false
+              if ($ln -match '^(error|warning)(\[[^\]]*\])?:') { $isMatch = $true }
+              elseif ($ln -match '^\s*--> ') { $isMatch = $true }
+              elseif ($ln -match 'FAILED|failures:|panicked at|denied|exit status') { $isMatch = $true }
+              elseif ($ln -match '^(error|warning)\[') { $isMatch = $true }
+              if ($isMatch) {
+                $max = [Math]::Min($lines.Count - 1, $i + 8)
+                for ($j = $i; $j -le $max; $j++) { $keep[$j] = $true }
+              }
+            }
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+              if ($keep[$i]) { [void]$sb.AppendLine([string]$lines[$i]) }
+            }
+            [void]$sb.AppendLine("--- last lines of " + $f.Name + " ---")
+            $tailStart = [Math]::Max(0, $lines.Count - 20)
+            for ($i = $tailStart; $i -lt $lines.Count; $i++) { [void]$sb.AppendLine([string]$lines[$i]) }
+            [void]$sb.AppendLine("")
+          }
+          $full = $sb.ToString()
+          if ([string]::IsNullOrWhiteSpace($full)) { $full = "No captured log files found." }
+          $chunks = New-Object System.Collections.Generic.List[string]
+          $chunkSize = 15000
+          for ($pos = 0; $pos -lt $full.Length; $pos += $chunkSize) {
+            $len = [Math]::Min($chunkSize, $full.Length - $pos)
+            if ($pos + $len -lt $full.Length -and [char]::IsHighSurrogate($full[$pos + $len - 1])) { $len-- }
+            $chunks.Add($full.Substring($pos, $len))
+          }
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+          }
+          $apiUrl = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/check-runs"
+          $maxParts = [Math]::Min($chunks.Count, 14)
+          for ($k = 0; $k -lt $maxParts; $k++) {
+            $bodyObj = @{
+              name = "CI Diagnostics $jobId #$($k + 1)"
+              head_sha = "${{ github.sha }}"
+              status = "completed"
+              conclusion = "neutral"
+              external_id = "${{ github.run_id }}-diag-$jobId-$($k + 1)"
+              output = @{
+                title = "Diagnostik log CI $jobId (bagian $($k + 1)/$maxParts)"
+                summary = $chunks[$k]
+              }
+            }
+            $jsonBody = $bodyObj | ConvertTo-Json -Depth 6 -Compress
+            try {
+              $resp = Invoke-RestMethod -Method Post -Uri $apiUrl -Headers $headers -Body $jsonBody -ContentType "application/json; charset=utf-8"
+              Write-Host "Published diagnostics part $($k + 1): $($resp.html_url)"
+            } catch {
+              Write-Host "Warning: failed to publish diagnostics part $($k + 1): $($_.Exception.Message)"
+            }
+          }
+
 
   test-core-ubuntu:
     runs-on: ubuntu-latest
@@ -84,7 +222,123 @@ jobs:
           ls -lh target/debug/libpdfium.so
 
       - name: Run core workspace tests (excluding Windows GUI & COM desktop crates per spec)
-        run: cargo test --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui
+        id: test_core
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo test --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui 2>&1 | tee "${LOG_DIR}/test_core.log"
+
+      - name: Also run clippy on core crates with -D warnings
+        id: clippy_core_on_test
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core_on_test.log"
+
+      - name: Enforce job gate (all required CI checks must pass)
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          OUT_test_core: ${{ steps.test_core.outcome }}
+          OUT_clippy_core_on_test: ${{ steps.clippy_core_on_test.outcome }}
+        run: |
+          check_one() {
+            if [ "$2" != "success" ]; then
+              echo "CI CHECK FAILED: $1 (outcome=$2)"
+              return 1
+            fi
+            echo "CI CHECK OK: $1"
+            return 0
+          }
+          fail=0
+          check_one "cargo test core on Ubuntu" "${OUT_test_core}" || fail=1
+          check_one "clippy core -D warnings on Ubuntu test job" "${OUT_clippy_core_on_test}" || fail=1
+          if [ "$fail" -ne 0 ]; then
+            echo "At least one required CI check failed."
+          fi
+          exit "$fail"
+
+      - name: Publish CI diagnostics summary (failure only)
+        if: failure()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIAG_JOB_ID: test-core-ubuntu
+        run: |
+          $ErrorActionPreference = "Continue"
+          $jobId = $env:DIAG_JOB_ID
+          $logDir = Join-Path $env:RUNNER_TEMP "sitasirs-ci-logs"
+          if (-not (Test-Path $logDir)) { exit 0 }
+          $files = Get-ChildItem -Path $logDir -Filter "*.log" | Sort-Object Name
+          $sb = New-Object System.Text.StringBuilder
+          foreach ($f in $files) {
+            $lines = @(Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue)
+            if ($lines.Count -eq 0) { continue }
+            [void]$sb.AppendLine("=== LOG: " + $f.Name + " (" + $lines.Count + " lines) ===")
+            $keep = New-Object 'bool[]' $lines.Count
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+              $ln = [string]$lines[$i]
+              $isMatch = $false
+              if ($ln -match '^(error|warning)(\[[^\]]*\])?:') { $isMatch = $true }
+              elseif ($ln -match '^\s*--> ') { $isMatch = $true }
+              elseif ($ln -match 'FAILED|failures:|panicked at|denied|exit status') { $isMatch = $true }
+              elseif ($ln -match '^(error|warning)\[') { $isMatch = $true }
+              if ($isMatch) {
+                $max = [Math]::Min($lines.Count - 1, $i + 8)
+                for ($j = $i; $j -le $max; $j++) { $keep[$j] = $true }
+              }
+            }
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+              if ($keep[$i]) { [void]$sb.AppendLine([string]$lines[$i]) }
+            }
+            [void]$sb.AppendLine("--- last lines of " + $f.Name + " ---")
+            $tailStart = [Math]::Max(0, $lines.Count - 20)
+            for ($i = $tailStart; $i -lt $lines.Count; $i++) { [void]$sb.AppendLine([string]$lines[$i]) }
+            [void]$sb.AppendLine("")
+          }
+          $full = $sb.ToString()
+          if ([string]::IsNullOrWhiteSpace($full)) { $full = "No captured log files found." }
+          $chunks = New-Object System.Collections.Generic.List[string]
+          $chunkSize = 15000
+          for ($pos = 0; $pos -lt $full.Length; $pos += $chunkSize) {
+            $len = [Math]::Min($chunkSize, $full.Length - $pos)
+            if ($pos + $len -lt $full.Length -and [char]::IsHighSurrogate($full[$pos + $len - 1])) { $len-- }
+            $chunks.Add($full.Substring($pos, $len))
+          }
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+          }
+          $apiUrl = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/check-runs"
+          $maxParts = [Math]::Min($chunks.Count, 14)
+          for ($k = 0; $k -lt $maxParts; $k++) {
+            $bodyObj = @{
+              name = "CI Diagnostics $jobId #$($k + 1)"
+              head_sha = "${{ github.sha }}"
+              status = "completed"
+              conclusion = "neutral"
+              external_id = "${{ github.run_id }}-diag-$jobId-$($k + 1)"
+              output = @{
+                title = "Diagnostik log CI $jobId (bagian $($k + 1)/$maxParts)"
+                summary = $chunks[$k]
+              }
+            }
+            $jsonBody = $bodyObj | ConvertTo-Json -Depth 6 -Compress
+            try {
+              $resp = Invoke-RestMethod -Method Post -Uri $apiUrl -Headers $headers -Body $jsonBody -ContentType "application/json; charset=utf-8"
+              Write-Host "Published diagnostics part $($k + 1): $($resp.html_url)"
+            } catch {
+              Write-Host "Warning: failed to publish diagnostics part $($k + 1): $($_.Exception.Message)"
+            }
+          }
+
 
   build-and-test-windows:
     runs-on: windows-latest
@@ -147,67 +401,104 @@ jobs:
           Write-Host "pdfium.dll ready at $($dll.FullName) and copied into target directories."
 
       - name: Run clippy across entire workspace on Windows MSVC with -D warnings
-        run: cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+        id: clippy_win
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_win.log"
 
       - name: Run entire workspace test suite on Windows MSVC
-        run: cargo test --workspace --target x86_64-pc-windows-msvc
+        id: test_win
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo test --workspace --target x86_64-pc-windows-msvc 2>&1 | tee "${LOG_DIR}/test_win.log"
 
       - name: Build release desktop binary SitasiRS.exe
-        run: cargo build --release --package sitasirs-desktop-ui --target x86_64-pc-windows-msvc
+        id: build_release
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo build --release --package sitasirs-desktop-ui --target x86_64-pc-windows-msvc 2>&1 | tee "${LOG_DIR}/build_release.log"
 
       - name: Headless smoke test (--version, --self-check, portable ./data/)
+        id: smoke
+        if: ${{ !cancelled() && steps.build_release.outcome == 'success' }}
+        continue-on-error: true
         shell: pwsh
         run: |
-          $ErrorActionPreference = "Stop"
-          $relDir = Join-Path $env:GITHUB_WORKSPACE "target\x86_64-pc-windows-msvc\release"
-          $libDir = Join-Path $env:RUNNER_TEMP "pdfium-lib"
-          Copy-Item -Force (Join-Path $libDir "pdfium.dll") (Join-Path $relDir "pdfium.dll")
-          $exe = Join-Path $relDir "SitasiRS.exe"
-          if (-not (Test-Path $exe)) { throw "SitasiRS.exe not found at $exe" }
+          $logDir = Join-Path $env:RUNNER_TEMP "sitasirs-ci-logs"
+          New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+          $smokeLog = Join-Path $logDir "smoke.log"
+          try {
+            & {
+              $ErrorActionPreference = "Stop"
+              $relDir = Join-Path $env:GITHUB_WORKSPACE "target\x86_64-pc-windows-msvc\release"
+              $libDir = Join-Path $env:RUNNER_TEMP "pdfium-lib"
+              Copy-Item -Force (Join-Path $libDir "pdfium.dll") (Join-Path $relDir "pdfium.dll")
+              $exe = Join-Path $relDir "SitasiRS.exe"
+              if (-not (Test-Path $exe)) { throw "SitasiRS.exe not found at $exe" }
 
-          # windows_subsystem = "windows": operator '&' tidak menunggu proses GUI selesai dan tidak mengisi
-          # $LASTEXITCODE secara sinkron. Gunakan Start-Process -Wait -PassThru + ExitCode.
-          Write-Host "=== Smoke 1: SitasiRS.exe --version ==="
-          $verOut = Join-Path $env:RUNNER_TEMP ("sitasirs-version-out-" + [guid]::NewGuid().ToString("N") + ".txt")
-          $verErr = Join-Path $env:RUNNER_TEMP ("sitasirs-version-err-" + [guid]::NewGuid().ToString("N") + ".txt")
-          $p1 = Start-Process -FilePath $exe -ArgumentList @("--version") -WorkingDirectory $relDir -Wait -PassThru -RedirectStandardOutput $verOut -RedirectStandardError $verErr
-          if (Test-Path $verOut) { Get-Content $verOut | Write-Host }
-          if (Test-Path $verErr) { Get-Content $verErr | Write-Host }
-          if ($p1.ExitCode -ne 0) { throw "SitasiRS.exe --version failed with exit code $($p1.ExitCode)" }
-          if (-not (Test-Path $verOut)) { throw "No stdout file produced by --version" }
-          $verText = Get-Content $verOut -Raw
-          if ($verText -notmatch [regex]::Escape("SitasiRS 0.1.0")) { throw "Expected 'SitasiRS 0.1.0' in --version output, got: $verText" }
+              # windows_subsystem = "windows": gunakan Start-Process -Wait -PassThru agar menunggu exit dan mendapat ExitCode.
+              Write-Host "=== Smoke 1: SitasiRS.exe --version ==="
+              $verOut = Join-Path $env:RUNNER_TEMP ("sitasirs-version-out-" + [guid]::NewGuid().ToString("N") + ".txt")
+              $verErr = Join-Path $env:RUNNER_TEMP ("sitasirs-version-err-" + [guid]::NewGuid().ToString("N") + ".txt")
+              $p1 = Start-Process -FilePath $exe -ArgumentList @("--version") -WorkingDirectory $relDir -Wait -PassThru -RedirectStandardOutput $verOut -RedirectStandardError $verErr
+              if (Test-Path $verOut) { Get-Content $verOut | Write-Host }
+              if (Test-Path $verErr) { Get-Content $verErr | Write-Host }
+              if ($p1.ExitCode -ne 0) { throw "SitasiRS.exe --version failed with exit code $($p1.ExitCode)" }
+              if (-not (Test-Path $verOut)) { throw "No stdout file produced by --version" }
+              $verText = Get-Content $verOut -Raw
+              if ($verText -notmatch [regex]::Escape("SitasiRS 0.1.0")) { throw "Expected 'SitasiRS 0.1.0' in --version output, got: $verText" }
 
-          Write-Host "=== Smoke 2: SitasiRS.exe --self-check --data-dir <temp> ==="
-          $scData = Join-Path $env:RUNNER_TEMP ("sitasirs-selfcheck-" + [guid]::NewGuid().ToString("N"))
-          $p2 = Start-Process -FilePath $exe -ArgumentList @("--self-check", "--data-dir", $scData) -WorkingDirectory $relDir -Wait -PassThru
-          $scExit = $p2.ExitCode
-          $reportPath = Join-Path $scData "self-check-report.txt"
-          if (Test-Path $reportPath) { Get-Content $reportPath | Write-Host }
-          if ($scExit -ne 0) { throw "SitasiRS.exe --self-check failed with exit code $scExit" }
-          $reportText = Get-Content $reportPath -Raw
-          foreach ($needle in @("Portable data directory: OK", "SQLite FTS5: OK", "CSL APA: OK", "CSL IEEE: OK", "PDFium loaded: OK")) {
-            if ($reportText -notmatch [regex]::Escape($needle)) { throw "Missing '$needle' in self-check report" }
-          }
+              Write-Host "=== Smoke 2: SitasiRS.exe --self-check --data-dir <temp> ==="
+              $scData = Join-Path $env:RUNNER_TEMP ("sitasirs-selfcheck-" + [guid]::NewGuid().ToString("N"))
+              $p2 = Start-Process -FilePath $exe -ArgumentList @("--self-check", "--data-dir", $scData) -WorkingDirectory $relDir -Wait -PassThru
+              $scExit = $p2.ExitCode
+              $reportPath = Join-Path $scData "self-check-report.txt"
+              if (-not (Test-Path $reportPath)) { throw "Report file missing: $reportPath" }
+              Get-Content $reportPath | Write-Host
+              if ($scExit -ne 0) { throw "SitasiRS.exe --self-check failed with exit code $scExit" }
+              $reportText = Get-Content $reportPath -Raw
+              foreach ($needle in @("Portable data directory: OK", "SQLite FTS5: OK", "CSL APA: OK", "CSL IEEE: OK", "PDFium loaded: OK")) {
+                if ($reportText -notmatch [regex]::Escape($needle)) { throw "Missing '$needle' in self-check report" }
+              }
 
-          Write-Host "=== Smoke 3: Portable ./data/ resolution via PORTABLE_MODE.txt ==="
-          $portDir = Join-Path $env:RUNNER_TEMP ("sitasirs-portable-smoke-" + [guid]::NewGuid().ToString("N"))
-          New-Item -ItemType Directory -Force -Path $portDir | Out-Null
-          Copy-Item $exe (Join-Path $portDir "SitasiRS.exe")
-          Copy-Item (Join-Path $libDir "pdfium.dll") (Join-Path $portDir "pdfium.dll")
-          Copy-Item "packaging/portable/PORTABLE_MODE.txt" (Join-Path $portDir "PORTABLE_MODE.txt")
-          $p3 = Start-Process -FilePath (Join-Path $portDir "SitasiRS.exe") -ArgumentList @("--self-check") -WorkingDirectory $env:RUNNER_TEMP -Wait -PassThru
-          $portExit = $p3.ExitCode
-          $portReport = Join-Path $portDir "data\self-check-report.txt"
-          if ($portExit -ne 0) { throw "Portable self-check failed with exit code $portExit" }
-          if (-not (Test-Path $portReport)) { throw "Expected portable report not created at $portReport (./data/)" }
-          Get-Content $portReport | Write-Host
-          $portText = Get-Content $portReport -Raw
-          foreach ($needle in @("Portable data directory: OK", "SQLite FTS5: OK", "CSL APA: OK", "CSL IEEE: OK", "PDFium loaded: OK")) {
-            if ($portText -notmatch [regex]::Escape($needle)) { throw "Missing '$needle' in portable ./data/ self-check report" }
+              Write-Host "=== Smoke 3: Portable ./data/ resolution via PORTABLE_MODE.txt ==="
+              $portDir = Join-Path $env:RUNNER_TEMP ("sitasirs-portable-smoke-" + [guid]::NewGuid().ToString("N"))
+              New-Item -ItemType Directory -Force -Path $portDir | Out-Null
+              Copy-Item $exe (Join-Path $portDir "SitasiRS.exe")
+              Copy-Item (Join-Path $libDir "pdfium.dll") (Join-Path $portDir "pdfium.dll")
+              Copy-Item "packaging/portable/PORTABLE_MODE.txt" (Join-Path $portDir "PORTABLE_MODE.txt")
+              $p3 = Start-Process -FilePath (Join-Path $portDir "SitasiRS.exe") -ArgumentList @("--self-check") -WorkingDirectory $env:RUNNER_TEMP -Wait -PassThru
+              $portExit = $p3.ExitCode
+              $portReport = Join-Path $portDir "data\self-check-report.txt"
+              if ($portExit -ne 0) { throw "Portable self-check failed with exit code $portExit" }
+              if (-not (Test-Path $portReport)) { throw "Expected portable report not created at $portReport (./data/)" }
+              Get-Content $portReport | Write-Host
+              $portText = Get-Content $portReport -Raw
+              foreach ($needle in @("Portable data directory: OK", "SQLite FTS5: OK", "CSL APA: OK", "CSL IEEE: OK", "PDFium loaded: OK")) {
+                if ($portText -notmatch [regex]::Escape($needle)) { throw "Missing '$needle' in portable ./data/ self-check report" }
+              }
+            } *>&1 | Tee-Object -FilePath $smokeLog
+          } catch {
+            $_ | Out-String | Tee-Object -FilePath $smokeLog -Append
+            exit 1
           }
 
       - name: Package SitasiRS-ci-windows-x64-portable.zip (6 files)
+        id: package_ci
+        if: ${{ !cancelled() && steps.smoke.outcome == 'success' }}
+        continue-on-error: true
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -249,9 +540,114 @@ jobs:
           Write-Host "CI portable zip ready: $zipPath ($((Get-Item $zipPath).Length) bytes)"
 
       - name: Upload CI portable zip as GitHub Actions Artifact
+        if: ${{ !cancelled() && steps.package_ci.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: SitasiRS-ci-windows-x64-portable
           path: ${{ runner.temp }}/SitasiRS-ci-windows-x64-portable.zip
           retention-days: 14
           if-no-files-found: error
+
+      - name: Enforce job gate (all required CI checks must pass)
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          OUT_clippy_win: ${{ steps.clippy_win.outcome }}
+          OUT_test_win: ${{ steps.test_win.outcome }}
+          OUT_build_release: ${{ steps.build_release.outcome }}
+          OUT_smoke: ${{ steps.smoke.outcome }}
+          OUT_package_ci: ${{ steps.package_ci.outcome }}
+        run: |
+          check_one() {
+            if [ "$2" != "success" ]; then
+              echo "CI CHECK FAILED: $1 (outcome=$2)"
+              return 1
+            fi
+            echo "CI CHECK OK: $1"
+            return 0
+          }
+          fail=0
+          check_one "clippy entire workspace Windows -D warnings" "${OUT_clippy_win}" || fail=1
+          check_one "cargo test workspace Windows" "${OUT_test_win}" || fail=1
+          check_one "cargo build release Windows" "${OUT_build_release}" || fail=1
+          check_one "headless smoke" "${OUT_smoke}" || fail=1
+          check_one "package 6-file portable zip" "${OUT_package_ci}" || fail=1
+          if [ "$fail" -ne 0 ]; then
+            echo "At least one required CI check failed."
+          fi
+          exit "$fail"
+
+      - name: Publish CI diagnostics summary (failure only)
+        if: failure()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIAG_JOB_ID: build-and-test-windows
+        run: |
+          $ErrorActionPreference = "Continue"
+          $jobId = $env:DIAG_JOB_ID
+          $logDir = Join-Path $env:RUNNER_TEMP "sitasirs-ci-logs"
+          if (-not (Test-Path $logDir)) { exit 0 }
+          $files = Get-ChildItem -Path $logDir -Filter "*.log" | Sort-Object Name
+          $sb = New-Object System.Text.StringBuilder
+          foreach ($f in $files) {
+            $lines = @(Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue)
+            if ($lines.Count -eq 0) { continue }
+            [void]$sb.AppendLine("=== LOG: " + $f.Name + " (" + $lines.Count + " lines) ===")
+            $keep = New-Object 'bool[]' $lines.Count
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+              $ln = [string]$lines[$i]
+              $isMatch = $false
+              if ($ln -match '^(error|warning)(\[[^\]]*\])?:') { $isMatch = $true }
+              elseif ($ln -match '^\s*--> ') { $isMatch = $true }
+              elseif ($ln -match 'FAILED|failures:|panicked at|denied|exit status') { $isMatch = $true }
+              elseif ($ln -match '^(error|warning)\[') { $isMatch = $true }
+              if ($isMatch) {
+                $max = [Math]::Min($lines.Count - 1, $i + 8)
+                for ($j = $i; $j -le $max; $j++) { $keep[$j] = $true }
+              }
+            }
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+              if ($keep[$i]) { [void]$sb.AppendLine([string]$lines[$i]) }
+            }
+            [void]$sb.AppendLine("--- last lines of " + $f.Name + " ---")
+            $tailStart = [Math]::Max(0, $lines.Count - 20)
+            for ($i = $tailStart; $i -lt $lines.Count; $i++) { [void]$sb.AppendLine([string]$lines[$i]) }
+            [void]$sb.AppendLine("")
+          }
+          $full = $sb.ToString()
+          if ([string]::IsNullOrWhiteSpace($full)) { $full = "No captured log files found." }
+          $chunks = New-Object System.Collections.Generic.List[string]
+          $chunkSize = 15000
+          for ($pos = 0; $pos -lt $full.Length; $pos += $chunkSize) {
+            $len = [Math]::Min($chunkSize, $full.Length - $pos)
+            if ($pos + $len -lt $full.Length -and [char]::IsHighSurrogate($full[$pos + $len - 1])) { $len-- }
+            $chunks.Add($full.Substring($pos, $len))
+          }
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+          }
+          $apiUrl = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/check-runs"
+          $maxParts = [Math]::Min($chunks.Count, 14)
+          for ($k = 0; $k -lt $maxParts; $k++) {
+            $bodyObj = @{
+              name = "CI Diagnostics $jobId #$($k + 1)"
+              head_sha = "${{ github.sha }}"
+              status = "completed"
+              conclusion = "neutral"
+              external_id = "${{ github.run_id }}-diag-$jobId-$($k + 1)"
+              output = @{
+                title = "Diagnostik log CI $jobId (bagian $($k + 1)/$maxParts)"
+                summary = $chunks[$k]
+              }
+            }
+            $jsonBody = $bodyObj | ConvertTo-Json -Depth 6 -Compress
+            try {
+              $resp = Invoke-RestMethod -Method Post -Uri $apiUrl -Headers $headers -Body $jsonBody -ContentType "application/json; charset=utf-8"
+              Write-Host "Published diagnostics part $($k + 1): $($resp.html_url)"
+            } catch {
+              Write-Host "Warning: failed to publish diagnostics part $($k + 1): $($_.Exception.Message)"
+            }
+          }
