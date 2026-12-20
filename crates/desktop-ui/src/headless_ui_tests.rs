@@ -247,7 +247,6 @@ impl Harness {
                 },
             ],
         );
-        self.idle_frames(app, 1);
     }
 
     /// Mengklik tombol berlabel `label` lewat event pointer nyata di `ui_contents` sampai efeknya
@@ -278,6 +277,10 @@ impl Harness {
         }
         for pos in &uniq {
             self.click_at(app, *pos);
+            if done(app) {
+                return;
+            }
+            self.idle_frames(app, 1);
             if done(app) {
                 return;
             }
@@ -2255,6 +2258,7 @@ fn tools_export_and_import_buttons_roundtrip_six_reference_formats_to_collection
 
         h.click_label_until(&mut app, "Impor Berkas", |a| {
             a.tools.import_status.contains("latar belakang")
+                || a.tools.import_status.contains("berhasil:")
         });
         let done = h.pump_until(&mut app, 20_000, |a| {
             !a.tools.import_status.is_empty() && !a.tools.import_status.contains("latar belakang")
