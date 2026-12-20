@@ -2224,7 +2224,7 @@ fn tools_export_and_import_buttons_roundtrip_six_reference_formats_to_collection
         app.nav = NavSelection::All;
         app.search_query.clear();
         app.refresh_library_view();
-        app.checked_ids = vec![src_a.clone(), src_b.clone()];
+        app.checked_ids = std::collections::BTreeSet::from([src_a.clone(), src_b.clone()]);
         app.tools.open = true;
         app.tools.tab = ToolsTab::ExportLibrary;
         app.tools.export_all = false;
