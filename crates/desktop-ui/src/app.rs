@@ -1,0 +1,1181 @@
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, Sender, channel};
+
+use sitasirs_auditor::MergeSuggestion;
+use sitasirs_core_model::{
+    AppConfig, Collection, DataLayout, Note, Reference, SmartFolder, Theme, VerificationStatus,
+    generate_id, load_config, now_iso8601, save_config,
+};
+use sitasirs_net_lookup::LookupCredentials;
+use sitasirs_storage::{LibraryDb, ListScope, attachment_disk_path};
+use sitasirs_word_bridge_win::{ContextualHotkey, WordBridge};
+
+use crate::state::{
+    EditForm, NavSelection, PdfReaderState, PickerMode, PreviewKind, RightTab, SortCol,
+    StatusFilter, ToolsModal, VerifyDialogState,
+};
+use crate::worker::{WorkerEvent, WorkerHandle, WorkerJob};
+use crate::{filter_references_local, preview_bibtex_for, preview_ris_for};
+
+pub struct SitasiRsApp {
+    pub(crate) data_root: PathBuf,
+    pub(crate) is_portable: bool,
+    pub(crate) layout: DataLayout,
+    pub(crate) db: LibraryDb,
+    pub(crate) cfg: AppConfig,
+    pub(crate) applied_theme: Option<Theme>,
+    pub(crate) worker: WorkerHandle,
+    pub(crate) word_bridge: WordBridge,
+    pub(crate) egui_ctx: egui::Context,
+    pub(crate) hotkey_guard: Option<ContextualHotkey>,
+    pub(crate) hotkey_rx: Receiver<()>,
+    pub(crate) hotkey_tx: Sender<()>,
+    pub(crate) hotkey_info: String,
+
+    pub(crate) nav: NavSelection,
+    pub(crate) collections: Vec<Collection>,
+    pub(crate) smart_folders: Vec<SmartFolder>,
+    pub(crate) tags: Vec<(String, String, i64)>,
+    pub(crate) scope_refs: Vec<Reference>,
+    pub(crate) visible_refs: Vec<Reference>,
+    pub(crate) new_collection_name: String,
+    pub(crate) filter_dirty: bool,
+
+    pub(crate) search_query: String,
+    pub(crate) status_filter: StatusFilter,
+    pub(crate) sort_col: SortCol,
+    pub(crate) sort_asc: bool,
+
+    pub(crate) selected_id: Option<String>,
+    pub(crate) selected_ref: Option<Reference>,
+    pub(crate) checked_ids: BTreeSet<String>,
+
+    pub(crate) right_tab: RightTab,
+    pub(crate) preview_kind: PreviewKind,
+    pub(crate) edit_form: EditForm,
+    pub(crate) edit_form_for: Option<String>,
+    pub(crate) preview_cache_key: String,
+    pub(crate) preview_text: String,
+
+    pub(crate) notes_cache: Vec<Note>,
+    pub(crate) note_page_input: u32,
+    pub(crate) note_quote_input: String,
+    pub(crate) note_text_input: String,
+    pub(crate) note_edit_id: Option<String>,
+
+    pub(crate) quick_add_input: String,
+    pub(crate) manual_add_open: bool,
+    pub(crate) manual_form: EditForm,
+    pub(crate) attach_pdf_path_input: String,
+
+    pub(crate) pdf_reader: PdfReaderState,
+    pub(crate) picker_open: bool,
+    pub(crate) picker_query: String,
+    pub(crate) picker_results: Vec<Reference>,
+    pub(crate) picker_query_key: String,
+    pub(crate) picker_selected: Vec<Reference>,
+    pub(crate) picker_cursor: usize,
+    pub(crate) picker_level_synced: bool,
+    pub(crate) picker_mode: PickerMode,
+    pub(crate) picker_locator: String,
+    pub(crate) picker_prefix: String,
+    pub(crate) picker_suffix: String,
+
+    pub(crate) verify: VerifyDialogState,
+    pub(crate) merger_open: bool,
+    pub(crate) merger_sugs: Vec<MergeSuggestion>,
+    pub(crate) tools: ToolsModal,
+    pub(crate) settings_open: bool,
+    pub(crate) settings_draft: AppConfig,
+    pub(crate) status_message: String,
+}
+
+impl SitasiRsApp {
+    pub fn new(ctx: egui::Context, data_root: PathBuf, is_portable: bool) -> Self {
+        let layout = DataLayout::new(&data_root);
+        if let Err(e) = layout.ensure_initialized() {
+            eprintln!("Peringatan: gagal inisialisasi folder data {data_root:?}: {e}");
+        }
+        let db = match LibraryDb::open(&data_root) {
+            Ok(db) => db,
+            Err(err) => panic!(
+                "SitasiRS tidak dapat membuka basis data di {}: {err}",
+                data_root.display()
+            ),
+        };
+        let (cfg, warn_cfg) = load_config(&data_root);
+        let (htx, hrx) = channel::<()>();
+
+        let scope_refs = db.list_references(ListScope::All).unwrap_or_default();
+        let mut app = Self {
+            data_root: data_root.clone(),
+            is_portable,
+            layout,
+            db,
+            settings_draft: cfg.clone(),
+            cfg,
+            applied_theme: None,
+            egui_ctx: ctx.clone(),
+            worker: WorkerHandle::spawn(ctx, data_root.clone()),
+            word_bridge: WordBridge::new(),
+            hotkey_guard: None,
+            hotkey_rx: hrx,
+            hotkey_tx: htx,
+            hotkey_info: String::new(),
+            nav: NavSelection::All,
+            collections: Vec::new(),
+            smart_folders: Vec::new(),
+            tags: Vec::new(),
+            scope_refs,
+            visible_refs: Vec::new(),
+            new_collection_name: String::new(),
+            filter_dirty: true,
+            search_query: String::new(),
+            status_filter: StatusFilter::All,
+            sort_col: SortCol::Title,
+            sort_asc: true,
+            selected_id: None,
+            selected_ref: None,
+            checked_ids: BTreeSet::new(),
+            right_tab: RightTab::Preview,
+            preview_kind: PreviewKind::Bibliography,
+            edit_form: EditForm::blank(),
+            edit_form_for: None,
+            preview_cache_key: String::new(),
+            preview_text: String::new(),
+            notes_cache: Vec::new(),
+            note_page_input: 1,
+            note_quote_input: String::new(),
+            note_text_input: String::new(),
+            note_edit_id: None,
+            quick_add_input: String::new(),
+            manual_add_open: false,
+            manual_form: EditForm::blank(),
+            attach_pdf_path_input: String::new(),
+            pdf_reader: PdfReaderState::empty(),
+            picker_open: false,
+            picker_query: String::new(),
+            picker_results: Vec::new(),
+            picker_query_key: String::new(),
+            picker_selected: Vec::new(),
+            picker_cursor: 0,
+            picker_level_synced: false,
+            picker_mode: PickerMode::Normal,
+            picker_locator: String::new(),
+            picker_prefix: String::new(),
+            picker_suffix: String::new(),
+            verify: VerifyDialogState::empty(),
+            merger_open: false,
+            merger_sugs: Vec::new(),
+            tools: ToolsModal::empty(),
+            settings_open: false,
+            status_message: warn_cfg.unwrap_or_else(|| "SitasiRS siap digunakan.".to_string()),
+        };
+        app.rebind_hotkey();
+        app.refresh_library_view();
+        app
+    }
+
+    pub(crate) fn rebind_hotkey(&mut self) {
+        self.hotkey_guard = None;
+        let preset = self.cfg.word_hotkey;
+        let tx_cb = self.hotkey_tx.clone();
+        let ctx_cb = self.egui_ctx.clone();
+        match ContextualHotkey::start(preset, move || {
+            let _ = tx_cb.send(());
+            ctx_cb.request_repaint();
+        }) {
+            Ok(guard) => {
+                self.hotkey_guard = Some(guard);
+                self.hotkey_info = format!(
+                    "{} terdaftar (kontekstual saat WINWORD.EXE di depan).",
+                    preset.label()
+                );
+            }
+            Err(msg) => {
+                self.hotkey_info = msg;
+            }
+        }
+    }
+
+    pub(crate) fn lookup_creds(&self) -> LookupCredentials {
+        LookupCredentials {
+            polite_pool_email: self.cfg.polite_pool_email.clone(),
+            openalex_api_key: self.cfg.openalex_api_key.clone(),
+            semantic_scholar_api_key: self.cfg.semantic_scholar_api_key.clone(),
+        }
+    }
+
+    pub(crate) fn refresh_sidebar(&mut self) {
+        self.collections = self.db.list_collections().unwrap_or_default();
+        self.smart_folders = self.db.list_smart_folders().unwrap_or_default();
+        self.tags = self.db.list_tags().unwrap_or_default();
+    }
+
+    pub(crate) fn reload_scope_refs(&mut self) {
+        let res = match &self.nav {
+            NavSelection::All => self.db.list_references(ListScope::All),
+            NavSelection::Collection(cid) => self.db.list_references(ListScope::Collection {
+                collection_id: cid.clone(),
+                include_subfolders: true,
+            }),
+            NavSelection::Unfiled => self.db.list_references(ListScope::Unfiled),
+            NavSelection::Recent => self.db.list_references(ListScope::RecentlyAdded),
+            NavSelection::Trash => self.db.list_references(ListScope::Trash),
+            NavSelection::Tag(t) => self.db.list_by_tag(t),
+            NavSelection::Retractions => self.db.list_references(ListScope::All).map(|mut v| {
+                v.retain(|r| r.retraction_status != sitasirs_core_model::RetractionStatus::None);
+                v
+            }),
+            NavSelection::Smart(sid) => {
+                if let Some(sf) = self.smart_folders.iter().find(|s| &s.id == sid) {
+                    self.db.evaluate_smart_folder(sf)
+                } else {
+                    Ok(Vec::new())
+                }
+            }
+        };
+        match res {
+            Ok(mut list) => {
+                if !matches!(self.nav, NavSelection::Trash) {
+                    list.retain(|r| !r.is_trashed);
+                }
+                self.scope_refs = list;
+            }
+            Err(e) => {
+                self.status_message = format!("Gagal memuat daftar referensi: {e}");
+            }
+        }
+        self.filter_dirty = true;
+    }
+
+    pub(crate) fn recompute_visible(&mut self) {
+        let mut items = filter_references_local(&self.scope_refs, &self.search_query);
+        items.retain(|r| match self.status_filter {
+            StatusFilter::All => true,
+            StatusFilter::Verified => r.verification_status == VerificationStatus::Verified,
+            StatusFilter::NeedsReview => r.verification_status == VerificationStatus::NeedsReview,
+            StatusFilter::Unresolved => r.verification_status == VerificationStatus::Unresolved,
+        });
+        match self.sort_col {
+            SortCol::Title => {
+                items.sort_by_key(|a| a.title.to_lowercase());
+            }
+            SortCol::Authors => {
+                items.sort_by_key(|r| crate::authors_short_text(r).to_lowercase());
+            }
+            SortCol::Year => {
+                items.sort_by_key(|r| r.year.unwrap_or(0));
+            }
+            SortCol::Citekey => {
+                items.sort_by_key(|a| a.citekey.to_lowercase());
+            }
+        }
+        if !self.sort_asc {
+            items.reverse();
+        }
+        self.visible_refs = items;
+        self.filter_dirty = false;
+    }
+
+    pub(crate) fn refresh_library_view(&mut self) {
+        self.refresh_sidebar();
+        self.reload_scope_refs();
+        self.recompute_visible();
+        if let Some(id) = &self.selected_id {
+            self.selected_ref = self.db.get_reference(id).ok().flatten();
+        }
+    }
+
+    pub(crate) fn select_reference(&mut self, id: Option<String>) {
+        let changed = self.selected_id != id;
+        self.selected_id = id.clone();
+        self.selected_ref = match &id {
+            Some(rid) => self.db.get_reference(rid).ok().flatten(),
+            None => None,
+        };
+        if changed || self.edit_form_for.as_ref() != id.as_ref() {
+            if let Some(r) = &self.selected_ref {
+                self.edit_form = EditForm::from_reference(r);
+            } else {
+                self.edit_form = EditForm::blank();
+            }
+            self.edit_form_for = id.clone();
+            self.reload_notes();
+        }
+        self.preview_cache_key.clear();
+    }
+
+    pub(crate) fn reload_notes(&mut self) {
+        if let Some(rid) = &self.selected_id {
+            self.notes_cache = self.db.notes_for(rid).unwrap_or_default();
+        } else {
+            self.notes_cache.clear();
+        }
+    }
+
+    pub(crate) fn target_collection_for_insert(&self) -> Option<String> {
+        if let NavSelection::Collection(cid) = &self.nav {
+            Some(cid.clone())
+        } else {
+            None
+        }
+    }
+
+    pub(crate) fn save_edit_form_for_selected(&mut self) {
+        let Some(base) = self.selected_ref.clone() else {
+            self.status_message = "Tidak ada referensi terpilih.".to_string();
+            return;
+        };
+        let mut updated = self.edit_form.apply_to(&base);
+        updated.tags = self.edit_form.tags_vec();
+        let tags = updated.tags.clone();
+        let id = updated.id.clone();
+        match self.db.save_reference(&mut updated) {
+            Ok(()) => {
+                if let Err(e) = self.db.set_reference_tags(&id, &tags) {
+                    self.status_message =
+                        format!("Metadata tersimpan, tetapi tag gagal diperbarui: {e}");
+                } else {
+                    self.status_message = format!("Perubahan '{}' disimpan.", updated.title);
+                }
+                self.refresh_library_view();
+                self.select_reference(Some(id));
+            }
+            Err(e) => {
+                self.status_message = format!("Gagal menyimpan perubahan: {e}");
+            }
+        }
+        self.preview_cache_key.clear();
+    }
+
+    pub(crate) fn save_manual_form(&mut self) {
+        if self.manual_form.title.trim().is_empty() && self.manual_form.doi.trim().is_empty() {
+            self.status_message = "Isi minimal Judul atau DOI sebelum menyimpan.".to_string();
+            return;
+        }
+        let mut r = self.manual_form.apply_to(&Reference::default());
+        r.tags = self.manual_form.tags_vec();
+        let tags = r.tags.clone();
+        match self.db.save_reference(&mut r) {
+            Ok(()) => {
+                let _ = self.db.set_reference_tags(&r.id, &tags);
+                if let Some(cid) = self.target_collection_for_insert() {
+                    let _ = self.db.add_to_collections(&[r.id.clone()], &[cid]);
+                }
+                let rid = r.id.clone();
+                self.manual_add_open = false;
+                self.manual_form = EditForm::blank();
+                self.status_message = format!("Referensi '{}' berhasil ditambahkan.", r.title);
+                self.nav = NavSelection::All;
+                self.refresh_library_view();
+                self.select_reference(Some(rid));
+            }
+            Err(e) => {
+                self.status_message = format!("Gagal menambah referensi manual: {e}");
+            }
+        }
+    }
+
+    pub(crate) fn save_verify_result(&mut self) {
+        let mut merged = self.verify.build_merged();
+        if self.verify.is_new_item {
+            // Item baru (mis. dari Impor PDF atau pencarian judul): bila DOI sudah ada di pustaka,
+            // perkaya item yang sudah ada alih-alih membuat baris duplikat baru.
+            let existing = if merged.doi.trim().is_empty() {
+                None
+            } else {
+                self.db
+                    .list_by_exact_doi(merged.doi.trim())
+                    .ok()
+                    .and_then(|v| v.into_iter().next())
+            };
+            if let Some(ex) = existing {
+                merged.id = ex.id;
+                merged.created_at = ex.created_at;
+                for t in &ex.tags {
+                    if !merged.tags.contains(t) {
+                        merged.tags.push(t.clone());
+                    }
+                }
+            }
+        } else {
+            merged.id = self.verify.left_local.id.clone();
+            merged.created_at = self.verify.left_local.created_at.clone();
+            merged.tags = self.verify.left_local.tags.clone();
+        }
+        let tags = merged.tags.clone();
+        match self.db.save_reference(&mut merged) {
+            Ok(()) => {
+                let _ = self.db.set_reference_tags(&merged.id, &tags);
+                if let Some(cid) = self.target_collection_for_insert() {
+                    let _ = self.db.add_to_collections(&[merged.id.clone()], &[cid]);
+                }
+                let mut msg = format!("Metadata '{}' disimpan & diverifikasi.", merged.title);
+                if self.verify.attach_pdf_after {
+                    if let Some(src) = &self.verify.source_pdf {
+                        let pages = if self.verify.page_count > 0 {
+                            Some(self.verify.page_count)
+                        } else {
+                            None
+                        };
+                        match self.db.attach_pdf_from_disk(
+                            &merged.id,
+                            src,
+                            self.cfg.pdf_subfolder_by_year,
+                            pages,
+                            self.verify.is_scanned,
+                        ) {
+                            Ok(att) => {
+                                msg.push_str(&format!(
+                                    " PDF dilampirkan: {}.",
+                                    att.original_filename
+                                ));
+                            }
+                            Err(e) => {
+                                msg.push_str(&format!(" (PDF gagal ditautkan: {e})"));
+                            }
+                        }
+                    }
+                }
+                let rid = merged.id.clone();
+                self.verify.open = false;
+                self.verify.pdf_tex = None;
+                self.status_message = msg;
+                self.refresh_library_view();
+                self.select_reference(Some(rid));
+                self.preview_cache_key.clear();
+            }
+            Err(e) => {
+                self.status_message = format!("Gagal menyimpan hasil verifikasi: {e}");
+            }
+        }
+    }
+
+    pub(crate) fn attach_pdf_to_selected(&mut self, pdf_path: &Path) {
+        let Some(r) = self.selected_ref.clone() else {
+            self.status_message =
+                "Pilih referensi terlebih dahulu sebelum melampirkan PDF.".to_string();
+            return;
+        };
+        let p_str = pdf_path.to_string_lossy().to_string();
+        match self.db.attach_pdf_from_disk(
+            &r.id,
+            pdf_path,
+            self.cfg.pdf_subfolder_by_year,
+            None,
+            false,
+        ) {
+            Ok(att) => {
+                self.status_message = format!(
+                    "PDF '{}' dilampirkan ke '{}'.",
+                    att.original_filename, r.title
+                );
+                self.attach_pdf_path_input.clear();
+                self.refresh_library_view();
+                if let Ok(path_disk) = attachment_disk_path(&self.layout, &att) {
+                    let _ = self.pdf_reader.open_file(&path_disk, &r.title);
+                }
+            }
+            Err(e) => {
+                self.status_message = format!("Gagal melampirkan PDF dari '{p_str}': {e}");
+            }
+        }
+    }
+
+    pub(crate) fn open_pdf_for_selected(&mut self) {
+        let Some(r) = self.selected_ref.clone() else {
+            self.status_message = "Pilih referensi yang memiliki PDF terlebih dahulu.".to_string();
+            return;
+        };
+        let atts = self.db.attachments_for(&r.id).unwrap_or_default();
+        let first_pdf = atts
+            .iter()
+            .find(|a| a.kind == "pdf" || a.relative_path.ends_with(".pdf"));
+        if let Some(att) = first_pdf {
+            match attachment_disk_path(&self.layout, att) {
+                Ok(path_disk) => match self.pdf_reader.open_file(&path_disk, &r.title) {
+                    Ok(()) => {
+                        self.note_page_input = self.pdf_reader.current_page_1;
+                        self.status_message = format!(
+                            "Membuka PDF: {} ({} halaman)",
+                            r.title, self.pdf_reader.page_count
+                        );
+                    }
+                    Err(e) => {
+                        self.status_message = e;
+                    }
+                },
+                Err(e) => self.status_message = format!("Path PDF tidak valid: {e}"),
+            }
+        } else if !self.attach_pdf_path_input.trim().is_empty() {
+            let p = PathBuf::from(self.attach_pdf_path_input.trim());
+            self.attach_pdf_to_selected(&p);
+        } else {
+            self.status_message =
+                "Referensi ini belum memiliki lampiran PDF. Gunakan tombol 'Impor PDF' di toolbar atau lampirkan lewat tab Detail & Edit."
+                    .to_string();
+        }
+    }
+
+    pub(crate) fn save_current_note(&mut self) {
+        let Some(rid) = self.selected_id.clone() else {
+            self.status_message = "Pilih referensi untuk menulis catatan.".to_string();
+            return;
+        };
+        if self.note_text_input.trim().is_empty() && self.note_quote_input.trim().is_empty() {
+            self.status_message =
+                "Tuliskan isi catatan atau kutipan sebelum menyimpan.".to_string();
+            return;
+        }
+        let now = now_iso8601();
+        let existing = self
+            .note_edit_id
+            .as_ref()
+            .and_then(|nid| self.notes_cache.iter().find(|n| &n.id == nid).cloned());
+        let (id, created_at) = match existing {
+            Some(n) => (n.id, n.created_at),
+            None => (generate_id(), now.clone()),
+        };
+        let note = Note {
+            id,
+            reference_id: rid,
+            page_number: if self.note_page_input > 0 {
+                Some(self.note_page_input)
+            } else {
+                None
+            },
+            quoted_text: if self.note_quote_input.trim().is_empty() {
+                None
+            } else {
+                Some(self.note_quote_input.trim().to_string())
+            },
+            content_md: self.note_text_input.trim().to_string(),
+            color: "#F5D76E".to_string(),
+            created_at,
+            updated_at: now,
+        };
+        let res = if self.note_edit_id.is_some() {
+            self.db.update_note(&note)
+        } else {
+            self.db.add_note(&note)
+        };
+        match res {
+            Ok(()) => {
+                self.note_edit_id = None;
+                self.note_text_input.clear();
+                self.note_quote_input.clear();
+                self.status_message = "Catatan halaman disimpan.".to_string();
+                self.reload_notes();
+                self.refresh_library_view();
+            }
+            Err(e) => {
+                self.status_message = format!("Gagal menyimpan catatan: {e}");
+            }
+        }
+    }
+
+    pub(crate) fn start_edit_note(&mut self, n: &Note) {
+        self.note_edit_id = Some(n.id.clone());
+        self.note_page_input = n.page_number.unwrap_or(1);
+        self.note_quote_input = n.quoted_text.clone().unwrap_or_default();
+        self.note_text_input = n.content_md.clone();
+    }
+
+    pub(crate) fn delete_note_by_id(&mut self, note_id: &str) {
+        match self.db.delete_note(note_id) {
+            Ok(()) => {
+                if self.note_edit_id.as_deref() == Some(note_id) {
+                    self.note_edit_id = None;
+                    self.note_text_input.clear();
+                    self.note_quote_input.clear();
+                }
+                self.status_message = "Catatan dihapus.".to_string();
+                self.reload_notes();
+            }
+            Err(e) => self.status_message = format!("Gagal menghapus catatan: {e}"),
+        }
+    }
+
+    pub(crate) fn open_quick_picker(&mut self) {
+        self.picker_open = true;
+        self.picker_cursor = 0;
+        self.picker_query_key = "\u{0}".to_string();
+    }
+
+    pub(crate) fn note_quote_with_citation(
+        &self,
+        n: &sitasirs_core_model::Note,
+    ) -> Result<String, String> {
+        let reference = if let Some(r) = self
+            .selected_ref
+            .as_ref()
+            .filter(|r| r.id == n.reference_id)
+            .cloned()
+        {
+            r
+        } else {
+            match self.db.get_reference(&n.reference_id) {
+                Ok(Some(r)) => r,
+                Ok(None) => {
+                    return Err(
+                        "Referensi pemilik catatan tidak ditemukan di pustaka lokal.".to_string(),
+                    );
+                }
+                Err(e) => return Err(format!("Gagal membaca referensi dari SQLite: {e}")),
+            }
+        };
+
+        let quote = n
+            .quoted_text
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty());
+        let body = n.content_md.trim();
+        let text_to_quote = match quote {
+            Some(q) => q,
+            None if !body.is_empty() => body,
+            None => return Err("Catatan ini belum memiliki teks kutipan maupun isi.".to_string()),
+        };
+
+        let custom_dir = self.layout.csl_styles_dir();
+        let engine = sitasirs_csl_engine::CslEngine::load(
+            &self.cfg.csl_style_id,
+            Some(custom_dir.as_path()),
+            &self.cfg.csl_locale,
+        )
+        .map_err(|e| format!("Gagal memuat gaya sitasi '{}': {e}", self.cfg.csl_style_id))?;
+
+        let mut ci = sitasirs_csl_engine::CitationInput::new(&reference);
+        ci.options.locator = n.page_number.map(|p| p.to_string());
+        ci.options.locator_label = n.page_number.map(|_| "page".to_string());
+        let formatted = engine
+            .format_citation(std::slice::from_ref(&ci))
+            .map_err(|e| format!("Gagal merender sitasi CSL: {e}"))?;
+        Ok(format!("\"{text_to_quote}\" {}", formatted.plain))
+    }
+
+    pub(crate) fn refresh_picker_results(&mut self) {
+        if self.picker_query_key == self.picker_query {
+            return;
+        }
+        self.picker_query_key = self.picker_query.clone();
+        let q = self.picker_query.trim();
+        if q.is_empty() {
+            let mut items = self.db.list_references(ListScope::All).unwrap_or_default();
+            items.truncate(300);
+            self.picker_results = items;
+        } else {
+            let via_db = self.db.search(q, 200);
+            self.picker_results = match via_db {
+                Ok(list) if !list.is_empty() => list,
+                _ => {
+                    let all = self.db.list_references(ListScope::All).unwrap_or_default();
+                    filter_references_local(&all, q)
+                }
+            };
+        }
+    }
+
+    pub(crate) fn open_verify_for_selected(&mut self) {
+        let Some(r) = self.selected_ref.clone() else {
+            self.status_message =
+                "Pilih referensi yang ingin diverifikasi metadata-nya.".to_string();
+            return;
+        };
+        self.verify.left_local = r.clone();
+        self.verify.right_cand = r;
+        self.verify.candidates.clear();
+        self.verify.cand_index = 0;
+        self.verify.source_pdf = None;
+        self.verify.pdf_tex = None;
+        self.verify.tex_attempted = true;
+        self.verify.attach_pdf_after = false;
+        self.verify.is_new_item = false;
+        self.verify.page_count = 0;
+        self.verify.is_scanned = false;
+        self.verify.open = true;
+        self.verify.note = "Mengambil kandidat metadata dari sumber online...".to_string();
+        self.worker.submit(WorkerJob::VerifyOnline {
+            reference: self.verify.left_local.clone(),
+            creds: self.lookup_creds(),
+        });
+    }
+
+    pub(crate) fn submit_quick_add(&mut self) {
+        let q = self.quick_add_input.trim().to_string();
+        if q.is_empty() {
+            self.status_message = "Ketik DOI, PMID, ISBN, arXiv ID, atau judul di kolom 'Tambah DOI/PMID/ISBN/URL' lalu tekan Tambah."
+                .to_string();
+            return;
+        }
+        self.quick_add_input.clear();
+        self.status_message = format!(
+            "Mengambil metadata untuk '{q}' dari Crossref/DataCite/OpenAlex... (latar belakang)"
+        );
+        self.worker.submit(WorkerJob::LookupAdd {
+            query: q,
+            creds: self.lookup_creds(),
+            download_oa: false,
+            max_pdf_mb: self.cfg.max_pdf_download_mb,
+            data_root: self.data_root.clone(),
+        });
+    }
+
+    pub(crate) fn submit_pdf_import(&mut self, path: PathBuf) {
+        self.status_message = format!(
+            "Menganalisis PDF {} secara lokal & memverifikasi metadata online...",
+            path.display()
+        );
+        self.worker.submit(WorkerJob::AnalyzePdf {
+            path,
+            creds: self.lookup_creds(),
+        });
+    }
+
+    pub(crate) fn load_duplicates_into_merger(&mut self) {
+        match sitasirs_auditor::preview_duplicate_merges(&self.db) {
+            Ok(sugs) => {
+                self.merger_sugs = sugs;
+                self.merger_open = true;
+                if self.merger_sugs.is_empty() {
+                    self.status_message =
+                        "Tidak ada pasangan duplikat yang ditemukan di pustaka.".to_string();
+                } else {
+                    self.status_message = format!(
+                        "Ditemukan {} pasangan duplikat. Silakan tinjau di jendela Smart Duplicate Merger.",
+                        self.merger_sugs.len()
+                    );
+                }
+            }
+            Err(e) => {
+                self.status_message = format!("Gagal memindai duplikat: {e}");
+            }
+        }
+    }
+
+    pub(crate) fn save_settings_draft(&mut self) {
+        let preset_changed = self.cfg.word_hotkey != self.settings_draft.word_hotkey;
+        self.cfg = self.settings_draft.clone();
+        match save_config(&self.data_root, &self.cfg) {
+            Ok(()) => {
+                self.settings_open = false;
+                self.applied_theme = None;
+                if preset_changed {
+                    self.rebind_hotkey();
+                }
+                self.status_message = "Pengaturan disimpan ke config.toml.".to_string();
+            }
+            Err(e) => {
+                self.status_message = format!("Gagal menyimpan config.toml: {e}");
+            }
+        }
+    }
+
+    pub(crate) fn preview_kind_label(&self) -> &'static str {
+        match self.preview_kind {
+            PreviewKind::Citation => "Sitasi (in-text)",
+            PreviewKind::Bibliography => "Daftar Pustaka",
+            PreviewKind::BibTeX => "BibTeX",
+            PreviewKind::Ris => "RIS",
+        }
+    }
+
+    pub(crate) fn rebuild_preview_cache(&mut self, reference: &Reference) {
+        let engine_style = self.cfg.csl_style_id.clone();
+        let locale = self.cfg.csl_locale.clone();
+        let key = format!(
+            "{}|{}|{}|{}|{}",
+            reference.id,
+            reference.updated_at,
+            engine_style,
+            locale,
+            self.preview_kind_label()
+        );
+        if self.preview_cache_key == key {
+            return;
+        }
+        self.preview_cache_key = key;
+        let custom_dir = self.layout.csl_styles_dir();
+        let text = match self.preview_kind {
+            PreviewKind::BibTeX => preview_bibtex_for(reference),
+            PreviewKind::Ris => preview_ris_for(reference),
+            PreviewKind::Citation => {
+                match sitasirs_csl_engine::CslEngine::load(
+                    &engine_style,
+                    Some(custom_dir.as_path()),
+                    &locale,
+                ) {
+                    Ok(engine) => match engine.format_single_in_text(reference) {
+                        Ok(t) => t.plain,
+                        Err(e) => format!("Gagal memformat sitasi: {e}"),
+                    },
+                    Err(e) => format!("Gagal memuat gaya CSL '{engine_style}': {e}"),
+                }
+            }
+            PreviewKind::Bibliography => {
+                match sitasirs_csl_engine::CslEngine::load(
+                    &engine_style,
+                    Some(custom_dir.as_path()),
+                    &locale,
+                ) {
+                    Ok(engine) => match engine.format_bibliography(std::slice::from_ref(reference))
+                    {
+                        Ok(b) => {
+                            let base = b.plain_text();
+                            format!(
+                                "{base}\n\nGaya: {} (hanging indent {} pt / {:.2} cm)",
+                                self.preview_kind_label(),
+                                b.paragraph_format.left_indent_pt.round() as i32,
+                                f64::from(b.paragraph_format.left_indent_pt) / 28.35
+                            )
+                        }
+                        Err(e) => format!("Gagal memformat daftar pustaka: {e}"),
+                    },
+                    Err(e) => format!("Gagal memuat gaya CSL '{engine_style}': {e}"),
+                }
+            }
+        };
+        self.preview_text = text;
+    }
+
+    pub(crate) fn handle_worker_events(&mut self) {
+        let mut batch = Vec::new();
+        while let Ok(ev) = self.worker.rx.try_recv() {
+            batch.push(ev);
+        }
+        for ev in batch {
+            self.worker.pending = self.worker.pending.saturating_sub(1);
+            match ev {
+                WorkerEvent::LookupAddDone {
+                    query,
+                    result,
+                    pdf_file,
+                    oa_note,
+                } => match result {
+                    Ok(items) if items.len() == 1 => {
+                        let mut r = items[0].clone();
+                        let existing_id = if !r.doi.trim().is_empty() {
+                            self.db
+                                .list_by_exact_doi(&r.doi)
+                                .ok()
+                                .and_then(|v| v.into_iter().next().map(|x| x.id))
+                        } else {
+                            None
+                        };
+                        let final_id = if let Some(eid) = existing_id {
+                            self.status_message =
+                                format!("DOI '{query}' sudah ada di pustaka — item dibuka.");
+                            eid
+                        } else {
+                            match self.db.save_reference(&mut r) {
+                                Ok(()) => r.id.clone(),
+                                Err(e) => {
+                                    self.status_message = format!("Gagal menyimpan metadata: {e}");
+                                    continue;
+                                }
+                            }
+                        };
+                        if let Some(pf) = pdf_file {
+                            let _ = self.db.attach_pdf_from_disk(
+                                &final_id,
+                                &pf,
+                                self.cfg.pdf_subfolder_by_year,
+                                None,
+                                false,
+                            );
+                        }
+                        if !oa_note.is_empty() {
+                            self.status_message.push(' ');
+                            self.status_message.push_str(&oa_note);
+                        }
+                        self.nav = NavSelection::All;
+                        self.refresh_library_view();
+                        self.select_reference(Some(final_id));
+                    }
+                    Ok(items) if !items.is_empty() => {
+                        // Kandidat hasil pencarian judul: tampilkan dialog side-by-side agar user memilih.
+                        self.verify.left_local = items[0].clone();
+                        self.verify.right_cand = items[0].clone();
+                        self.verify.candidates = items;
+                        self.verify.cand_index = 0;
+                        self.verify.source_pdf = pdf_file;
+                        self.verify.attach_pdf_after = self.verify.source_pdf.is_some();
+                        self.verify.page_count = 0;
+                        self.verify.is_scanned = false;
+                        self.verify.is_new_item = true;
+                        self.verify.pdf_tex = None;
+                        self.verify.tex_attempted = true;
+                        self.verify.note = format!(
+                            "{oa_note} Hasil pencarian untuk '{query}' — pilih kandidat yang tepat pada bagian kandidat online, lalu simpan."
+                        );
+                        self.verify.choices = crate::state::FieldChoices::all_right();
+                        self.verify.open = true;
+                    }
+                    Ok(_) => {
+                        self.status_message = format!("Tidak ada hasil untuk '{query}'.");
+                    }
+                    Err(msg) => {
+                        self.status_message = format!("Pencarian '{query}' gagal: {msg}");
+                    }
+                },
+                WorkerEvent::PdfAnalyzed {
+                    source_path,
+                    local_ref,
+                    online_ref,
+                    page_count,
+                    is_scanned,
+                    note,
+                } => {
+                    self.verify.left_local = local_ref.clone();
+                    self.verify.right_cand =
+                        online_ref.clone().unwrap_or_else(|| local_ref.clone());
+                    self.verify.candidates = online_ref.into_iter().collect();
+                    self.verify.cand_index = 0;
+                    self.verify.source_pdf = Some(source_path);
+                    self.verify.page_count = page_count;
+                    self.verify.is_scanned = is_scanned;
+                    self.verify.is_new_item = true;
+                    self.verify.attach_pdf_after = true;
+                    self.verify.pdf_tex = None;
+                    self.verify.tex_attempted = false;
+                    self.verify.note = note;
+                    self.verify.choices = crate::state::FieldChoices {
+                        title: true,
+                        authors: self.verify.right_cand.authors.len() >= local_ref.authors.len()
+                            && !self.verify.right_cand.authors.is_empty(),
+                        year: self.verify.right_cand.year.is_some(),
+                        container: !self.verify.right_cand.container_title.trim().is_empty(),
+                        volume: !self.verify.right_cand.volume.trim().is_empty(),
+                        issue: !self.verify.right_cand.issue.trim().is_empty(),
+                        pages: !self.verify.right_cand.pages.trim().is_empty(),
+                        doi: !self.verify.right_cand.doi.trim().is_empty(),
+                        publisher: !self.verify.right_cand.publisher.trim().is_empty(),
+                        abstract_text: !self.verify.right_cand.abstract_text.trim().is_empty(),
+                    };
+                    self.verify.open = true;
+                }
+                WorkerEvent::VerifyCandidates {
+                    reference_id,
+                    candidates,
+                    error,
+                } => {
+                    if reference_id != self.verify.left_local.id {
+                        continue;
+                    }
+                    if !candidates.is_empty() {
+                        self.verify.cand_index = 0;
+                        self.verify.right_cand = candidates[0].clone();
+                        self.verify.candidates = candidates;
+                        let c = &self.verify.right_cand;
+                        self.verify.choices = crate::state::FieldChoices {
+                            title: !c.title.trim().is_empty(),
+                            authors: !c.authors.is_empty(),
+                            year: c.year.is_some(),
+                            container: !c.container_title.trim().is_empty(),
+                            volume: !c.volume.trim().is_empty(),
+                            issue: !c.issue.trim().is_empty(),
+                            pages: !c.pages.trim().is_empty(),
+                            doi: !c.doi.trim().is_empty(),
+                            publisher: !c.publisher.trim().is_empty(),
+                            abstract_text: !c.abstract_text.trim().is_empty(),
+                        };
+                        self.verify.note = format!(
+                            "Ditemukan {} kandidat online. Gunakan pemilih kandidat untuk memilih yang paling sesuai.",
+                            self.verify.candidates.len()
+                        );
+                        self.verify.open = true;
+                    } else if let Some(err) = error {
+                        self.verify.note = format!("Gagal mengambil metadata online: {err}");
+                        self.verify.open = true;
+                    } else {
+                        self.verify.note =
+                            "Tidak ada kandidat online ditemukan untuk DOI/judul tersebut."
+                                .to_string();
+                        self.verify.open = true;
+                    }
+                }
+                WorkerEvent::OaDownloaded {
+                    reference_id,
+                    dest_pdf,
+                    result,
+                } => match result {
+                    Ok(msg) => match self.db.attach_pdf_from_disk(
+                        &reference_id,
+                        &dest_pdf,
+                        self.cfg.pdf_subfolder_by_year,
+                        None,
+                        false,
+                    ) {
+                        Ok(_) => {
+                            self.status_message = msg;
+                            self.refresh_library_view();
+                        }
+                        Err(e) => {
+                            self.status_message =
+                                format!("PDF terunduh namun gagal ditautkan: {e}");
+                        }
+                    },
+                    Err(e) => {
+                        self.status_message = format!("Unduh PDF Open Access gagal: {e}");
+                    }
+                },
+                WorkerEvent::ImportFileParsed { path, result } => match result {
+                    Ok((fmt, refs)) => {
+                        let cid = self.target_collection_for_insert();
+                        match self.db.import_references_batch(&refs, cid.as_deref()) {
+                            Ok(s) => {
+                                self.tools.import_status = format!(
+                                    "Impor '{}' ({}) berhasil: {} referensi baru, {} digabung dengan entri DOI yang sudah ada, {} dilewati.",
+                                    path.display(),
+                                    fmt.label(),
+                                    s.inserted,
+                                    s.merged_into_existing,
+                                    s.skipped_invalid
+                                );
+                                self.status_message = self.tools.import_status.clone();
+                                self.refresh_library_view();
+                            }
+                            Err(e) => {
+                                self.tools.import_status =
+                                    format!("Gagal menyimpan hasil impor ke database: {e}");
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        self.tools.import_status =
+                            format!("Gagal membaca file '{}': {e}", path.display());
+                    }
+                },
+                WorkerEvent::SqliteMigrated { path, result } => match result {
+                    Ok((refs, pdfs, label)) => {
+                        let doi_by_old: std::collections::HashMap<String, String> =
+                            refs.iter().map(|r| (r.id.clone(), r.doi.clone())).collect();
+                        let s = self.db.import_references_batch(&refs, None);
+                        let mut attached_count = 0_usize;
+                        for cand in &pdfs {
+                            if !cand.source_path.is_file() {
+                                continue;
+                            }
+                            let found_id = doi_by_old
+                                .get(&cand.reference_id)
+                                .filter(|d| !d.trim().is_empty())
+                                .and_then(|d| {
+                                    self.db
+                                        .list_by_exact_doi(d)
+                                        .ok()
+                                        .and_then(|v| v.into_iter().next().map(|r| r.id))
+                                })
+                                .or_else(|| {
+                                    self.db
+                                        .get_reference(&cand.reference_id)
+                                        .ok()
+                                        .flatten()
+                                        .map(|r| r.id)
+                                });
+                            if let Some(fid) = found_id {
+                                if self
+                                    .db
+                                    .attach_pdf_from_disk(
+                                        &fid,
+                                        &cand.source_path,
+                                        self.cfg.pdf_subfolder_by_year,
+                                        None,
+                                        false,
+                                    )
+                                    .is_ok()
+                                {
+                                    attached_count += 1;
+                                }
+                            }
+                        }
+                        match s {
+                            Ok(sum) => {
+                                self.tools.import_status = format!(
+                                    "{label} dari '{}'. Hasil simpan: {} baru, {} sudah ada, {} PDF lokal berhasil disalin ke folder pdfs/ (file sumber tidak diubah).",
+                                    path.display(),
+                                    sum.inserted,
+                                    sum.merged_into_existing,
+                                    attached_count
+                                );
+                                self.status_message = self.tools.import_status.clone();
+                                self.refresh_library_view();
+                            }
+                            Err(e) => {
+                                self.tools.import_status = format!("Gagal menyimpan ke DB: {e}");
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        self.tools.import_status = format!("Gagal membaca salinan SQLite: {e}");
+                    }
+                },
+            }
+        }
+    }
+}
+
+impl eframe::App for SitasiRsApp {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        if self.applied_theme != Some(self.cfg.theme) {
+            crate::theme::apply_theme(&ctx, self.cfg.theme);
+            self.applied_theme = Some(self.cfg.theme);
+        }
+
+        let mut hotkey_triggered = false;
+        while self.hotkey_rx.try_recv().is_ok() {
+            hotkey_triggered = true;
+        }
+        if hotkey_triggered {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+            self.open_quick_picker();
+        }
+        if self.picker_open != self.picker_level_synced {
+            let lvl = if self.picker_open {
+                egui::WindowLevel::AlwaysOnTop
+            } else {
+                egui::WindowLevel::Normal
+            };
+            ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(lvl));
+            self.picker_level_synced = self.picker_open;
+            ctx.request_repaint();
+        }
+
+        self.handle_worker_events();
+        if self.filter_dirty {
+            self.recompute_visible();
+        }
+
+        egui::Panel::left("left_nav_panel")
+            .default_size(235.0)
+            .show(ui, |ui| {
+                self.ui_left_nav(ui);
+            });
+
+        egui::Panel::right("right_detail_panel")
+            .default_size(360.0)
+            .show(ui, |ui| {
+                self.ui_right_panel(ui);
+            });
+
+        egui::CentralPanel::default_margins().show(ui, |ui| {
+            self.ui_center_panel(ui);
+        });
+
+        self.show_manual_add_window(&ctx);
+        self.show_quick_picker_window(&ctx);
+        self.show_pdf_reader_window(&ctx);
+        self.show_verify_window(&ctx);
+        self.show_merger_window(&ctx);
+        self.show_tools_window(&ctx);
+        self.show_settings_window(&ctx);
+    }
+
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        let _ = self.db.checkpoint_wal();
+    }
+}

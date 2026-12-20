@@ -1,0 +1,30 @@
+[package]
+name = "sitasirs-net-lookup"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Lookup metadata akademik beretika: Crossref, DataCite, OpenAlex, Unpaywall, PubMed, arXiv, Semantic Scholar, ISBN, dan OJS HTML meta"
+
+[dependencies]
+sitasirs-core-model.workspace = true
+sitasirs-id-norm.workspace = true
+sitasirs-storage.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+quick-xml.workspace = true
+url.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+wiremock.workspace = true
+sitasirs-pdf-pipeline.workspace = true
+
+[lints]
+workspace = true

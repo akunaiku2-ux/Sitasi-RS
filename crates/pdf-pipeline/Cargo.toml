@@ -1,0 +1,21 @@
+[package]
+name = "sitasirs-pdf-pipeline"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Multi-stage PDF metadata pipeline SitasiRS dengan pdfium-render: validasi %PDF-, SHA-256, metadata/URI link, teks halaman 1-2, skor kepercayaan, thumbnail, dan penamaan aman MAX_PATH"
+
+[dependencies]
+sitasirs-core-model.workspace = true
+sitasirs-id-norm.workspace = true
+pdfium-render.workspace = true
+sha2.workspace = true
+unicode-normalization.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

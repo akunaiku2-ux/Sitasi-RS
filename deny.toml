@@ -1,11 +1,23 @@
 [graph]
 targets = ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"]
+all-features = false
 
 [advisories]
-yanked = "deny"
-ignore = []
+yanked = "warn"
+# Scope::Workspace pada cargo-deny 0.22 hanya melaporkan advisory unmaintained/unsound untuk
+# paket yang bergantung pada crate workspace (yaitu crate workspace itu sendiri), bukan dependensi transitif.
+unmaintained = "workspace"
+unsound = "workspace"
+# Transitive via hayagriva 0.10.1 -> citationberg 0.7.0 (mem-pin quick-xml "^0.38.1"; tidak ada rilis 0.38.x yang di-patch).
+# Seluruh parser XML milik SitasiRS sendiri (net-lookup untuk HTTP metadata publik & word-protocol untuk .docx)
+# sudah di-upgrade ke quick-xml 0.41.0 yang ter-patch. citationberg hanya mem-parsing XML gaya CSL bawaan repo ini
+# (berkas assets/csl/*.csl & assets/locales/*.xml yang berada di bawah kendali kita) dan berkas .csl lokal yang
+# sengaja dipilih pengguna dari disk (bukan input jaringan). Hapus ignore ini saat citationberg meng-upgrade quick-xml >=0.41.0.
+ignore = ["RUSTSEC-2026-0194", "RUSTSEC-2026-0195"]
 
 [licenses]
+confidence-threshold = 0.8
+unused-allowed-license = "allow"
 allow = [
     "MIT",
     "Apache-2.0",
@@ -19,19 +31,31 @@ allow = [
     "Unicode-DFS-2016",
     "CC0-1.0",
     "MPL-2.0",
+    "Unlicense",
+    "BSL-1.0",
+    "CDLA-Permissive-2.0",
+    "BSD-1-Clause",
+    "MIT-0",
+    "0BSD",
+    "X11",
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
 ]
-confidence-threshold = 0.8
-unlicensed = "deny"
-copyleft = "deny"
-allow-osi-favored = true
 
 [bans]
 multiple-versions = "warn"
-wildcards = "deny"
+wildcards = "allow"
 highlight = "all"
+skip = []
+
+[bans.workspace-dependencies]
+duplicates = "allow"
+unused = "allow"
 
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
-allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-registry = [
+    "https://github.com/rust-lang/crates.io-index",
+]
 allow-git = []

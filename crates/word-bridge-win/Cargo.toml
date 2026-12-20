@@ -1,0 +1,24 @@
+[package]
+name = "sitasirs-word-bridge-win"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Jembatan COM IDispatch (late-binding) ke Microsoft Word Desktop melalui worker STA tunggal, UndoRecord RAII, UIPI/RPC_E_CALL_REJECTED backoff & hotkey kontekstual WINWORD.EXE"
+
+[dependencies]
+sitasirs-core-model.workspace = true
+sitasirs-csl-engine.workspace = true
+sitasirs-word-protocol.workspace = true
+sitasirs-id-norm.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[lints]
+workspace = true

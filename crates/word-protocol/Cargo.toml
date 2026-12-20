@@ -1,0 +1,23 @@
+[package]
+name = "sitasirs-word-protocol"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Protokol field Word ADDIN CSL_CITATION / CSL_BIBLIOGRAPHY SitasiRS, kompatibilitas Zotero dan Mendeley traveling library, pembaca & clean copy .docx"
+
+[dependencies]
+sitasirs-core-model.workspace = true
+sitasirs-id-norm.workspace = true
+sitasirs-csl-engine.workspace = true
+zip.workspace = true
+quick-xml.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true
