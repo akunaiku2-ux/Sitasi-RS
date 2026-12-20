@@ -1,0 +1,70 @@
+name: Temp Publish Probe
+on:
+  push:
+    branches:
+      - "arena/34026829-sitasi-rs"
+    paths:
+      - ".github/workflows/zp-publish-probe.yml"
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run isolated child pwsh probe of publish head (no create/upload)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          $outText = ""
+          $childExit = -999
+          try {
+            $raw = [System.IO.File]::ReadAllText(".github/workflows/release-windows.yml")
+            $si = $raw.IndexOf("- name: Publish GitHub Release with portable zip and SHA256SUMS.txt")
+            $runMarker = $raw.IndexOf("run: |", $si)
+            $bodyStart = $raw.IndexOf("`n", $runMarker) + 1
+            $ei = $raw.IndexOf("      - name: Verify published", $bodyStart)
+            $chunk = $raw.Substring($bodyStart, $ei - $bodyStart)
+            $sb = New-Object System.Text.StringBuilder
+            foreach ($ln in ($chunk -split "`n")) {
+              $s = $ln.TrimEnd("`r")
+              if ($s.Length -ge 10) { [void]$sb.AppendLine($s.Substring(10)) } else { [void]$sb.AppendLine("") }
+            }
+            $fullScript = $sb.ToString().Replace('${{ github.ref_name }}', 'v0.1.0').Replace('${{ github.repository }}', 'akunaiku2-ux/Sitasi-RS').Replace('${{ github.sha }}', 'e82a7921357ef23cffb35a2e8b44bbb703621d2e').Replace('${{ github.server_url }}', 'https://github.com').Replace('${{ github.run_id }}', '99999')
+            $cutAt = $fullScript.IndexOf('if ($LASTEXITCODE -eq 0) {')
+            if ($cutAt -lt 0) { throw "cut marker not found" }
+            $head = $fullScript.Substring(0, $cutAt)
+            $assetDir = Join-Path $env:RUNNER_TEMP "release-assets"
+            New-Item -ItemType Directory -Force -Path $assetDir | Out-Null
+            $zpath = Join-Path $assetDir "SitasiRS-v0.1.0-windows-x64-portable.zip"
+            [System.IO.File]::WriteAllBytes($zpath, [System.Text.Encoding]::ASCII.GetBytes("probe-dummy-zip-content"))
+            $childScript = "`$ErrorActionPreference = 'stop'`n" + $head + "`nif ((Test-Path -LiteralPath variable:\LASTEXITCODE)) { exit `$LASTEXITCODE }`n"
+            $childPath = Join-Path $env:RUNNER_TEMP "probe-child.ps1"
+            [System.IO.File]::WriteAllText($childPath, $childScript, (New-Object System.Text.UTF8Encoding($false)))
+            $psi = New-Object System.Diagnostics.ProcessStartInfo
+            $psi.FileName = "pwsh"
+            $psi.Arguments = "-NoProfile -Command `". '$childPath'`""
+            $psi.UseShellExecute = $false
+            $psi.RedirectStandardOutput = $true
+            $psi.RedirectStandardError = $true
+            $p = [System.Diagnostics.Process]::Start($psi)
+            $so = $p.StandardOutput.ReadToEnd()
+            $se = $p.StandardError.ReadToEnd()
+            $p.WaitForExit()
+            $childExit = $p.ExitCode
+            $outText = "CHILD_EXIT=$childExit`n=== STDOUT ===`n$so`n=== STDERR ===`n$se`n=== HEAD_LEN ===`n$($head.Length)"
+          } catch {
+            $outText = "OUTER_EXCEPTION: " + $_.Exception.ToString()
+          }
+          $msg = $outText
+          if ($msg.Length -gt 6000) { $msg = $msg.Substring(0, 6000) }
+          $payload = @{ body = $msg } | ConvertTo-Json -Compress
+          $headers = @{ Authorization = "token $env:GH_TOKEN"; "User-Agent" = "publish-probe"; Accept = "application/vnd.github+json" }
+          $bytes = [System.Text.Encoding]::UTF8.GetBytes($payload)
+          Invoke-RestMethod -Method Post -Uri "https://api.github.com/repos/akunaiku2-ux/Sitasi-RS/issues/8/comments" -Headers $headers -Body $bytes -ContentType "application/json; charset=utf-8" | Out-Null
+          Write-Host "Probe report posted."
+        env:
+          GH_TOKEN: ${{ github.token }}
