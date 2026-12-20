@@ -379,7 +379,6 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 90
     env:
-      PDFIUM_STATIC_LIB_PATH: ${{ runner.temp }}/pdfium-lib
       RUSTFLAGS: -Ctarget-feature=+crt-static
     steps:
       - name: Checkout repository
@@ -431,14 +430,15 @@ jobs:
             throw "pdfium-lib directory must contain ONLY pdfium.lib"
           }
 
-          # Verifikasi variabel lingkungan level job tersedia untuk langkah build/test berikutnya.
-          if (-not (Test-Path (Join-Path $env:PDFIUM_STATIC_LIB_PATH "pdfium.lib"))) {
-            throw "PDFIUM_STATIC_LIB_PATH ($env:PDFIUM_STATIC_LIB_PATH) does not contain pdfium.lib"
+          # Ekspor PDFIUM_STATIC_LIB_PATH ke semua langkah selanjutnya melalui GITHUB_ENV.
+          Add-Content -Path $env:GITHUB_ENV -Value "PDFIUM_STATIC_LIB_PATH=$libDir" -Encoding utf8
+          if (-not (Test-Path (Join-Path $libDir "pdfium.lib"))) {
+            throw "Expected pdfium.lib in $libDir"
           }
           if ($env:RUSTFLAGS -notmatch "crt-static") {
             throw "RUSTFLAGS must contain +crt-static on Windows (got: '$env:RUSTFLAGS')"
           }
-          Write-Host "Static pdfium.lib ready at $destLib; PDFium is linked statically into SitasiRS.exe (no pdfium.dll)."
+          Write-Host "Static pdfium.lib ready at $destLib; PDFIUM_STATIC_LIB_PATH=$libDir exported via GITHUB_ENV."
 
       - name: Run clippy across entire workspace on Windows MSVC with -D warnings
         id: clippy_win

@@ -21,7 +21,6 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 90
     env:
-      PDFIUM_STATIC_LIB_PATH: ${{ runner.temp }}/pdfium-lib
       RUSTFLAGS: -Ctarget-feature=+crt-static
     steps:
       - name: Checkout repository
@@ -71,13 +70,14 @@ jobs:
           if ($filesInLibDir.Count -ne 1 -or $filesInLibDir[0].Name -ne "pdfium.lib") {
             throw "pdfium-lib directory must contain ONLY pdfium.lib"
           }
-          if (-not (Test-Path (Join-Path $env:PDFIUM_STATIC_LIB_PATH "pdfium.lib"))) {
-            throw "PDFIUM_STATIC_LIB_PATH ($env:PDFIUM_STATIC_LIB_PATH) does not contain pdfium.lib"
+          Add-Content -Path $env:GITHUB_ENV -Value "PDFIUM_STATIC_LIB_PATH=$libDir" -Encoding utf8
+          if (-not (Test-Path (Join-Path $libDir "pdfium.lib"))) {
+            throw "Expected pdfium.lib in $libDir"
           }
           if ($env:RUSTFLAGS -notmatch "crt-static") {
             throw "RUSTFLAGS must contain +crt-static on Windows (got: '$env:RUSTFLAGS')"
           }
-          Write-Host "Verified static pdfium.lib ready at $destLib ($actualSize bytes, SHA-256 OK)."
+          Write-Host "Verified static pdfium.lib ready at $destLib ($actualSize bytes, SHA-256 OK); PDFIUM_STATIC_LIB_PATH exported via GITHUB_ENV."
 
       - name: Build release binary with workspace release profile (lto=thin, codegen-units=1, strip=true)
         run: cargo build --release --package sitasirs-desktop-ui --target x86_64-pc-windows-msvc
