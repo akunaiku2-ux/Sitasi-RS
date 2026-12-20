@@ -1,20 +1,32 @@
+//! Panel kanan modern bergaya Mendeley/Zotero:
+//! - Tab Preview: sitasi/daftar pustaka read-only (Label selectable — bukan TextEdit yang seolah dapat diedit),
+//!   aksi Salin, Verifikasi, Buka/Unduh PDF, koleksi anggota + Keluarkan + ComboBox khusus non-anggota, dan Tag.
+//! - Tab Notes: catatan per halaman dengan kutipan & sitasi otomatis, tersusun dalam kartu rapi.
+//! - Tab Details: formulir metadata terstruktur yang responsif dan lampiran PDF.
+
 use std::path::PathBuf;
 
-use egui::Ui;
+use egui::{Align, Frame, Label, Layout, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2};
 use sitasirs_core_model::{RetractionStatus, UiLanguage};
 
 use crate::app::SitasiRsApp;
 use crate::file_picker::{pick_file, supports_native_dialog};
 use crate::i18n::tr;
-use crate::state::{EditForm, PICKABLE_ITEM_TYPES, PreviewKind, RightTab};
-use crate::theme::{palette_for, verification_color, verification_status_label};
+use crate::icons::{IconKind, icon_for_item_type, paint_icon, paint_status_dot};
+use crate::logic::parse_hex_color;
+use crate::state::{EditForm, NavSelection, PICKABLE_ITEM_TYPES, PreviewKind, RightTab};
+use crate::theme::{AppPalette, palette_for, verification_color, verification_status_label};
+use crate::widgets::{label_tool_button, tab_button};
 use crate::worker::WorkerJob;
 
-fn form_row(ui: &mut Ui, label: &str, val: &mut String) {
-    ui.horizontal(|ui| {
-        ui.label(label);
-        ui.add(egui::TextEdit::singleline(val).desired_width(195.0));
-    });
+fn form_label(ui: &mut Ui, text: &str) {
+    ui.add_space(4.0);
+    ui.label(RichText::new(text).size(11.5));
+}
+
+fn form_field(ui: &mut Ui, label: &str, val: &mut String) {
+    form_label(ui, label);
+    ui.add(egui::TextEdit::singleline(val).desired_width(ui.available_width()));
 }
 
 pub(crate) fn render_edit_form_fields(
@@ -23,56 +35,76 @@ pub(crate) fn render_edit_form_fields(
     id_salt: &str,
     lang: UiLanguage,
 ) {
-    ui.label(tr(lang, "Judul"));
+    form_label(ui, tr(lang, "Judul"));
     ui.add(
         egui::TextEdit::multiline(&mut form.title)
-            .desired_rows(2)
+            .desired_rows(3)
             .desired_width(ui.available_width()),
     );
 
-    ui.add_space(4.0);
-    ui.label("Penulis (1 per baris: 'Keluarga, Depan' atau satu nama tunggal seperti 'Masroni')");
+    form_label(
+        ui,
+        "Penulis (1 per baris: 'Keluarga, Depan' atau satu nama seperti 'Masroni')",
+    );
     ui.add(
         egui::TextEdit::multiline(&mut form.authors_text)
             .desired_rows(3)
             .desired_width(ui.available_width()),
     );
 
-    ui.add_space(4.0);
-    ui.horizontal(|ui| {
-        ui.label(tr(lang, "Jenis Referensi"));
-        egui::ComboBox::from_id_salt(format!("{id_salt}_item_type"))
-            .selected_text(form.item_type.as_str())
-            .show_ui(ui, |ui| {
-                for it in PICKABLE_ITEM_TYPES {
-                    ui.selectable_value(&mut form.item_type, *it, it.as_str());
-                }
-            });
+    form_label(ui, tr(lang, "Jenis Referensi"));
+    egui::ComboBox::from_id_salt(format!("{id_salt}_item_type"))
+        .width(ui.available_width().max(120.0))
+        .selected_text(form.item_type.as_str())
+        .show_ui(ui, |ui| {
+            ui.set_min_width(180.0);
+            for it in PICKABLE_ITEM_TYPES {
+                ui.selectable_value(&mut form.item_type, *it, it.as_str());
+            }
+        });
+
+    ui.columns(2, |cols| {
+        form_field(&mut cols[0], tr(lang, "Tahun"), &mut form.year_text);
+        form_field(&mut cols[1], tr(lang, "Volume"), &mut form.volume);
+    });
+    ui.columns(2, |cols| {
+        form_field(&mut cols[0], "Nomor (Issue)", &mut form.issue);
+        form_field(&mut cols[1], tr(lang, "Halaman"), &mut form.pages);
     });
 
-    form_row(ui, tr(lang, "Tahun"), &mut form.year_text);
-    form_row(
+    form_field(
         ui,
         tr(lang, "Jurnal / Buku / Konferensi"),
         &mut form.container_title,
     );
-    form_row(ui, tr(lang, "Volume"), &mut form.volume);
-    form_row(ui, tr(lang, "Nomor (Issue)"), &mut form.issue);
-    form_row(ui, tr(lang, "Halaman"), &mut form.pages);
-    form_row(ui, tr(lang, "Penerbit"), &mut form.publisher);
-    form_row(ui, tr(lang, "DOI"), &mut form.doi);
-    form_row(ui, tr(lang, "ISBN"), &mut form.isbn);
-    form_row(ui, tr(lang, "URL"), &mut form.url);
-    form_row(ui, tr(lang, "Citekey"), &mut form.citekey);
-    form_row(ui, "Bahasa (mis. id / en)", &mut form.language);
-    form_row(ui, "Tag (pisahkan dengan koma)", &mut form.tags_text);
+    form_field(ui, tr(lang, "Penerbit"), &mut form.publisher);
+    form_field(ui, "DOI", &mut form.doi);
+    form_field(ui, tr(lang, "URL"), &mut form.url);
+    form_field(ui, tr(lang, "ISBN"), &mut form.isbn);
+    form_field(ui, tr(lang, "Citekey"), &mut form.citekey);
+    form_field(ui, "Bahasa (mis. id / en)", &mut form.language);
+    form_field(ui, "Tag (pisahkan dengan koma)", &mut form.tags_text);
 
-    ui.label(tr(lang, "Abstrak"));
+    form_label(ui, tr(lang, "Abstrak"));
     ui.add(
         egui::TextEdit::multiline(&mut form.abstract_text)
-            .desired_rows(3)
+            .desired_rows(4)
             .desired_width(ui.available_width()),
     );
+}
+
+fn card_frame(pal: &AppPalette) -> Frame {
+    Frame::NONE
+        .fill(pal.bg_sidebar)
+        .stroke(Stroke::new(1.0, pal.border))
+        .corner_radius(5_u8)
+        .inner_margin(egui::Margin::same(8))
+}
+
+fn section_title(ui: &mut Ui, text: &str, pal: &AppPalette) {
+    ui.add_space(6.0);
+    ui.label(RichText::new(text).size(12.5).strong().color(pal.text_main));
+    ui.separator();
 }
 
 impl SitasiRsApp {
@@ -80,161 +112,461 @@ impl SitasiRsApp {
         let lang = self.cfg.language;
         let pal = palette_for(self.cfg.theme);
 
-        ui.horizontal(|ui| {
-            ui.selectable_value(
-                &mut self.right_tab,
-                RightTab::Preview,
-                tr(lang, "Pratinjau"),
-            );
-            ui.selectable_value(&mut self.right_tab, RightTab::Notes, tr(lang, "Catatan"));
-            ui.selectable_value(
-                &mut self.right_tab,
-                RightTab::Details,
-                tr(lang, "Detail & Edit"),
-            );
-        });
-        ui.separator();
-
         let Some(r) = self.selected_ref.clone() else {
-            ui.label(tr(lang, "Tidak ada referensi terpilih."));
-            ui.colored_label(
-                pal.text_secondary,
-                "Pilih referensi di daftar tengah (klik judul) untuk melihat pratinjau sitasi/daftar pustaka, menulis catatan per halaman PDF, atau mengedit metadata.",
+            let h = ui.available_height().max(160.0);
+            ui.allocate_ui_with_layout(
+                Vec2::new(ui.available_width(), h),
+                Layout::top_down(Align::Center),
+                |ui| {
+                    ui.add_space((h * 0.2).min(80.0));
+                    let (irect, _) =
+                        ui.allocate_exact_size(Vec2::new(40.0, 40.0), Sense::hover());
+                    paint_icon(ui.painter(), irect, IconKind::FileText, pal.text_secondary);
+                    ui.label(
+                        RichText::new(tr(lang, "Tidak ada referensi terpilih."))
+                            .size(14.0)
+                            .strong()
+                            .color(pal.text_main),
+                    );
+                    ui.add_space(6.0);
+                    ui.add(
+                        Label::new(
+                            RichText::new(
+                                "Pilih salah satu referensi pada tabel di tengah untuk melihat pratinjau sitasi, menulis catatan per halaman PDF, atau mengedit metadata.",
+                            )
+                            .size(12.0)
+                            .color(pal.text_secondary),
+                        )
+                        .wrap()
+                        .sense(Sense::hover()),
+                    );
+                    ui.add_space(14.0);
+                    if label_tool_button(ui, &pal, IconKind::Globe, "Quick Add", true, true)
+                        .clicked()
+                    {
+                        self.open_quick_add_modal(None);
+                    }
+                    ui.add_space(6.0);
+                    if label_tool_button(ui, &pal, IconKind::Plus, "Tambah Manual", true, false)
+                        .clicked()
+                    {
+                        self.open_manual_add_window();
+                    }
+                },
             );
             return;
         };
 
-        ui.horizontal(|ui| {
-            crate::icons::paint_status_dot(ui, verification_color(&pal, &r), 4.5);
-            ui.colored_label(verification_color(&pal, &r), verification_status_label(&r));
-            ui.colored_label(pal.text_secondary, format!("Skor {}", r.confidence_score));
+        // Header judul & status tetap di atas panel kanan (tinggi adaptif terukur ~66 px, tidak menimpa tab).
+        let retracted = r.retraction_status != RetractionStatus::None;
+        card_frame(&pal).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                paint_status_dot(ui, verification_color(&pal, &r), 4.5);
+                let st = if retracted {
+                    "RETRAKSI"
+                } else {
+                    verification_status_label(&r)
+                };
+                ui.label(RichText::new(st).size(11.5).strong().color(if retracted {
+                    pal.unresolved
+                } else {
+                    pal.text_main
+                }));
+                let (it_rect, _) = ui.allocate_exact_size(Vec2::new(18.0, 18.0), Sense::hover());
+                paint_icon(
+                    ui.painter(),
+                    Rect::from_center_size(
+                        Pos2::new(it_rect.center().x, it_rect.center().y),
+                        Vec2::new(14.0, 14.0),
+                    ),
+                    icon_for_item_type(&r.item_type),
+                    pal.accent,
+                );
+                ui.colored_label(pal.text_secondary, r.item_type.as_str());
+            });
+            let title_short: String = {
+                let trimmed: String = r.title.chars().take(150).collect();
+                if r.title.chars().count() > 150 {
+                    format!("{trimmed}…")
+                } else {
+                    trimmed
+                }
+            };
+            ui.add(
+                Label::new(RichText::new(title_short).size(13.0).color(pal.text_main))
+                    .wrap()
+                    .sense(Sense::hover()),
+            )
+            .on_hover_text(&r.title);
         });
-        ui.label(&r.title);
-        if !r.doi.is_empty() {
-            ui.hyperlink_to(
-                format!("https://doi.org/{}", r.doi),
-                format!("https://doi.org/{}", r.doi),
-            );
-        }
-        if r.retraction_status != RetractionStatus::None {
-            ui.colored_label(
-                pal.unresolved,
-                format!("PERINGATAN RETRAKSI: {}", r.retraction_note),
-            );
-        }
+        ui.add_space(4.0);
+
+        // Bar navigasi tab
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 2.0;
+            if tab_button(
+                ui,
+                &pal,
+                tr(lang, "Pratinjau"),
+                self.right_tab == RightTab::Preview,
+            ) {
+                self.right_tab = RightTab::Preview;
+            }
+            if tab_button(
+                ui,
+                &pal,
+                tr(lang, "Catatan"),
+                self.right_tab == RightTab::Notes,
+            ) {
+                self.right_tab = RightTab::Notes;
+            }
+            if tab_button(
+                ui,
+                &pal,
+                tr(lang, "Detail & Edit"),
+                self.right_tab == RightTab::Details,
+            ) {
+                self.right_tab = RightTab::Details;
+            }
+        });
         ui.separator();
 
         match self.right_tab {
-            RightTab::Preview => {
-                let before_kind = self.preview_kind;
-                egui::ComboBox::from_id_salt("preview_kind_cb")
-                    .selected_text(self.preview_kind_label())
-                    .show_ui(ui, |ui| {
-                        for (k, lbl) in [
-                            (PreviewKind::Citation, "Sitasi (in-text)"),
-                            (PreviewKind::Bibliography, "Daftar Pustaka"),
-                            (PreviewKind::BibTeX, "BibTeX"),
-                            (PreviewKind::Ris, "RIS"),
-                        ] {
-                            ui.selectable_value(&mut self.preview_kind, k, lbl);
-                        }
-                    });
-                if self.preview_kind != before_kind {
-                    self.preview_cache_key.clear();
-                }
-                self.rebuild_preview_cache(&r);
-                let mut text_buf = self.preview_text.clone();
-                egui::ScrollArea::vertical()
-                    .id_salt("preview_text_scroll")
-                    .max_height(215.0)
-                    .auto_shrink([false, true])
-                    .show(ui, |ui| {
-                        ui.add(
-                            egui::TextEdit::multiline(&mut text_buf)
-                                .desired_width(ui.available_width())
-                                .desired_rows(9),
-                        );
-                    });
-                ui.horizontal(|ui| {
-                    if ui.button("Salin Teks").clicked() {
-                        ui.ctx().copy_text(self.preview_text.clone());
-                        self.status_message = "Teks pratinjau disalin ke clipboard.".to_string();
-                    }
-                    ui.colored_label(
-                        pal.text_secondary,
-                        "Word memakai italic jurnal & indentasi 1,27 cm",
+            RightTab::Preview => self.right_preview_tab(ui, &pal, &r),
+            RightTab::Notes => self.right_notes_tab(ui, &pal, lang, &r),
+            RightTab::Details => self.right_details_tab(ui, &pal, lang, &r),
+        }
+    }
+
+    fn right_preview_tab(
+        &mut self,
+        ui: &mut Ui,
+        pal: &AppPalette,
+        r: &sitasirs_core_model::Reference,
+    ) {
+        if r.retraction_status != RetractionStatus::None {
+            Frame::NONE
+                .fill(pal.bg_main)
+                .stroke(Stroke::new(1.5, pal.unresolved))
+                .corner_radius(4_u8)
+                .inner_margin(egui::Margin::same(6))
+                .show(ui, |ui| {
+                    ui.add(
+                        Label::new(
+                            RichText::new(format!(
+                                "PERINGATAN RETRAKSI: {}",
+                                if r.retraction_note.trim().is_empty() {
+                                    "Artikel ini memiliki status retraksi/pernyataan kekhawatiran."
+                                } else {
+                                    r.retraction_note.clone()
+                                }
+                            ))
+                            .size(11.5)
+                            .strong()
+                            .color(pal.unresolved),
+                        )
+                        .wrap()
+                        .sense(Sense::hover()),
                     );
                 });
+            ui.add_space(4.0);
+        }
 
-                ui.add_space(6.0);
+        egui::ScrollArea::vertical()
+            .id_salt("right_preview_main_scroll")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 5.0;
+
                 ui.horizontal(|ui| {
-                    if ui.button("Verifikasi Metadata").clicked() {
-                        self.open_verify_for_selected();
+                    egui::ComboBox::from_id_salt("preview_kind_cb")
+                        .width(146.0)
+                        .selected_text(RichText::new(self.preview_kind_label()).size(12.0))
+                        .show_ui(ui, |ui| {
+                            for (k, lbl) in [
+                                (PreviewKind::Citation, "Sitasi (in-text)"),
+                                (PreviewKind::Bibliography, "Daftar Pustaka"),
+                                (PreviewKind::BibTeX, "BibTeX"),
+                                (PreviewKind::Ris, "RIS"),
+                            ] {
+                                ui.selectable_value(&mut self.preview_kind, k, lbl);
+                            }
+                        });
+                    if ui.small_button("Salin").clicked() {
+                        ui.ctx().copy_text(self.preview_text.clone());
+                        self.status_message = "Teks pratinjau disalin ke papan klip.".to_string();
                     }
-                    if ui.button(tr(lang, "Buka PDF")).clicked() {
+                });
+
+                self.rebuild_preview_cache(r);
+
+                let prev_kind = self.preview_kind;
+                let body_rt = if matches!(prev_kind, PreviewKind::BibTeX | PreviewKind::Ris) {
+                    RichText::new(&self.preview_text)
+                        .monospace()
+                        .size(11.0)
+                        .color(pal.text_main)
+                } else {
+                    RichText::new(&self.preview_text)
+                        .size(12.8)
+                        .color(pal.text_main)
+                };
+                Frame::NONE
+                    .fill(pal.bg_sidebar)
+                    .stroke(Stroke::new(1.0, pal.border))
+                    .corner_radius(5_u8)
+                    .inner_margin(egui::Margin::same(9))
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.add(
+                            Label::new(body_rt)
+                                .wrap()
+                                .selectable(true)
+                                .sense(Sense::click_and_drag()),
+                        );
+                    });
+                ui.label(
+                    RichText::new(
+                        "Pratinjau hanya-baca (tidak berupa kotak edit). Klik Salin untuk menyalin ke Word/dokumen.",
+                    )
+                    .size(10.5)
+                    .color(pal.text_secondary),
+                );
+
+                if !self.preview_layout_note.is_empty() {
+                    ui.label(
+                        RichText::new(&self.preview_layout_note)
+                            .size(10.5)
+                            .color(pal.text_secondary),
+                    );
+                }
+
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
+                    if label_tool_button(ui, pal, IconKind::Pen, "Edit Metadata", true, true)
+                        .clicked()
+                    {
+                        self.right_tab = RightTab::Details;
+                    }
+                    let has_pdf = self.pdf_ref_ids.contains(&r.id);
+                    if label_tool_button(
+                        ui,
+                        pal,
+                        IconKind::FilePdf,
+                        "Buka PDF",
+                        has_pdf,
+                        false,
+                    )
+                    .on_hover_text(if has_pdf {
+                        "Buka lampiran PDF referensi ini di pembaca PDF SitasiRS".to_string()
+                    } else {
+                        "Referensi ini belum punya lampiran PDF. Lampirkan PDF dari tab Detail & Edit atau unduh Open Access.".to_string()
+                    })
+                    .clicked()
+                    {
                         self.open_pdf_for_selected();
                     }
                 });
-                ui.horizontal(|ui| {
-                    if ui.button("Unduh PDF Open Access").clicked() {
-                        if r.doi.trim().is_empty() {
-                            self.status_message = "Referensi ini belum memiliki DOI — tidak dapat mencari PDF Open Access via Unpaywall/OpenAlex."
-                                .to_string();
-                        } else {
-                            let dir = self.layout.cache_dir().join("oa_download");
-                            let _ = std::fs::create_dir_all(&dir);
-                            let stem = if r.citekey.trim().is_empty() {
-                                "oa".to_string()
-                            } else {
-                                sitasirs_pdf_pipeline::sanitize_windows_stem(&r.citekey)
-                            };
-                            let dest_pdf = dir.join(format!("{}.pdf", stem));
-                            self.status_message = "Mencari & mengunduh PDF Open Access legal (Unpaywall → OpenAlex → halaman artikel) di latar belakang...".to_string();
-                            self.worker.submit(WorkerJob::DownloadOa {
-                                reference: r.clone(),
-                                creds: self.lookup_creds(),
-                                max_pdf_mb: self.cfg.max_pdf_download_mb,
-                                dest_pdf,
-                            });
-                        }
+
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
+                    if ui.button("Verifikasi Metadata Online…").clicked() {
+                        self.open_verify_for_selected();
+                    }
+                    let has_url = !r.doi.trim().is_empty() || !r.url.trim().is_empty();
+                    if label_tool_button(ui, pal, IconKind::Link, "Buka Artikel", has_url, false)
+                        .on_hover_text("Membuka DOI atau URL artikel di peramban default")
+                        .clicked()
+                    {
+                        self.open_selected_doi_in_browser(ui.ctx());
                     }
                 });
 
-                ui.add_space(6.0);
-                ui.colored_label(pal.text_secondary, "Tag: ");
-                if r.tags.is_empty() {
-                    ui.label("(belum ada tag — ubah di tab Detail & Edit)");
-                } else {
-                    ui.label(r.tags.join(", "));
-                }
-                if !self.collections.is_empty() {
-                    ui.label("Masukkan ke koleksi:");
-                    let cols = self.collections.clone();
-                    for col in cols.into_iter().take(12) {
-                        if ui.button(&col.name).clicked() {
-                            match self.db.add_to_collections(
-                                std::slice::from_ref(&r.id),
-                                std::slice::from_ref(&col.id),
-                            ) {
-                                Ok(()) => {
-                                    self.status_message = format!(
-                                        "'{}' dimasukkan ke koleksi '{}'.",
-                                        r.title, col.name
-                                    );
-                                    self.refresh_library_view();
-                                }
-                                Err(e) => {
-                                    self.status_message = format!("Gagal menautkan koleksi: {e}")
-                                }
-                            }
-                        }
+                if ui
+                    .button("Unduh PDF Open Access (Legal)")
+                    .on_hover_text("Mencari PDF akses terbuka via Unpaywall / OpenAlex tanpa pembajakan")
+                    .clicked()
+                {
+                    if r.doi.trim().is_empty() {
+                        self.status_message =
+                            "Referensi ini belum memiliki DOI — isi DOI di Detail & Edit agar pencarian PDF Open Access dapat berjalan."
+                                .to_string();
+                    } else {
+                        let dir = self.layout.cache_dir().join("oa_download");
+                        let _ = std::fs::create_dir_all(&dir);
+                        let stem = if r.citekey.trim().is_empty() {
+                            "oa".to_string()
+                        } else {
+                            sitasirs_pdf_pipeline::sanitize_windows_stem(&r.citekey)
+                        };
+                        let dest_pdf = dir.join(format!("{stem}.pdf"));
+                        self.status_message =
+                            "Mencari & mengunduh PDF Open Access legal (Unpaywall → OpenAlex → halaman artikel) di latar belakang..."
+                                .to_string();
+                        self.worker.submit(WorkerJob::DownloadOa {
+                            reference: r.clone(),
+                            creds: self.lookup_creds(),
+                            max_pdf_mb: self.cfg.max_pdf_download_mb,
+                            dest_pdf,
+                        });
                     }
                 }
-            }
 
-            RightTab::Notes => {
-                ui.horizontal(|ui| {
-                    if ui.button(tr(lang, "Buka PDF")).clicked() {
+                // Bagian Koleksi: hanya anggota ditampilkan sebagai chip/baris dengan aksi Keluarkan,
+                // ditambah satu ComboBox yang hanya menawarkan koleksi non-anggota!
+                section_title(ui, "Koleksi", pal);
+                let member_ids = self.db.reference_collection_ids(&r.id).unwrap_or_default();
+                let mut members: Vec<_> = self
+                    .collections
+                    .iter()
+                    .filter(|c| member_ids.contains(&c.id))
+                    .cloned()
+                    .collect();
+                members.sort_by_key(|c| c.name.to_lowercase());
+
+                if members.is_empty() {
+                    ui.label(
+                        RichText::new("Belum masuk ke koleksi mana pun.")
+                            .size(11.5)
+                            .color(pal.text_secondary),
+                    );
+                }
+
+                let mut remove_cid: Option<String> = None;
+                let mut open_cid: Option<String> = None;
+                for col in &members {
+                    Frame::NONE
+                        .fill(pal.bg_sidebar)
+                        .stroke(Stroke::new(1.0, pal.border))
+                        .corner_radius(4_u8)
+                        .inner_margin(egui::Margin::symmetric(6, 3))
+                        .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal(|ui| {
+                                let (fr, _) = ui.allocate_exact_size(Vec2::new(16.0, 18.0), Sense::hover());
+                                paint_icon(ui.painter(), fr.shrink(1.0), IconKind::Folder, pal.accent);
+                                let lw = (ui.available_width() - 72.0).max(30.0);
+                                let lbl_resp = ui.add_sized(
+                                    Vec2::new(lw, 20.0),
+                                    Label::new(
+                                        RichText::new(&col.name).size(12.0).color(pal.text_main),
+                                    )
+                                    .truncate()
+                                    .sense(Sense::click()),
+                                );
+                                if lbl_resp
+                                    .on_hover_text(format!("Buka koleksi '{}' di tengah", col.name))
+                                    .clicked()
+                                {
+                                    open_cid = Some(col.id.clone());
+                                }
+                                if ui
+                                    .small_button("Keluarkan")
+                                    .on_hover_text(
+                                        "Keluarkan referensi dari koleksi ini. Item tetap ada di Semua Referensi.",
+                                    )
+                                    .clicked()
+                                {
+                                    remove_cid = Some(col.id.clone());
+                                }
+                            });
+                        });
+                    ui.add_space(2.0);
+                }
+                if let Some(cid) = remove_cid {
+                    self.remove_ids_from_collection(std::slice::from_ref(&r.id), &cid);
+                }
+                if let Some(cid) = open_cid {
+                    self.navigate_to(NavSelection::Collection(cid));
+                }
+
+                let non_members: Vec<(String, String)> = self
+                    .collections
+                    .iter()
+                    .filter(|c| !member_ids.contains(&c.id))
+                    .map(|c| (c.id.clone(), c.name.clone()))
+                    .collect();
+                let mut add_pick: Option<(String, String)> = None;
+                egui::ComboBox::from_id_salt(format!("right_add_col_{}", r.id))
+                    .width(ui.available_width().clamp(120.0, 320.0))
+                    .selected_text(
+                        RichText::new(if non_members.is_empty() {
+                            "Sudah di semua koleksi".to_string()
+                        } else {
+                            "+ Tambah ke koleksi…".to_string()
+                        })
+                        .size(12.0),
+                    )
+                    .show_ui(ui, |ui| {
+                        ui.set_min_width(200.0);
+                        for (cid, cname) in &non_members {
+                            if ui.button(cname).clicked() {
+                                add_pick = Some((cid.clone(), cname.clone()));
+                                ui.close();
+                            }
+                        }
+                    });
+                if let Some((cid, cname)) = add_pick {
+                    self.add_ids_to_collection(std::slice::from_ref(&r.id), &cid);
+                    self.status_message = format!(
+                        "Referensi ditambahkan ke koleksi '{cname}'. Anda tetap berada di tampilan ini."
+                    );
+                    // Pastikan kita tidak mengganti nav saat menambah dari panel kanan:
+                    self.recompute_visible();
+                }
+
+                // Bagian Tag
+                section_title(ui, "Tag", pal);
+                if r.tags.is_empty() {
+                    ui.label(
+                        RichText::new("Belum ada tag pada referensi ini.")
+                            .size(11.5)
+                            .color(pal.text_secondary),
+                    );
+                }
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
+                    for tag in &r.tags {
+                        let hex_col = self
+                            .tags
+                            .iter()
+                            .find(|(n, _, _)| n.eq_ignore_ascii_case(tag))
+                            .and_then(|(_, hx, _)| parse_hex_color(hx));
+                        let dot_col = hex_col.unwrap_or(pal.accent);
+                        let btn = egui::Button::new(
+                            RichText::new(tag).size(11.5).color(pal.text_main),
+                        )
+                        .fill(pal.bg_sidebar)
+                        .stroke(Stroke::new(1.0, dot_col));
+                        if ui
+                            .add(btn)
+                            .on_hover_text(format!("Klik untuk membuka tag '{tag}'"))
+                            .clicked()
+                        {
+                            self.navigate_to(NavSelection::Tag(tag.clone()));
+                        }
+                    }
+                });
+                if ui.small_button("Ubah daftar Tag…").clicked() {
+                    self.right_tab = RightTab::Details;
+                }
+            });
+    }
+
+    fn right_notes_tab(
+        &mut self,
+        ui: &mut Ui,
+        pal: &AppPalette,
+        lang: UiLanguage,
+        _r: &sitasirs_core_model::Reference,
+    ) {
+        egui::ScrollArea::vertical()
+            .id_salt("right_notes_main_scroll")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button("Buka PDF").clicked() {
                         self.open_pdf_for_selected();
                     }
                     if self.pdf_reader.open {
@@ -250,14 +582,19 @@ impl SitasiRsApp {
                 ui.horizontal(|ui| {
                     ui.label(tr(lang, "Halaman PDF"));
                     ui.add(egui::DragValue::new(&mut self.note_page_input).range(0..=1_000_000));
+                    ui.label(
+                        RichText::new("(0 = tanpa halaman)")
+                            .size(11.0)
+                            .color(pal.text_secondary),
+                    );
                 });
-                ui.label(tr(lang, "Teks kutipan dari PDF (opsional)"));
+                ui.label(RichText::new("Kutipan teks dari PDF (opsional)").size(11.5));
                 ui.add(
                     egui::TextEdit::multiline(&mut self.note_quote_input)
                         .desired_rows(2)
                         .desired_width(ui.available_width()),
                 );
-                ui.label(tr(lang, "Tulis catatan Markdown sederhana..."));
+                ui.label(RichText::new("Catatan Anda").size(11.5));
                 ui.add(
                     egui::TextEdit::multiline(&mut self.note_text_input)
                         .desired_rows(4)
@@ -283,41 +620,54 @@ impl SitasiRsApp {
                 let notes = self.notes_cache.clone();
                 let mut del_id: Option<String> = None;
                 let mut copy_note = None;
-                egui::ScrollArea::vertical()
-                    .id_salt("notes_list_scroll")
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        if notes.is_empty() {
-                            ui.colored_label(
-                                pal.text_secondary,
-                                "Belum ada catatan untuk referensi ini. Catatan juga ikut terindeks di pencarian FTS5!",
-                            );
+                let mut edit_note = None;
+                if notes.is_empty() {
+                    ui.colored_label(
+                        pal.text_secondary,
+                        "Belum ada catatan untuk referensi ini. Catatan juga ikut terindeks di pencarian pustaka.",
+                    );
+                }
+                for n in &notes {
+                    card_frame(pal).show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        let p_lbl = n
+                            .page_number
+                            .map(|p| format!("Halaman {p}"))
+                            .unwrap_or_else(|| "Umum (tanpa halaman)".to_string());
+                        ui.colored_label(pal.accent, RichText::new(p_lbl).strong());
+                        if let Some(q) = &n.quoted_text {
+                            if !q.trim().is_empty() {
+                                ui.add(
+                                    Label::new(
+                                        RichText::new(format!("\"{q}\""))
+                                            .size(12.0)
+                                            .italics()
+                                            .color(pal.text_secondary),
+                                    )
+                                    .wrap()
+                                    .sense(Sense::hover()),
+                                );
+                            }
                         }
-                        for n in &notes {
-                            ui.group(|ui| {
-                                let p_lbl = n
-                                    .page_number
-                                    .map(|p| format!("Halaman {}", p))
-                                    .unwrap_or_else(|| "Umum (tanpa halaman)".to_string());
-                                ui.colored_label(pal.accent, p_lbl);
-                                if let Some(q) = &n.quoted_text {
-                                    ui.colored_label(pal.text_secondary, format!("\"{}\"", q));
-                                }
-                                ui.label(&n.content_md);
-                                ui.horizontal(|ui| {
-                                    if ui.button(tr(lang, "Salin Kutipan + Sitasi")).clicked() {
-                                        copy_note = Some(n.clone());
-                                    }
-                                    if ui.button("Edit").clicked() {
-                                        self.start_edit_note(n);
-                                    }
-                                    if ui.button(tr(lang, "Hapus")).clicked() {
-                                        del_id = Some(n.id.clone());
-                                    }
-                                });
-                            });
-                        }
+                        ui.add(
+                            Label::new(RichText::new(&n.content_md).size(12.5).color(pal.text_main))
+                                .wrap()
+                                .sense(Sense::hover()),
+                        );
+                        ui.horizontal_wrapped(|ui| {
+                            if ui.small_button("Salin Kutipan + Sitasi").clicked() {
+                                copy_note = Some(n.clone());
+                            }
+                            if ui.small_button(tr(lang, "Edit")).clicked() {
+                                edit_note = Some(n.clone());
+                            }
+                            if ui.small_button(tr(lang, "Hapus")).clicked() {
+                                del_id = Some(n.id.clone());
+                            }
+                        });
                     });
+                    ui.add_space(6.0);
+                }
                 if let Some(cn) = copy_note {
                     match self.note_quote_with_citation(&cn) {
                         Ok(text) => {
@@ -328,51 +678,116 @@ impl SitasiRsApp {
                         Err(e) => self.status_message = e,
                     }
                 }
+                if let Some(en) = edit_note {
+                    self.start_edit_note(&en);
+                }
                 if let Some(id) = del_id {
                     self.delete_note_by_id(&id);
                 }
-            }
+            });
+    }
 
-            RightTab::Details => {
-                let sel_id_now = self.selected_id.clone();
-                if self.edit_form_for != sel_id_now {
-                    self.edit_form = EditForm::from_reference(&r);
-                    self.edit_form_for = sel_id_now;
-                }
-                egui::ScrollArea::vertical()
-                    .id_salt("right_details_scroll")
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        render_edit_form_fields(ui, &mut self.edit_form, "details_form", lang);
-                        ui.add_space(6.0);
-                        if ui.button(tr(lang, "Simpan Perubahan")).clicked() {
-                            self.save_edit_form_for_selected();
-                        }
-                        ui.separator();
-                        ui.label("Lampirkan file PDF dari disk ke referensi ini:");
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.attach_pdf_path_input)
-                                .hint_text("Path lengkap file .pdf")
-                                .desired_width(ui.available_width()),
-                        );
-                        ui.horizontal(|ui| {
-                            if supports_native_dialog() && ui.button("Browse...").clicked() {
-                                if let Some(p) = pick_file("Pilih PDF", "PDF", &["pdf"]) {
-                                    self.attach_pdf_path_input = p.display().to_string();
-                                }
-                            }
-                            if ui.button("Lampirkan PDF").clicked() {
-                                if self.attach_pdf_path_input.trim().is_empty() {
-                                    self.status_message =
-                                        "Isi path file PDF terlebih dahulu.".to_string();
-                                } else {
-                                    let p = PathBuf::from(self.attach_pdf_path_input.trim());
-                                    self.attach_pdf_to_selected(&p);
-                                }
-                            }
-                        });
-                    });
-            }
+    fn right_details_tab(
+        &mut self,
+        ui: &mut Ui,
+        pal: &AppPalette,
+        lang: UiLanguage,
+        r: &sitasirs_core_model::Reference,
+    ) {
+        let sel_id_now = self.selected_id.clone();
+        if self.edit_form_for != sel_id_now {
+            self.edit_form = EditForm::from_reference(r);
+            self.edit_form_for = sel_id_now;
         }
+
+        egui::ScrollArea::vertical()
+            .id_salt("right_details_main_scroll")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.label(
+                    RichText::new("Metadata referensi disimpan lokal di SQLite dan bisa di-Undo.")
+                        .size(11.0)
+                        .color(pal.text_secondary),
+                );
+                render_edit_form_fields(ui, &mut self.edit_form, "details_form", lang);
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    if label_tool_button(
+                        ui,
+                        pal,
+                        IconKind::Check,
+                        tr(lang, "Simpan Perubahan"),
+                        true,
+                        true,
+                    )
+                    .clicked()
+                    {
+                        self.save_edit_form_for_selected();
+                        self.preview_cache_key.clear();
+                    }
+                    if ui.button("Batalkan Perubahan").clicked() {
+                        self.edit_form = EditForm::from_reference(r);
+                        self.status_message = "Formulir dikembalikan ke metadata tersimpan.".to_string();
+                    }
+                });
+
+                section_title(ui, "Lampiran PDF", pal);
+                let atts = self.db.attachments_for(&r.id).unwrap_or_default();
+                if atts.is_empty() {
+                    ui.label(
+                        RichText::new("Belum ada lampiran PDF pada referensi ini.")
+                            .size(11.5)
+                            .color(pal.text_secondary),
+                    );
+                } else {
+                    for att in &atts {
+                        ui.horizontal_wrapped(|ui| {
+                            let (fr, _) =
+                                ui.allocate_exact_size(Vec2::new(16.0, 20.0), Sense::hover());
+                            paint_icon(
+                                ui.painter(),
+                                Rect::from_center_size(
+                                    Pos2::new(fr.center().x, fr.center().y),
+                                    Vec2::new(14.0, 14.0),
+                                ),
+                                IconKind::FilePdf,
+                                pal.accent,
+                            );
+                            ui.label(RichText::new(&att.original_filename).size(11.5));
+                        });
+                    }
+                    if ui.small_button("Buka Lampiran PDF").clicked() {
+                        self.open_pdf_for_selected();
+                    }
+                }
+
+                ui.add_space(6.0);
+                ui.label(
+                    RichText::new("Lampirkan file PDF baru dari disk (file disalin ke folder pdfs/ SitasiRS):")
+                        .size(11.5),
+                );
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.attach_pdf_path_input)
+                        .hint_text("Path lengkap file .pdf")
+                        .desired_width(ui.available_width()),
+                );
+                ui.horizontal_wrapped(|ui| {
+                    if supports_native_dialog() && ui.button("Browse...").clicked() {
+                        if let Some(p) = pick_file("Pilih PDF", "PDF", &["pdf"]) {
+                            self.attach_pdf_path_input = p.display().to_string();
+                        }
+                    }
+                    if ui.button("Lampirkan PDF").clicked() {
+                        if self.attach_pdf_path_input.trim().is_empty() {
+                            self.status_message =
+                                "Isi path file PDF terlebih dahulu atau klik Browse.".to_string();
+                        } else {
+                            let p = PathBuf::from(self.attach_pdf_path_input.trim());
+                            self.attach_pdf_to_selected(&p);
+                            self.refresh_sidebar();
+                        }
+                    }
+                });
+            });
     }
 }

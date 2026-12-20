@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
 
@@ -89,6 +89,39 @@ pub struct SitasiRsApp {
     pub(crate) settings_open: bool,
     pub(crate) settings_draft: AppConfig,
     pub(crate) status_message: String,
+
+    pub(crate) show_left_panel: bool,
+    pub(crate) show_right_panel: bool,
+    pub(crate) sidebar_sec_library: bool,
+    pub(crate) sidebar_sec_collections: bool,
+    pub(crate) sidebar_sec_smart: bool,
+    pub(crate) sidebar_sec_tags: bool,
+    pub(crate) expanded_collection_ids: BTreeSet<String>,
+    pub(crate) collection_counts: BTreeMap<String, usize>,
+    pub(crate) total_active_count: usize,
+    pub(crate) unfiled_count: usize,
+    pub(crate) trash_count: usize,
+    pub(crate) pdf_ref_ids: BTreeSet<String>,
+    pub(crate) available_styles: Vec<(String, String)>,
+    pub(crate) sel_anchor: Option<usize>,
+    pub(crate) pending_scroll_row: Option<usize>,
+    pub(crate) focus_search_requested: bool,
+    pub(crate) focus_quick_add_requested: bool,
+    pub(crate) quick_add_dialog_open: bool,
+    pub(crate) new_collection_dialog_open: bool,
+    pub(crate) new_collection_parent: Option<String>,
+    pub(crate) rename_collection_open: bool,
+    pub(crate) rename_collection_id: Option<String>,
+    pub(crate) rename_collection_input: String,
+    pub(crate) delete_collection_confirm: Option<(String, String)>,
+    pub(crate) empty_trash_confirm_open: bool,
+    pub(crate) about_open: bool,
+    pub(crate) shortcuts_open: bool,
+    pub(crate) quick_add_target_col: Option<String>,
+    pub(crate) pdf_import_queue: VecDeque<PathBuf>,
+    pub(crate) pdf_analyze_in_flight: bool,
+    pub(crate) preview_layout_note: String,
+    pub(crate) confirm_perm_delete_ids: Vec<String>,
 }
 
 impl SitasiRsApp {
@@ -171,6 +204,38 @@ impl SitasiRsApp {
             tools: ToolsModal::empty(),
             settings_open: false,
             status_message: warn_cfg.unwrap_or_else(|| "SitasiRS siap digunakan.".to_string()),
+            show_left_panel: true,
+            show_right_panel: true,
+            sidebar_sec_library: true,
+            sidebar_sec_collections: true,
+            sidebar_sec_smart: true,
+            sidebar_sec_tags: true,
+            expanded_collection_ids: BTreeSet::new(),
+            collection_counts: BTreeMap::new(),
+            total_active_count: 0,
+            unfiled_count: 0,
+            trash_count: 0,
+            pdf_ref_ids: BTreeSet::new(),
+            available_styles: Vec::new(),
+            sel_anchor: None,
+            pending_scroll_row: None,
+            focus_search_requested: false,
+            focus_quick_add_requested: false,
+            quick_add_dialog_open: false,
+            new_collection_dialog_open: false,
+            new_collection_parent: None,
+            rename_collection_open: false,
+            rename_collection_id: None,
+            rename_collection_input: String::new(),
+            delete_collection_confirm: None,
+            empty_trash_confirm_open: false,
+            about_open: false,
+            shortcuts_open: false,
+            quick_add_target_col: None,
+            pdf_import_queue: VecDeque::new(),
+            pdf_analyze_in_flight: false,
+            preview_layout_note: String::new(),
+            confirm_perm_delete_ids: Vec::new(),
         };
         app.rebind_hotkey();
         app.refresh_library_view();
@@ -211,6 +276,49 @@ impl SitasiRsApp {
         self.collections = self.db.list_collections().unwrap_or_default();
         self.smart_folders = self.db.list_smart_folders().unwrap_or_default();
         self.tags = self.db.list_tags().unwrap_or_default();
+        self.total_active_count = self.db.count_references().unwrap_or(0).max(0) as usize;
+        self.unfiled_count = self
+            .db
+            .list_references(ListScope::Unfiled)
+            .map(|v| v.len())
+            .unwrap_or(0);
+        self.trash_count = self
+            .db
+            .list_references(ListScope::Trash)
+            .map(|v| v.len())
+            .unwrap_or(0);
+
+        self.collection_counts.clear();
+        for col in &self.collections {
+            let n = self
+                .db
+                .list_references(ListScope::Collection {
+                    collection_id: col.id.clone(),
+                    include_subfolders: true,
+                })
+                .map(|v| v.len())
+                .unwrap_or(0);
+            self.collection_counts.insert(col.id.clone(), n);
+        }
+
+        self.pdf_ref_ids = self
+            .db
+            .all_attachments()
+            .map(|atts| {
+                atts.into_iter()
+                    .filter(|a| {
+                        a.kind == "pdf" || a.relative_path.to_ascii_lowercase().ends_with(".pdf")
+                    })
+                    .map(|a| a.reference_id)
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        self.available_styles =
+            sitasirs_csl_engine::list_available_styles(Some(&self.layout.csl_styles_dir()))
+                .into_iter()
+                .map(|s| (s.id, s.label))
+                .collect();
     }
 
     pub(crate) fn reload_scope_refs(&mut self) {
@@ -252,12 +360,15 @@ impl SitasiRsApp {
 
     pub(crate) fn recompute_visible(&mut self) {
         let mut items = filter_references_local(&self.scope_refs, &self.search_query);
-        items.retain(|r| match self.status_filter {
-            StatusFilter::All => true,
-            StatusFilter::Verified => r.verification_status == VerificationStatus::Verified,
-            StatusFilter::NeedsReview => r.verification_status == VerificationStatus::NeedsReview,
-            StatusFilter::Unresolved => r.verification_status == VerificationStatus::Unresolved,
-        });
+        let wanted_verif = match self.status_filter {
+            StatusFilter::All => None,
+            StatusFilter::Verified => Some(VerificationStatus::Verified),
+            StatusFilter::NeedsReview => Some(VerificationStatus::NeedsReview),
+            StatusFilter::Unresolved => Some(VerificationStatus::Unresolved),
+        };
+        if let Some(wv) = wanted_verif {
+            items.retain(|r| r.verification_status == wv);
+        }
         match self.sort_col {
             SortCol::Title => {
                 items.sort_by_key(|a| a.title.to_lowercase());
@@ -265,8 +376,11 @@ impl SitasiRsApp {
             SortCol::Authors => {
                 items.sort_by_key(|r| crate::authors_short_text(r).to_lowercase());
             }
+            SortCol::Journal => {
+                items.sort_by_key(|r| r.container_title.to_lowercase());
+            }
             SortCol::Year => {
-                items.sort_by_key(|r| r.year.unwrap_or(0));
+                items.sort_by_key(|r| (r.year.unwrap_or(0), r.title.to_lowercase()));
             }
             SortCol::Citekey => {
                 items.sort_by_key(|a| a.citekey.to_lowercase());
@@ -277,6 +391,17 @@ impl SitasiRsApp {
         }
         self.visible_refs = items;
         self.filter_dirty = false;
+
+        let visible_ids: Vec<String> = self.visible_refs.iter().map(|r| r.id.clone()).collect();
+        let (next_checked, next_primary) = crate::logic::reconcile_checked_primary(
+            &visible_ids,
+            &self.checked_ids,
+            self.selected_id.as_deref(),
+        );
+        self.checked_ids = next_checked;
+        if self.selected_id != next_primary {
+            self.select_reference(next_primary);
+        }
     }
 
     pub(crate) fn refresh_library_view(&mut self) {
@@ -355,22 +480,26 @@ impl SitasiRsApp {
             self.status_message = "Isi minimal Judul atau DOI sebelum menyimpan.".to_string();
             return;
         }
+        let target_cid = self.target_collection_for_insert();
         let mut r = self.manual_form.apply_to(&Reference::default());
         r.tags = self.manual_form.tags_vec();
         let tags = r.tags.clone();
         match self.db.save_reference(&mut r) {
             Ok(()) => {
-                let _ = self.db.set_reference_tags(&r.id, &tags);
-                if let Some(cid) = self.target_collection_for_insert() {
-                    let _ = self.db.add_to_collections(&[r.id.clone()], &[cid]);
+                if let Err(e) = self.db.set_reference_tags(&r.id, &tags) {
+                    self.status_message =
+                        format!("Referensi tersimpan, tetapi tag gagal disimpan: {e}");
+                }
+                if let Some(cid) = &target_cid {
+                    let _ = self
+                        .db
+                        .add_to_collections(std::slice::from_ref(&r.id), std::slice::from_ref(cid));
                 }
                 let rid = r.id.clone();
                 self.manual_add_open = false;
                 self.manual_form = EditForm::blank();
                 self.status_message = format!("Referensi '{}' berhasil ditambahkan.", r.title);
-                self.nav = NavSelection::All;
-                self.refresh_library_view();
-                self.select_reference(Some(rid));
+                self.reveal_added_item(&rid, target_cid);
             }
             Err(e) => {
                 self.status_message = format!("Gagal menambah referensi manual: {e}");
@@ -409,8 +538,15 @@ impl SitasiRsApp {
         match self.db.save_reference(&mut merged) {
             Ok(()) => {
                 let _ = self.db.set_reference_tags(&merged.id, &tags);
-                if let Some(cid) = self.target_collection_for_insert() {
-                    let _ = self.db.add_to_collections(&[merged.id.clone()], &[cid]);
+                let target_cid = self
+                    .quick_add_target_col
+                    .take()
+                    .or_else(|| self.target_collection_for_insert());
+                if let Some(cid) = &target_cid {
+                    let _ = self.db.add_to_collections(
+                        std::slice::from_ref(&merged.id),
+                        std::slice::from_ref(cid),
+                    );
                 }
                 let mut msg = format!("Metadata '{}' disimpan & diverifikasi.", merged.title);
                 if self.verify.attach_pdf_after {
@@ -443,9 +579,8 @@ impl SitasiRsApp {
                 self.verify.open = false;
                 self.verify.pdf_tex = None;
                 self.status_message = msg;
-                self.refresh_library_view();
-                self.select_reference(Some(rid));
                 self.preview_cache_key.clear();
+                self.reveal_added_item(&rid, target_cid);
             }
             Err(e) => {
                 self.status_message = format!("Gagal menyimpan hasil verifikasi: {e}");
@@ -711,6 +846,10 @@ impl SitasiRsApp {
             return;
         }
         self.quick_add_input.clear();
+        if self.quick_add_target_col.is_none() {
+            self.quick_add_target_col = self.target_collection_for_insert();
+        }
+        self.quick_add_dialog_open = false;
         self.status_message = format!(
             "Mengambil metadata untuk '{q}' dari Crossref/DataCite/OpenAlex... (latar belakang)"
         );
@@ -724,6 +863,7 @@ impl SitasiRsApp {
     }
 
     pub(crate) fn submit_pdf_import(&mut self, path: PathBuf) {
+        self.pdf_analyze_in_flight = true;
         self.status_message = format!(
             "Menganalisis PDF {} secara lokal & memverifikasi metadata online...",
             path.display()
@@ -797,6 +937,7 @@ impl SitasiRsApp {
             return;
         }
         self.preview_cache_key = key;
+        self.preview_layout_note.clear();
         let custom_dir = self.layout.csl_styles_dir();
         let text = match self.preview_kind {
             PreviewKind::BibTeX => preview_bibtex_for(reference),
@@ -823,13 +964,12 @@ impl SitasiRsApp {
                     Ok(engine) => match engine.format_bibliography(std::slice::from_ref(reference))
                     {
                         Ok(b) => {
-                            let base = b.plain_text();
-                            format!(
-                                "{base}\n\nGaya: {} (hanging indent {} pt / {:.2} cm)",
-                                self.preview_kind_label(),
+                            self.preview_layout_note = format!(
+                                "Catatan format (pratinjau teks polos): indentasi kiri {} pt ({:.2} cm), gaya CSL '{engine_style}'. Kutipan di atas murni daftar pustaka tanpa catatan format tercampur.",
                                 b.paragraph_format.left_indent_pt.round() as i32,
-                                f64::from(b.paragraph_format.left_indent_pt) / 28.35
-                            )
+                                f64::from(b.paragraph_format.left_indent_pt) / 28.35,
+                            );
+                            b.plain_text()
                         }
                         Err(e) => format!("Gagal memformat daftar pustaka: {e}"),
                     },
@@ -855,6 +995,7 @@ impl SitasiRsApp {
                     oa_note,
                 } => match result {
                     Ok(items) if items.len() == 1 => {
+                        let target_cid = self.quick_add_target_col.take();
                         let mut r = items[0].clone();
                         let existing_id = if !r.doi.trim().is_empty() {
                             self.db
@@ -877,6 +1018,12 @@ impl SitasiRsApp {
                                 }
                             }
                         };
+                        if let Some(cid) = &target_cid {
+                            let _ = self.db.add_to_collections(
+                                std::slice::from_ref(&final_id),
+                                std::slice::from_ref(cid),
+                            );
+                        }
                         if let Some(pf) = pdf_file {
                             let _ = self.db.attach_pdf_from_disk(
                                 &final_id,
@@ -890,9 +1037,7 @@ impl SitasiRsApp {
                             self.status_message.push(' ');
                             self.status_message.push_str(&oa_note);
                         }
-                        self.nav = NavSelection::All;
-                        self.refresh_library_view();
-                        self.select_reference(Some(final_id));
+                        self.reveal_added_item(&final_id, target_cid);
                     }
                     Ok(items) if !items.is_empty() => {
                         // Kandidat hasil pencarian judul: tampilkan dialog side-by-side agar user memilih.
@@ -914,9 +1059,11 @@ impl SitasiRsApp {
                         self.verify.open = true;
                     }
                     Ok(_) => {
+                        self.quick_add_target_col = None;
                         self.status_message = format!("Tidak ada hasil untuk '{query}'.");
                     }
                     Err(msg) => {
+                        self.quick_add_target_col = None;
                         self.status_message = format!("Pencarian '{query}' gagal: {msg}");
                     }
                 },
@@ -928,6 +1075,7 @@ impl SitasiRsApp {
                     is_scanned,
                     note,
                 } => {
+                    self.pdf_analyze_in_flight = false;
                     self.verify.left_local = local_ref.clone();
                     self.verify.right_cand =
                         online_ref.clone().unwrap_or_else(|| local_ref.clone());
@@ -1035,7 +1183,45 @@ impl SitasiRsApp {
                                     s.skipped_invalid
                                 );
                                 self.status_message = self.tools.import_status.clone();
+                                self.search_query.clear();
+                                self.status_filter = StatusFilter::All;
+                                self.nav = match &cid {
+                                    Some(c) => {
+                                        self.expand_collection_ancestors(c);
+                                        self.expanded_collection_ids.insert(c.clone());
+                                        NavSelection::Collection(c.clone())
+                                    }
+                                    None => NavSelection::All,
+                                };
+                                self.checked_ids.clear();
                                 self.refresh_library_view();
+                                let doi_set: BTreeSet<String> = refs
+                                    .iter()
+                                    .filter_map(|r| sitasirs_id_norm::normalize_doi(&r.doi))
+                                    .collect();
+                                let imported_idx: Vec<usize> = self
+                                    .visible_refs
+                                    .iter()
+                                    .enumerate()
+                                    .filter_map(|(i, r)| {
+                                        let d = sitasirs_id_norm::normalize_doi(&r.doi)?;
+                                        if doi_set.contains(&d) { Some(i) } else { None }
+                                    })
+                                    .collect();
+                                if !imported_idx.is_empty() {
+                                    for i in &imported_idx {
+                                        if let Some(ir) = self.visible_refs.get(*i) {
+                                            self.checked_ids.insert(ir.id.clone());
+                                        }
+                                    }
+                                    if let Some(first_i) = imported_idx.first().copied() {
+                                        self.sel_anchor = Some(first_i);
+                                        self.pending_scroll_row = Some(first_i);
+                                        let first_id =
+                                            self.visible_refs.get(first_i).map(|r| r.id.clone());
+                                        self.select_reference(first_id);
+                                    }
+                                }
                             }
                             Err(e) => {
                                 self.tools.import_status =
@@ -1100,6 +1286,8 @@ impl SitasiRsApp {
                                     attached_count
                                 );
                                 self.status_message = self.tools.import_status.clone();
+                                self.nav = NavSelection::All;
+                                self.checked_ids.clear();
                                 self.refresh_library_view();
                             }
                             Err(e) => {
@@ -1150,22 +1338,92 @@ impl eframe::App for SitasiRsApp {
             self.recompute_visible();
         }
 
-        egui::Panel::left("left_nav_panel")
-            .default_size(235.0)
+        self.pump_pdf_import_queue();
+        self.handle_keyboard_shortcuts(&ctx);
+
+        let pal = crate::theme::palette_for(self.cfg.theme);
+
+        egui::Panel::bottom("sitasi_status_bar")
+            .resizable(false)
+            .exact_size(27.0)
+            .frame(
+                egui::Frame::NONE
+                    .fill(pal.bg_sidebar)
+                    .inner_margin(egui::Margin::symmetric(8, 2)),
+            )
             .show(ui, |ui| {
+                self.ui_status_bar(ui);
+            });
+
+        egui::Panel::top("sitasi_menu_bar")
+            .resizable(false)
+            .exact_size(30.0)
+            .frame(
+                egui::Frame::NONE
+                    .fill(pal.bg_sidebar)
+                    .inner_margin(egui::Margin::symmetric(6, 3)),
+            )
+            .show(ui, |ui| {
+                self.ui_menu_bar(ui);
+            });
+
+        egui::Panel::top("sitasi_main_toolbar")
+            .resizable(false)
+            .exact_size(44.0)
+            .frame(
+                egui::Frame::NONE
+                    .fill(pal.bg_main)
+                    .inner_margin(egui::Margin::symmetric(8, 8)),
+            )
+            .show(ui, |ui| {
+                self.ui_main_toolbar(ui);
+            });
+
+        let mut left_open = self.show_left_panel;
+        let _ = egui::Panel::left("sitasi_left_nav")
+            .default_size(238.0)
+            .min_size(185.0)
+            .max_size(400.0)
+            .resizable(true)
+            .frame(
+                egui::Frame::NONE
+                    .fill(pal.bg_sidebar)
+                    .stroke(egui::Stroke::new(1.0, pal.border))
+                    .inner_margin(egui::Margin::symmetric(8, 6)),
+            )
+            .show_collapsible(ui, &mut left_open, |ui| {
                 self.ui_left_nav(ui);
             });
+        self.show_left_panel = left_open;
 
-        egui::Panel::right("right_detail_panel")
-            .default_size(360.0)
-            .show(ui, |ui| {
+        let mut right_open = self.show_right_panel;
+        let _ = egui::Panel::right("sitasi_right_detail")
+            .default_size(368.0)
+            .min_size(280.0)
+            .max_size(600.0)
+            .resizable(true)
+            .frame(
+                egui::Frame::NONE
+                    .fill(pal.bg_main)
+                    .stroke(egui::Stroke::new(1.0, pal.border))
+                    .inner_margin(egui::Margin::symmetric(10, 6)),
+            )
+            .show_collapsible(ui, &mut right_open, |ui| {
                 self.ui_right_panel(ui);
             });
+        self.show_right_panel = right_open;
 
-        egui::CentralPanel::default_margins().show(ui, |ui| {
-            self.ui_center_panel(ui);
-        });
+        egui::CentralPanel::default_margins()
+            .frame(
+                egui::Frame::NONE
+                    .fill(pal.bg_main)
+                    .inner_margin(egui::Margin::symmetric(10, 6)),
+            )
+            .show(ui, |ui| {
+                self.ui_center_panel(ui);
+            });
 
+        self.update_file_drop_overlay(&ctx);
         self.show_manual_add_window(&ctx);
         self.show_quick_picker_window(&ctx);
         self.show_pdf_reader_window(&ctx);
@@ -1173,6 +1431,10 @@ impl eframe::App for SitasiRsApp {
         self.show_merger_window(&ctx);
         self.show_tools_window(&ctx);
         self.show_settings_window(&ctx);
+        self.show_quick_add_window(&ctx);
+        self.show_collection_dialogs(&ctx);
+        self.show_confirm_dialogs(&ctx);
+        self.show_about_and_shortcuts(&ctx);
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {

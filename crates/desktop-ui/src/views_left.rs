@@ -1,151 +1,443 @@
-use egui::Ui;
+//! Sidebar kiri bergaya Zotero/Mendeley: pohon koleksi bertingkat dengan indikator seleksi jelas,
+//! badge jumlah item dari cache (`refresh_sidebar`), menu konteks koleksi, dan target drag-and-drop.
+
+use egui::{Align, Align2, FontId, Layout, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2};
 
 use crate::app::SitasiRsApp;
-use crate::i18n::tr;
-use crate::state::NavSelection;
-use crate::theme::palette_for;
+use crate::icons::{IconKind, paint_icon};
+use crate::logic::{build_collection_rows, parse_hex_color};
+use crate::state::{DragRefsPayload, NavSelection};
+use crate::theme::{AppPalette, palette_for};
+use crate::widgets::{ellipsize_text, section_header, tree_row};
 
 impl SitasiRsApp {
-    fn set_nav(&mut self, next: NavSelection) {
-        if self.nav != next {
-            self.nav = next;
-            self.filter_dirty = true;
-            self.reload_scope_refs();
-            self.recompute_visible();
-        }
-    }
-
     pub(crate) fn ui_left_nav(&mut self, ui: &mut Ui) {
-        let lang = self.cfg.language;
         let pal = palette_for(self.cfg.theme);
+        let mut drop_actions: Vec<(String, Vec<String>)> = Vec::new();
 
-        ui.horizontal(|ui| {
-            ui.colored_label(pal.accent, "SitasiRS");
-            ui.colored_label(pal.text_secondary, "v0.1.0");
-        });
-        if self.is_portable {
-            ui.colored_label(pal.verified, "Portable Mode: aktif (./data)");
-        } else {
-            ui.colored_label(pal.text_secondary, "Data tersimpan di folder data aplikasi");
-        }
+        let brand_h = 28.0;
+        ui.allocate_ui_with_layout(
+            Vec2::new(ui.available_width(), brand_h),
+            Layout::left_to_right(Align::Center),
+            |ui| {
+                let (rect, _) = ui.allocate_exact_size(Vec2::new(18.0, 20.0), Sense::hover());
+                paint_icon(
+                    ui.painter(),
+                    rect.shrink(1.0),
+                    IconKind::Library,
+                    pal.accent,
+                );
+                ui.label(
+                    RichText::new("Pustaka Referensi")
+                        .size(13.5)
+                        .strong()
+                        .color(pal.text_main),
+                );
+            },
+        );
         ui.separator();
 
-        let left_top_h = (ui.available_height() - 95.0).max(180.0);
-        egui::ScrollArea::vertical()
-            .id_salt("left_tree_scroll")
-            .max_height(left_top_h)
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                if ui
-                    .selectable_label(self.nav == NavSelection::All, tr(lang, "Semua Referensi"))
-                    .clicked()
-                {
-                    self.set_nav(NavSelection::All);
-                }
-                if ui
-                    .selectable_label(
-                        self.nav == NavSelection::Unfiled,
-                        tr(lang, "Belum Difolderkan"),
-                    )
-                    .clicked()
-                {
-                    self.set_nav(NavSelection::Unfiled);
-                }
-                if ui
-                    .selectable_label(
-                        self.nav == NavSelection::Recent,
-                        tr(lang, "Baru Ditambahkan"),
-                    )
-                    .clicked()
-                {
-                    self.set_nav(NavSelection::Recent);
-                }
-                if ui
-                    .selectable_label(
-                        self.nav == NavSelection::Retractions,
-                        tr(lang, "Peringatan Retraksi"),
-                    )
-                    .clicked()
-                {
-                    self.set_nav(NavSelection::Retractions);
-                }
-                if ui.button(tr(lang, "Pindai Duplikat...")).clicked() {
-                    self.load_duplicates_into_merger();
-                }
-                if ui
-                    .selectable_label(self.nav == NavSelection::Trash, tr(lang, "Sampah (Trash)"))
-                    .clicked()
-                {
-                    self.set_nav(NavSelection::Trash);
-                }
+        let footer_h = 84.0;
+        let avail_h = ui.available_height();
+        let body_h = (avail_h - footer_h - 16.0).max(80.0);
+        let body_w = ui.available_width();
 
-                ui.add_space(6.0);
-                ui.colored_label(pal.text_secondary, tr(lang, "Smart Folder"));
-                let smart = self.smart_folders.clone();
-                for sf in smart {
-                    let sel = self.nav == NavSelection::Smart(sf.id.clone());
-                    if ui.selectable_label(sel, &sf.name).clicked() {
-                        self.set_nav(NavSelection::Smart(sf.id.clone()));
-                    }
-                }
+        ui.allocate_ui_with_layout(
+            Vec2::new(body_w, body_h),
+            Layout::top_down(Align::Min),
+            |ui| {
+                egui::ScrollArea::vertical()
+                    .id_salt("sidebar_sections_scroll")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        // Bagian 1: Pustaka
+                        let (tog_lib, _) = section_header(
+                            ui,
+                            &pal,
+                            "Pustaka",
+                            self.sidebar_sec_library,
+                            false,
+                        );
+                        if tog_lib {
+                            self.sidebar_sec_library = !self.sidebar_sec_library;
+                        }
+                        if self.sidebar_sec_library {
+                            self.simple_nav_row(
+                                ui,
+                                &pal,
+                                IconKind::Library,
+                                "Semua Referensi",
+                                &self.total_active_count.to_string(),
+                                NavSelection::All,
+                            );
+                            self.simple_nav_row(
+                                ui,
+                                &pal,
+                                IconKind::Inbox,
+                                "Belum Dikoleksikan",
+                                &self.unfiled_count.to_string(),
+                                NavSelection::Unfiled,
+                            );
+                            self.simple_nav_row(
+                                ui,
+                                &pal,
+                                IconKind::Clock,
+                                "Terakhir Ditambahkan",
+                                "",
+                                NavSelection::Recent,
+                            );
+                            let (ret_resp, _) = tree_row(
+                                ui,
+                                &pal,
+                                0,
+                                IconKind::ShieldAlert,
+                                pal.text_secondary,
+                                "Retraksi & Peringatan",
+                                "",
+                                matches!(self.nav, NavSelection::Retractions),
+                                false,
+                                false,
+                            );
+                            if ret_resp.clicked() {
+                                self.navigate_to(NavSelection::Retractions);
+                            }
+                            self.simple_nav_row(
+                                ui,
+                                &pal,
+                                IconKind::Trash,
+                                "Sampah",
+                                &self.trash_count.to_string(),
+                                NavSelection::Trash,
+                            );
+                        }
 
-                ui.add_space(6.0);
-                ui.colored_label(pal.text_secondary, tr(lang, "Koleksi"));
-                let cols = self.collections.clone();
-                for col in cols {
-                    let sel = self.nav == NavSelection::Collection(col.id.clone());
-                    if ui.selectable_label(sel, &col.name).clicked() {
-                        self.set_nav(NavSelection::Collection(col.id.clone()));
-                    }
-                }
-                ui.horizontal(|ui| {
-                    ui.add(
-                        egui::TextEdit::singleline(&mut self.new_collection_name)
-                            .hint_text(tr(lang, "Nama koleksi"))
-                            .desired_width(125.0),
-                    );
-                    if ui.button("+").clicked() {
-                        let name = self.new_collection_name.trim().to_string();
-                        if !name.is_empty() {
-                            match self.db.create_collection(&name, None) {
-                                Ok(c) => {
-                                    self.new_collection_name.clear();
-                                    self.status_message = format!("Koleksi '{}' dibuat.", c.name);
-                                    self.refresh_sidebar();
-                                    self.set_nav(NavSelection::Collection(c.id));
+                        ui.add_space(4.0);
+
+                        // Bagian 2: Koleksi dengan pohon parent_id
+                        let (tog_col, plus_col) = section_header(
+                            ui,
+                            &pal,
+                            "Koleksi",
+                            self.sidebar_sec_collections,
+                            true,
+                        );
+                        if tog_col {
+                            self.sidebar_sec_collections = !self.sidebar_sec_collections;
+                        }
+                        if plus_col {
+                            self.open_new_collection_dialog(None);
+                        }
+                        if self.sidebar_sec_collections {
+                            if self.collections.is_empty() {
+                                ui.label(
+                                    RichText::new("Belum ada koleksi. Klik + di atas untuk membuat.")
+                                        .size(11.5)
+                                        .color(pal.text_secondary),
+                                );
+                            }
+                            let rows =
+                                build_collection_rows(&self.collections, &self.expanded_collection_ids);
+                            for (col, depth, has_child) in rows {
+                                let cid = col.id.clone();
+                                let selected =
+                                    matches!(&self.nav, NavSelection::Collection(c) if c == &cid);
+                                let expanded = self.expanded_collection_ids.contains(&cid);
+                                let icon = if selected || expanded {
+                                    IconKind::FolderOpen
+                                } else {
+                                    IconKind::Folder
+                                };
+                                let cnt = self
+                                    .collection_counts
+                                    .get(&cid)
+                                    .map(ToString::to_string)
+                                    .unwrap_or_default();
+
+                                let (resp, chev_clicked) = tree_row(
+                                    ui,
+                                    &pal,
+                                    depth,
+                                    icon,
+                                    pal.text_secondary,
+                                    &col.name,
+                                    &cnt,
+                                    selected,
+                                    has_child,
+                                    expanded,
+                                );
+
+                                if resp.dnd_hover_payload::<DragRefsPayload>().is_some() {
+                                    ui.painter().rect_stroke(
+                                        resp.rect.shrink(1.0),
+                                        4_u8,
+                                        Stroke::new(1.6, pal.accent),
+                                        egui::StrokeKind::Inside,
+                                    );
                                 }
-                                Err(e) => {
-                                    self.status_message = format!("Gagal membuat koleksi: {e}")
+                                if let Some(payload) =
+                                    resp.dnd_release_payload::<DragRefsPayload>()
+                                {
+                                    drop_actions.push((cid.clone(), payload.0.clone()));
+                                }
+
+                                let tip_text = format!(
+                                    "{} — klik untuk membuka koleksi; klik kanan untuk opsi; letakkan referensi yang diseret ke sini.",
+                                    col.name
+                                );
+                                resp.clone().on_hover_text(tip_text);
+
+                                let mut ctx_open = false;
+                                let mut ctx_sub = false;
+                                let mut ctx_ren = false;
+                                let mut ctx_del = false;
+                                resp.context_menu(|ui| {
+                                    ui.set_min_width(220.0);
+                                    if ui.button("Buka Koleksi Ini").clicked() {
+                                        ctx_open = true;
+                                        ui.close();
+                                    }
+                                    if ui.button("Subkoleksi Baru di Dalamnya").clicked() {
+                                        ctx_sub = true;
+                                        ui.close();
+                                    }
+                                    if ui.button("Ganti Nama Koleksi…").clicked() {
+                                        ctx_ren = true;
+                                        ui.close();
+                                    }
+                                    ui.separator();
+                                    ui.label(
+                                        RichText::new("Menghapus koleksi tidak menghapus referensi.")
+                                            .size(10.5)
+                                            .color(pal.text_secondary),
+                                    );
+                                    if ui.button("Hapus Koleksi…").clicked() {
+                                        ctx_del = true;
+                                        ui.close();
+                                    }
+                                });
+
+                                if chev_clicked {
+                                    if expanded {
+                                        self.expanded_collection_ids.remove(&cid);
+                                    } else {
+                                        self.expanded_collection_ids.insert(cid.clone());
+                                    }
+                                } else if resp.clicked() {
+                                    if has_child {
+                                        self.expanded_collection_ids.insert(cid.clone());
+                                    }
+                                    self.navigate_to(NavSelection::Collection(cid.clone()));
+                                }
+
+                                if ctx_open {
+                                    self.navigate_to(NavSelection::Collection(cid.clone()));
+                                }
+                                if ctx_sub {
+                                    self.expanded_collection_ids.insert(cid.clone());
+                                    self.open_new_collection_dialog(Some(cid.clone()));
+                                }
+                                if ctx_ren {
+                                    self.rename_collection_id = Some(cid.clone());
+                                    self.rename_collection_input = col.name.clone();
+                                    self.rename_collection_open = true;
+                                }
+                                if ctx_del {
+                                    self.delete_collection_confirm =
+                                        Some((cid.clone(), col.name.clone()));
                                 }
                             }
                         }
-                    }
-                });
 
-                ui.add_space(6.0);
-                ui.colored_label(pal.text_secondary, tr(lang, "Tag"));
-                let tags = self.tags.clone();
-                for (name, _color_hex, count) in tags {
-                    let sel = self.nav == NavSelection::Tag(name.clone());
-                    let label = format!("{} ({})", name, count);
-                    if ui.selectable_label(sel, label).clicked() {
-                        self.set_nav(NavSelection::Tag(name));
-                    }
-                }
-            });
+                        // Bagian 3: Smart Folder (tersimpan di database)
+                        if !self.smart_folders.is_empty() {
+                            ui.add_space(4.0);
+                            let (tog_sf, _) = section_header(
+                                ui,
+                                &pal,
+                                "Smart Folder",
+                                self.sidebar_sec_smart,
+                                false,
+                            );
+                            if tog_sf {
+                                self.sidebar_sec_smart = !self.sidebar_sec_smart;
+                            }
+                            if self.sidebar_sec_smart {
+                                for sf in self.smart_folders.clone() {
+                                    let selected =
+                                        matches!(&self.nav, NavSelection::Smart(id) if *id == sf.id);
+                                    let (resp, _) = tree_row(
+                                        ui,
+                                        &pal,
+                                        0,
+                                        IconKind::Filter,
+                                        pal.text_secondary,
+                                        &sf.name,
+                                        "",
+                                        selected,
+                                        false,
+                                        false,
+                                    );
+                                    if resp.clicked() {
+                                        self.navigate_to(NavSelection::Smart(sf.id.clone()));
+                                    }
+                                }
+                            }
+                        }
 
-        ui.separator();
-        ui.small(tr(lang, "Status Word"));
-        ui.label(self.word_bridge.status_label());
-        if self.hotkey_guard.is_some() {
-            ui.colored_label(pal.verified, tr(lang, "Hotkey Terdaftar"));
+                        // Bagian 4: Tag dengan warna tag tersimpan
+                        if !self.tags.is_empty() {
+                            ui.add_space(4.0);
+                            let (tog_tag, _) =
+                                section_header(ui, &pal, "Tag", self.sidebar_sec_tags, false);
+                            if tog_tag {
+                                self.sidebar_sec_tags = !self.sidebar_sec_tags;
+                            }
+                            if self.sidebar_sec_tags {
+                                for (tname, tcolor, tcount) in self.tags.clone() {
+                                    let selected =
+                                        matches!(&self.nav, NavSelection::Tag(t) if *t == tname);
+                                    let dot_col =
+                                        parse_hex_color(&tcolor).unwrap_or(pal.text_secondary);
+                                    let (resp, _) = tree_row(
+                                        ui,
+                                        &pal,
+                                        0,
+                                        IconKind::Tag,
+                                        dot_col,
+                                        &tname,
+                                        &tcount.to_string(),
+                                        selected,
+                                        false,
+                                        false,
+                                    );
+                                    if resp.clicked() {
+                                        self.navigate_to(NavSelection::Tag(tname.clone()));
+                                    }
+                                }
+                            }
+                        }
+                    });
+            },
+        );
+
+        // Footer tetap di bawah sidebar — tinggi pasti sehingga tidak pernah terpotong!
+        self.render_sidebar_footer(ui, &pal, footer_h);
+
+        // Eksekusi drag-and-drop setelah seluruh UI selesai digambar.
+        for (cid, ids) in drop_actions {
+            self.add_ids_to_collection(&ids, &cid);
         }
-        ui.colored_label(pal.text_secondary, &self.hotkey_info);
-        if self.is_portable || !self.data_root.as_os_str().is_empty() {
-            ui.colored_label(
-                pal.text_secondary,
-                format!("Folder data:\n{}", self.data_root.display()),
-            );
+    }
+
+    fn simple_nav_row(
+        &mut self,
+        ui: &mut Ui,
+        pal: &AppPalette,
+        icon: IconKind,
+        label: &str,
+        count: &str,
+        nav: NavSelection,
+    ) {
+        let selected = self.nav == nav;
+        let (resp, _) = tree_row(
+            ui,
+            pal,
+            0,
+            icon,
+            pal.text_secondary,
+            label,
+            count,
+            selected,
+            false,
+            false,
+        );
+        if resp.clicked() {
+            self.navigate_to(nav);
         }
+    }
+
+    fn render_sidebar_footer(&mut self, ui: &mut Ui, pal: &AppPalette, height: f32) {
+        let w = ui.available_width().max(80.0);
+        let h = height.max(78.0);
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(w, h), Sense::hover());
+        ui.painter().line_segment(
+            [rect.left_top(), Pos2::new(rect.right(), rect.top())],
+            Stroke::new(1.0, pal.border),
+        );
+
+        let icon_rect = Rect::from_center_size(
+            Pos2::new(rect.left() + 14.0, rect.top() + 18.0),
+            Vec2::new(15.0, 15.0),
+        );
+        paint_icon(ui.painter(), icon_rect, IconKind::Word, pal.accent);
+        ui.painter().text(
+            Pos2::new(rect.left() + 27.0, rect.top() + 18.0),
+            Align2::LEFT_CENTER,
+            "Integrasi Microsoft Word",
+            FontId::proportional(12.0),
+            pal.text_main,
+        );
+
+        let font = FontId::proportional(10.5);
+        let hk_text = ellipsize_text(ui.painter(), &self.hotkey_info, &font, w - 16.0);
+        ui.painter().text(
+            Pos2::new(rect.left() + 8.0, rect.top() + 37.0),
+            Align2::LEFT_CENTER,
+            hk_text,
+            font,
+            pal.text_secondary,
+        );
+
+        let btn_rect = Rect::from_min_max(
+            Pos2::new(rect.left() + 6.0, rect.top() + 52.0),
+            Pos2::new(
+                (rect.left() + 150.0).min(rect.right() - 34.0),
+                rect.top() + 76.0,
+            ),
+        );
+        let btn_resp = ui.interact(
+            btn_rect,
+            ui.id().with("footer_quick_picker"),
+            Sense::click(),
+        );
+        let bg = if btn_resp.hovered() {
+            pal.row_hover
+        } else {
+            pal.bg_sidebar
+        };
+        ui.painter().rect_filled(btn_rect, 5_u8, bg);
+        ui.painter().rect_stroke(
+            btn_rect,
+            5_u8,
+            Stroke::new(1.0, pal.border),
+            egui::StrokeKind::Inside,
+        );
+        paint_icon(
+            ui.painter(),
+            Rect::from_center_size(
+                Pos2::new(btn_rect.left() + 14.0, btn_rect.center().y),
+                Vec2::new(14.0, 14.0),
+            ),
+            IconKind::Quote,
+            pal.accent,
+        );
+        ui.painter().text(
+            Pos2::new(btn_rect.left() + 26.0, btn_rect.center().y),
+            Align2::LEFT_CENTER,
+            "Quick Picker",
+            FontId::proportional(11.5),
+            pal.text_main,
+        );
+        if btn_resp.clicked() {
+            self.open_quick_picker();
+        }
+
+        ui.painter().text(
+            Pos2::new(rect.right() - 4.0, btn_rect.center().y),
+            Align2::RIGHT_CENTER,
+            concat!("v", env!("CARGO_PKG_VERSION")),
+            FontId::proportional(10.5),
+            pal.text_secondary,
+        );
     }
 }

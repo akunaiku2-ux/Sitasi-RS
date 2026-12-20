@@ -1,452 +1,820 @@
-use egui::Ui;
+//! Panel tengah: header konteks koleksi, pencarian instan (mendukung URL DOI penuh), chip filter aktif,
+//! tabel virtualisasi `TableBuilder` bergaya Zotero/Mendeley, drag-and-drop, dan empty-state fungsional.
+
+use egui::{Align, Align2, FontId, Label, Layout, Pos2, Rect, RichText, Sense, TextEdit, Ui, Vec2};
 use egui_extras::{Column, TableBuilder};
-use sitasirs_core_model::{Reference, RetractionStatus};
+use sitasirs_core_model::VerificationStatus;
 
 use crate::app::SitasiRsApp;
-use crate::file_picker::{pick_file, supports_native_dialog};
-use crate::i18n::tr;
-use crate::state::{EditForm, NavSelection, PickerMode, SortCol, StatusFilter, ToolsTab};
-use crate::theme::{palette_for, verification_color, verification_status_label};
-use crate::word_ops::BridgeWordTarget;
-use crate::word_ops::{insert_citations_in_port, refresh_bib_in_port};
+use crate::icons::{IconKind, paint_icon, paint_sort_marker, paint_status_dot};
+use crate::logic::collection_breadcrumb;
+use crate::state::{
+    DragRefsPayload, NavSelection, RightTab, SORT_COLS, STATUS_FILTERS, SortCol, StatusFilter,
+    sort_col_label, status_filter_label,
+};
+use crate::theme::{AppPalette, palette_for};
+use crate::widgets::{ellipsize_text, icon_tool_button, label_tool_button, mix_color};
+
+const ROW_H: f32 = 26.0;
+
+struct RowData {
+    id: String,
+    title: String,
+    authors: String,
+    year: String,
+    venue: String,
+    has_pdf: bool,
+    retracted: bool,
+    status_label: &'static str,
+    status_color: egui::Color32,
+    tooltip: String,
+}
+
+enum RowCmd {
+    WordInsert(Vec<String>),
+    CopyCitation(Vec<String>),
+    CopyDoi(Vec<String>),
+    OpenBrowser(Vec<String>),
+    Verify(Vec<String>),
+    OpenPdf(String),
+    EditOne(String),
+    AddToCol(String, Vec<String>),
+    RemoveFromCol(String, Vec<String>),
+    MoveTrash(Vec<String>),
+    RestoreTrash(Vec<String>),
+    PermDelete(Vec<String>),
+}
 
 impl SitasiRsApp {
-    pub(crate) fn refs_for_word_insert(&self) -> Vec<Reference> {
-        let mut out: Vec<Reference> = Vec::new();
-        for id in &self.checked_ids {
-            if let Ok(Some(r)) = self.db.get_reference(id) {
-                out.push(r);
-            }
-        }
-        if out.is_empty() {
-            if let Some(r) = &self.selected_ref {
-                out.push(r.clone());
-            }
-        }
-        out
-    }
-
     pub(crate) fn ui_center_panel(&mut self, ui: &mut Ui) {
-        let lang = self.cfg.language;
         let pal = palette_for(self.cfg.theme);
+        let w = ui.available_width().max(160.0);
 
-        ui.group(|ui| {
-            ui.horizontal(|ui| {
-                ui.label(tr(lang, "Tambah DOI/PMID/ISBN/URL"));
-                let edit = ui.add(
-                    egui::TextEdit::singleline(&mut self.quick_add_input)
-                        .hint_text("10.xxxx/..., PMID, ISBN, arXiv")
-                        .desired_width(245.0),
-                );
-                let enter_pressed = edit.lost_focus()
-                    && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                if ui.button(tr(lang, "Tambah")).clicked() || enter_pressed {
-                    self.submit_quick_add();
-                }
-                if ui.button("+ Manual").clicked() {
-                    self.manual_form = EditForm::blank();
-                    self.manual_add_open = true;
-                }
-                if ui.button(tr(lang, "Impor PDF")).clicked() {
-                    if let Some(p) = pick_file(tr(lang, "Impor PDF"), "PDF Files", &["pdf"]) {
-                        self.submit_pdf_import(p);
-                    } else if !supports_native_dialog() {
-                        self.tools.import_path.clear();
-                        self.tools.tab = ToolsTab::ImportMigrate;
-                        self.tools.open = true;
-                        self.tools.import_status =
-                            "Ketik atau tempel path file .pdf Anda di kolom 'Impor Berkas' di bawah lalu klik Impor."
-                                .to_string();
-                    }
-                }
-            });
+        self.render_center_header(ui, &pal, w);
 
-            ui.horizontal(|ui| {
-                if ui.button(tr(lang, "Quick Picker")).clicked() {
-                    self.open_quick_picker();
-                }
-                let refs_to_cite = self.refs_for_word_insert();
-                if ui.button(tr(lang, "Sisipkan ke Word")).clicked() {
-                    let style = self.cfg.csl_style_id.clone();
-                    let loc = self.cfg.csl_locale.clone();
-                    let custom = self.layout.csl_styles_dir();
-                    if refs_to_cite.is_empty() {
-                        self.status_message = "Pilih minimal satu referensi (klik judul atau centang) sebelum menyisipkan ke Word."
-                            .to_string();
-                    } else {
-                        let engine_res = sitasirs_csl_engine::CslEngine::load(&style, Some(custom.as_path()), &loc);
-                        match engine_res {
-                            Ok(engine) => {
-                                let mut target = BridgeWordTarget {
-                                    bridge: &mut self.word_bridge,
-                                };
-                                match insert_citations_in_port(
-                                    &mut target,
-                                    &engine,
-                                    &refs_to_cite,
-                                    PickerMode::Normal,
-                                    "",
-                                    "",
-                                    "",
-                                ) {
-                                    Ok(cit) => {
-                                        self.status_message = format!(
-                                            "Sitasi {} field CSL ditambahkan ke Word (1 UndoRecord): {}",
-                                            refs_to_cite.len(),
-                                            cit
-                                        );
-                                    }
-                                    Err(e) => self.status_message = format!("Sisip ke Word gagal: {e}"),
-                                }
-                            }
-                            Err(e) => self.status_message = format!("Gagal memuat gaya CSL: {e}"),
-                        }
-                    }
-                }
-                if ui.button("Refresh Word").clicked() {
-                    let style = self.cfg.csl_style_id.clone();
-                    let loc = self.cfg.csl_locale.clone();
-                    let custom = self.layout.csl_styles_dir();
-                    match sitasirs_csl_engine::CslEngine::load(&style, Some(custom.as_path()), &loc) {
-                        Ok(engine) => {
-                            let mut target = BridgeWordTarget {
-                                    bridge: &mut self.word_bridge,
-                                };
-                            match refresh_bib_in_port(&mut target, &engine) {
-                                Ok((c, b)) => {
-                                    self.status_message = format!(
-                                        "Word diperbarui: {c} sitasi & daftar pustaka {b} entri (gaya {style})."
-                                    );
-                                }
-                                Err(e) => self.status_message = format!("Refresh Word gagal: {e}"),
-                            }
-                        }
-                        Err(e) => self.status_message = format!("Gagal memuat gaya CSL: {e}"),
-                    }
-                }
-                if ui.button(tr(lang, "Audit .docx")).clicked() {
-                    self.tools.tab = ToolsTab::AuditDocx;
-                    self.tools.open = true;
-                }
-                if ui.button(tr(lang, "Duplikat")).clicked() {
-                    self.load_duplicates_into_merger();
-                }
-                if ui.button(tr(lang, "Impor Berkas")).clicked() {
-                    self.tools.tab = ToolsTab::ImportMigrate;
-                    self.tools.open = true;
-                }
-                if ui.button(tr(lang, "Ekspor Pustaka")).clicked() {
-                    self.tools.tab = ToolsTab::ExportLibrary;
-                    self.tools.open = true;
-                }
-                if ui.button(tr(lang, "Pengaturan")).clicked() {
-                    self.settings_draft = self.cfg.clone();
-                    self.settings_open = true;
-                }
-            });
-        });
-
-        ui.horizontal(|ui| {
-            if ui.button(tr(lang, "Undo (Batalkan Aksi)")).clicked() {
-                if self.db.can_undo() {
-                    match self.db.undo() {
-                        Ok(label) => {
-                            self.status_message = format!(
-                                "Undo dilakukan: {}",
-                                label.unwrap_or_else(|| "aksi terakhir".to_string())
-                            );
-                            self.refresh_library_view();
-                        }
-                        Err(e) => self.status_message = format!("Undo gagal: {e}"),
-                    }
-                } else {
-                    self.status_message = "Tidak ada aksi yang dapat di-Undo.".to_string();
-                }
-            }
-            if ui.button(tr(lang, "Redo (Ulangi Aksi)")).clicked() {
-                if self.db.can_redo() {
-                    match self.db.redo() {
-                        Ok(label) => {
-                            self.status_message = format!(
-                                "Redo dilakukan: {}",
-                                label.unwrap_or_else(|| "aksi berikutnya".to_string())
-                            );
-                            self.refresh_library_view();
-                        }
-                        Err(e) => self.status_message = format!("Redo gagal: {e}"),
-                    }
-                } else {
-                    self.status_message = "Tidak ada aksi yang dapat di-Redo.".to_string();
-                }
-            }
-            if self.nav == NavSelection::Trash {
-                if ui.button(tr(lang, "Pulihkan dari Trash")).clicked() {
-                    let ids: Vec<String> = if !self.checked_ids.is_empty() {
-                        self.checked_ids.iter().cloned().collect()
-                    } else if let Some(s) = &self.selected_id {
-                        vec![s.clone()]
-                    } else {
-                        Vec::new()
-                    };
-                    let mut n = 0;
-                    for id in ids {
-                        if self.db.restore_from_trash(&id).is_ok() {
-                            n += 1;
-                        }
-                    }
-                    self.status_message = format!("{n} item dipulihkan dari Trash.");
-                    self.refresh_library_view();
-                }
-                if ui.button(tr(lang, "Kosongkan Trash (Permanen)")).clicked() {
-                    match self.db.empty_trash() {
-                        Ok(n) => {
-                            self.status_message =
-                                format!("Trash dikosongkan ({n} item dihapus permanen).");
-                            self.checked_ids.clear();
-                            self.select_reference(None);
-                            self.refresh_library_view();
-                        }
-                        Err(e) => self.status_message = format!("Gagal mengosongkan Trash: {e}"),
-                    }
-                }
-            } else {
-                if ui.button(tr(lang, "Hapus ke Trash")).clicked() {
-                    let ids: Vec<String> = if !self.checked_ids.is_empty() {
-                        self.checked_ids.iter().cloned().collect()
-                    } else if let Some(s) = &self.selected_id {
-                        vec![s.clone()]
-                    } else {
-                        Vec::new()
-                    };
-                    let mut n = 0;
-                    for id in ids {
-                        if self.db.trash_reference(&id).is_ok() {
-                            n += 1;
-                        }
-                    }
-                    self.checked_ids.clear();
-                    if n > 0 {
-                        self.select_reference(None);
-                    }
-                    self.status_message =
-                        format!("{n} item dipindahkan ke Trash (non-destruktif, dapat di-Undo).");
-                    self.refresh_library_view();
-                }
-            }
-        });
-
-        ui.horizontal(|ui| {
-            let resp = ui.add(
-                egui::TextEdit::singleline(&mut self.search_query)
-                    .id(egui::Id::unique("main_quick_search_input"))
-                    .hint_text(tr(
-                        lang,
-                        "Cari judul, penulis, DOI, citekey, tag... (Ctrl+K)",
-                    ))
-                    .desired_width(290.0),
-            );
-            if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::K)) {
-                resp.request_focus();
-            }
-            if resp.changed() {
-                self.filter_dirty = true;
-            }
-            ui.label("Status:");
-            let before_st = self.status_filter;
-            egui::ComboBox::from_id_salt("status_filter_cb")
-                .selected_text(match self.status_filter {
-                    StatusFilter::All => tr(lang, "Semua"),
-                    StatusFilter::Verified => tr(lang, "Terverifikasi"),
-                    StatusFilter::NeedsReview => tr(lang, "Perlu Cek"),
-                    StatusFilter::Unresolved => tr(lang, "Belum Jelas"),
-                })
-                .show_ui(ui, |ui| {
-                    for (val, lbl) in [
-                        (StatusFilter::All, tr(lang, "Semua")),
-                        (StatusFilter::Verified, tr(lang, "Terverifikasi")),
-                        (StatusFilter::NeedsReview, tr(lang, "Perlu Cek")),
-                        (StatusFilter::Unresolved, tr(lang, "Belum Jelas")),
-                    ] {
-                        ui.selectable_value(&mut self.status_filter, val, lbl);
-                    }
-                });
-            if self.status_filter != before_st {
-                self.filter_dirty = true;
-            }
-
-            ui.label("Urut:");
-            let before_sort = self.sort_col;
-            egui::ComboBox::from_id_salt("sort_col_cb")
-                .selected_text(match self.sort_col {
-                    SortCol::Title => "Judul",
-                    SortCol::Authors => "Penulis",
-                    SortCol::Year => "Tahun",
-                    SortCol::Citekey => "Citekey",
-                })
-                .show_ui(ui, |ui| {
-                    for (col, lbl) in [
-                        (SortCol::Title, "Judul"),
-                        (SortCol::Authors, "Penulis"),
-                        (SortCol::Year, "Tahun"),
-                        (SortCol::Citekey, "Citekey"),
-                    ] {
-                        ui.selectable_value(&mut self.sort_col, col, lbl);
-                    }
-                });
-            if ui
-                .button(if self.sort_asc { "Naik" } else { "Turun" })
-                .clicked()
-            {
-                self.sort_asc = !self.sort_asc;
-                self.filter_dirty = true;
-            }
-            if self.sort_col != before_sort {
-                self.filter_dirty = true;
-            }
-        });
-
-        ui.horizontal(|ui| {
-            ui.colored_label(
-                pal.text_secondary,
-                format!("{} item ditampilkan", self.visible_refs.len()),
-            );
-            if self.worker.pending > 0 {
-                ui.colored_label(
-                    pal.accent,
-                    format!(
-                        "{} proses latar belakang sedang berjalan...",
-                        self.worker.pending
+        // Baris pencarian + filter status + pengurutan (fixed 34 px).
+        ui.allocate_ui_with_layout(
+            Vec2::new(w, 34.0),
+            Layout::left_to_right(Align::Center),
+            |ui| {
+                ui.spacing_mut().item_spacing.x = 6.0;
+                let has_query = !self.search_query.is_empty();
+                let clear_w = if has_query { 32.0 } else { 0.0 };
+                let fixed_right = clear_w + 106.0 + 86.0 + 30.0 + 42.0;
+                let search_w = (ui.available_width() - fixed_right).max(90.0);
+                let search_resp = ui.add_sized(
+                    Vec2::new(search_w, 27.0),
+                    TextEdit::singleline(&mut self.search_query).hint_text(
+                        "Cari judul, penulis, tag, tahun — atau tempel https://doi.org/10.xxxx/...",
                     ),
                 );
-            }
-            if !self.checked_ids.is_empty() {
-                ui.colored_label(
-                    pal.accent,
-                    format!("{} dicentang untuk sitasi massal", self.checked_ids.len()),
-                );
-            }
-        });
-        ui.separator();
+                if self.focus_search_requested {
+                    search_resp.request_focus();
+                    self.focus_search_requested = false;
+                }
+                if search_resp.changed() {
+                    self.recompute_visible();
+                }
 
-        let row_h = if self.cfg.compact_rows { 25.0 } else { 29.0 };
-        let mut clicked_id: Option<String> = None;
-        let mut toggle_check: Option<(String, bool)> = None;
-        let visible_len = self.visible_refs.len();
-
-        if visible_len == 0 {
-            ui.add_space(16.0);
-            ui.colored_label(
-                pal.text_main,
-                "Belum ada referensi yang cocok pada tampilan ini.",
-            );
-            ui.colored_label(
-                pal.text_secondary,
-                "Pilih salah satu aksi nyata berikut untuk mengisi pustaka Anda:",
-            );
-            ui.horizontal(|ui| {
-                if ui
-                    .button("1. Tambah via DOI / PMID / Judul")
-                    .on_hover_text("Gunakan teks di kolom Tambah DOI di bagian atas (atau klik untuk melihat petunjuk).")
+                if has_query
+                    && icon_tool_button(
+                        ui,
+                        &pal,
+                        IconKind::Close,
+                        "Hapus isi pencarian",
+                        true,
+                        false,
+                    )
                     .clicked()
                 {
-                    self.submit_quick_add();
+                    self.search_query.clear();
+                    self.recompute_visible();
                 }
-                if ui.button("2. Impor PDF dari Komputer").clicked() {
-                    if let Some(p) = pick_file("Impor PDF", "PDF Files", &["pdf"]) {
-                        self.submit_pdf_import(p);
-                    } else {
-                        self.tools.tab = ToolsTab::ImportMigrate;
-                        self.tools.open = true;
-                        self.tools.import_status =
-                            "Ketik path lengkap file .pdf Anda pada kolom impor di bawah lalu klik Impor."
-                                .to_string();
+
+                egui::ComboBox::from_id_salt("status_filter_cb")
+                    .width(104.0)
+                    .selected_text(
+                        RichText::new(status_filter_label(self.status_filter)).size(12.0),
+                    )
+                    .show_ui(ui, |ui| {
+                        ui.set_min_width(150.0);
+                        for sf in STATUS_FILTERS {
+                            if ui
+                                .selectable_label(self.status_filter == sf, status_filter_label(sf))
+                                .clicked()
+                            {
+                                self.status_filter = sf;
+                                self.filter_dirty = true;
+                                ui.close();
+                            }
+                        }
+                    });
+                self.recompute_visible_if_dirty();
+
+                egui::ComboBox::from_id_salt("sort_col_cb")
+                    .width(86.0)
+                    .selected_text(RichText::new(sort_col_label(self.sort_col)).size(12.0))
+                    .show_ui(ui, |ui| {
+                        ui.set_min_width(120.0);
+                        for sc in SORT_COLS {
+                            if ui
+                                .selectable_label(self.sort_col == sc, sort_col_label(sc))
+                                .clicked()
+                            {
+                                self.sort_col = sc;
+                                self.filter_dirty = true;
+                                ui.close();
+                            }
+                        }
+                    });
+                self.recompute_visible_if_dirty();
+
+                let (dir_icon, dir_tip) = if self.sort_asc {
+                    (
+                        IconKind::SortAsc,
+                        "Urutan menaik — klik untuk membalik menjadi menurun",
+                    )
+                } else {
+                    (
+                        IconKind::SortDesc,
+                        "Urutan menurun — klik untuk membalik menjadi menaik",
+                    )
+                };
+                if icon_tool_button(ui, &pal, dir_icon, dir_tip, true, false).clicked() {
+                    self.sort_asc = !self.sort_asc;
+                    self.recompute_visible();
+                }
+            },
+        );
+
+        // Strip chip filter aktif / panduan singkat (fixed 28 px).
+        ui.allocate_ui_with_layout(
+            Vec2::new(ui.available_width(), 28.0),
+            Layout::left_to_right(Align::Center),
+            |ui| {
+                ui.spacing_mut().item_spacing.x = 6.0;
+                let mut chips_shown = false;
+                if !self.search_query.trim().is_empty() {
+                    let q_short: String = self.search_query.trim().chars().take(28).collect();
+                    ui.label(
+                        RichText::new(format!("Kunci: \"{q_short}\""))
+                            .size(11.0)
+                            .color(pal.accent),
+                    );
+                    chips_shown = true;
+                }
+                if self.status_filter != StatusFilter::All {
+                    ui.label(
+                        RichText::new(format!("• {}", status_filter_label(self.status_filter)))
+                            .size(11.0)
+                            .color(pal.text_secondary),
+                    );
+                    chips_shown = true;
+                }
+                if !matches!(self.nav, NavSelection::All) {
+                    ui.label(
+                        RichText::new(format!("• {}", self.current_nav_title()))
+                            .size(11.0)
+                            .color(pal.text_secondary),
+                    );
+                    chips_shown = true;
+                }
+                if chips_shown {
+                    if ui.small_button("Reset Filter").clicked() {
+                        self.reset_filters();
                     }
+                    if !matches!(self.nav, NavSelection::All)
+                        && ui.small_button("Semua Referensi").clicked()
+                    {
+                        self.navigate_to(NavSelection::All);
+                    }
+                } else {
+                    ui.label(
+                        RichText::new(
+                            "Klik pilih • Ctrl/Shift+klik banyak • Klik ganda buka PDF • Seret ke koleksi",
+                        )
+                        .size(10.5)
+                        .color(pal.text_secondary),
+                    );
                 }
-                if ui.button("3. Impor BibTeX / RIS / EndNote").clicked() {
-                    self.tools.tab = ToolsTab::ImportMigrate;
-                    self.tools.open = true;
+            },
+        );
+        ui.separator();
+
+        if self.visible_refs.is_empty() {
+            self.render_empty_state(ui, &pal);
+            return;
+        }
+
+        self.render_refs_table(ui, &pal);
+    }
+
+    fn recompute_visible_if_dirty(&mut self) {
+        if self.filter_dirty {
+            self.recompute_visible();
+        }
+    }
+
+    fn render_center_header(&mut self, ui: &mut Ui, pal: &AppPalette, w: f32) {
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 42.0), Sense::hover());
+        let cy = rect.center().y;
+
+        paint_icon(
+            ui.painter(),
+            Rect::from_center_size(Pos2::new(rect.left() + 12.0, cy), Vec2::new(20.0, 20.0)),
+            self.current_nav_icon(),
+            pal.accent,
+        );
+
+        let title = match &self.nav {
+            NavSelection::Collection(cid) => {
+                let bc = collection_breadcrumb(&self.collections, cid);
+                if bc.is_empty() {
+                    self.current_nav_title()
+                } else {
+                    bc
                 }
-            });
-            ui.colored_label(
-                pal.text_secondary,
-                "Pintasan keyboard: Ctrl+K fokus ke pencarian, Alt+M Quick Picker di Word.",
-            );
+            }
+            _ => self.current_nav_title(),
+        };
+
+        let right_txt = if !self.pdf_import_queue.is_empty() {
+            format!(
+                "{} item  •  {} PDF dalam antrean",
+                self.visible_refs.len(),
+                self.pdf_import_queue.len()
+            )
+        } else if self.scope_refs.len() != self.visible_refs.len() {
+            format!(
+                "{} dari {} item",
+                self.visible_refs.len(),
+                self.scope_refs.len()
+            )
         } else {
-            TableBuilder::new(ui)
-                .striped(true)
-                .column(Column::exact(30.0))
-                .column(Column::initial(330.0).at_least(160.0).resizable(true))
-                .column(Column::initial(160.0).at_least(100.0).resizable(true))
-                .column(Column::exact(58.0))
-                .column(Column::initial(120.0).at_least(90.0).resizable(true))
-                .header(26.0, |mut header| {
-                    header.col(|ui| {
-                        ui.label("");
+            format!("{} item", self.visible_refs.len())
+        };
+
+        let rfont = FontId::proportional(12.0);
+        let rg = ui
+            .painter()
+            .layout_no_wrap(right_txt, rfont, pal.text_secondary);
+        let right_w = rg.size().x;
+        ui.painter().galley(
+            Pos2::new(rect.right() - 6.0 - right_w, cy - rg.size().y * 0.5),
+            rg,
+            pal.text_secondary,
+        );
+
+        let tfont = FontId::proportional(16.0);
+        let max_title_w = (w - right_w - 56.0).max(80.0);
+        let shown = ellipsize_text(ui.painter(), &title, &tfont, max_title_w);
+        ui.painter().text(
+            Pos2::new(rect.left() + 28.0, cy),
+            Align2::LEFT_CENTER,
+            shown,
+            tfont,
+            pal.text_main,
+        );
+    }
+
+    fn render_empty_state(&mut self, ui: &mut Ui, pal: &AppPalette) {
+        let filtered_or_scope = self.has_active_filters() || !matches!(self.nav, NavSelection::All);
+
+        let h = ui.available_height().max(160.0);
+        ui.allocate_ui_with_layout(
+            Vec2::new(ui.available_width(), h),
+            Layout::top_down(Align::Center),
+            |ui| {
+                ui.add_space((h * 0.14).min(64.0));
+                let (irect, _) = ui.allocate_exact_size(Vec2::new(44.0, 44.0), Sense::hover());
+                paint_icon(ui.painter(), irect, IconKind::Inbox, pal.accent);
+
+                ui.add_space(8.0);
+                ui.label(
+                    RichText::new(if filtered_or_scope {
+                        "Tidak ada referensi yang cocok dengan tampilan saat ini"
+                    } else {
+                        "Pustaka Anda masih kosong"
+                    })
+                    .size(15.0)
+                    .strong()
+                    .color(pal.text_main),
+                );
+                ui.add_space(4.0);
+                ui.label(
+                    RichText::new(
+                        "Tambahkan dari DOI/PMID/judul, buat entri manual, atau impor berkas PDF / BibTeX / RIS.",
+                    )
+                    .size(12.0)
+                    .color(pal.text_secondary),
+                );
+                ui.add_space(14.0);
+
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    if label_tool_button(ui, pal, IconKind::Globe, "DOI/Judul…", true, true).clicked()
+                    {
+                        self.open_quick_add_modal(None);
+                    }
+                    if label_tool_button(ui, pal, IconKind::Plus, "Manual…", true, false).clicked() {
+                        self.open_manual_add_window();
+                    }
+                    if label_tool_button(ui, pal, IconKind::FilePdf, "Impor PDF…", true, false)
+                        .clicked()
+                    {
+                        self.open_import_pdf_picker();
+                    }
+                    if label_tool_button(ui, pal, IconKind::Import, "BibTeX/RIS…", true, false)
+                        .clicked()
+                    {
+                        self.open_import_reference_picker();
+                    }
+                });
+
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    if self.has_active_filters()
+                        && label_tool_button(ui, pal, IconKind::Refresh, "Reset Filter", true, false)
+                            .clicked()
+                    {
+                        self.reset_filters();
+                    }
+                    if !matches!(self.nav, NavSelection::All)
+                        && label_tool_button(
+                            ui,
+                            pal,
+                            IconKind::Library,
+                            "Semua Referensi",
+                            true,
+                            false,
+                        )
+                        .clicked()
+                    {
+                        self.navigate_to(NavSelection::All);
+                    }
+                });
+            },
+        );
+    }
+
+    fn render_refs_table(&mut self, ui: &mut Ui, pal: &AppPalette) {
+        let rows_data: Vec<RowData> = self
+            .visible_refs
+            .iter()
+            .map(|r| {
+                let retracted =
+                    r.retraction_status != sitasirs_core_model::RetractionStatus::None;
+                let (slabel, scolor): (&'static str, egui::Color32) = match r.verification_status {
+                    VerificationStatus::Verified => ("Terverifikasi", pal.verified),
+                    VerificationStatus::NeedsReview => ("Perlu Cek", pal.needs_review),
+                    VerificationStatus::Unresolved => ("Belum Jelas", pal.unresolved),
+                };
+                let doi_txt = if r.doi.trim().is_empty() {
+                    "(tanpa DOI)".to_string()
+                } else {
+                    r.doi.clone()
+                };
+                let ret_note = if retracted {
+                    if r.retraction_note.trim().is_empty() {
+                        "\nSTATUS RETRAKSI / PERINGATAN: artikel memiliki tanda retraksi atau pernyataan kekhawatiran."
+                            .to_string()
+                    } else {
+                        format!("\nSTATUS RETRAKSI / PERINGATAN: {}", r.retraction_note)
+                    }
+                } else {
+                    String::new()
+                };
+                let tip = format!(
+                    "{}\nPenulis: {}\nDOI: {}\nStatus verifikasi: {} (skor {}){}\n\nKlik kanan untuk aksi cepat • Seret ke koleksi di kiri.",
+                    r.title,
+                    crate::authors_short_text(r),
+                    doi_txt,
+                    slabel,
+                    r.confidence_score,
+                    ret_note,
+                );
+                RowData {
+                    id: r.id.clone(),
+                    title: if r.title.trim().is_empty() {
+                        "(Tanpa judul)".to_string()
+                    } else {
+                        r.title.clone()
+                    },
+                    authors: crate::authors_short_text(r),
+                    year: r.year.map(|y| y.to_string()).unwrap_or_default(),
+                    venue: r.container_title.clone(),
+                    has_pdf: self.pdf_ref_ids.contains(&r.id),
+                    retracted,
+                    status_label: slabel,
+                    status_color: scolor,
+                    tooltip: tip,
+                }
+            })
+            .collect();
+
+        let is_trash_nav = matches!(self.nav, NavSelection::Trash);
+        let active_col_id = match &self.nav {
+            NavSelection::Collection(c) => Some(c.clone()),
+            _ => None,
+        };
+        let cols_for_menu = self.collections.clone();
+
+        let mut clicked: Vec<(usize, bool, bool)> = Vec::new();
+        let mut double_clicked: Vec<usize> = Vec::new();
+        let mut cmds: Vec<RowCmd> = Vec::new();
+        let mut sort_clicks: Vec<SortCol> = Vec::new();
+
+        let sort_col_now = self.sort_col;
+        let sort_asc_now = self.sort_asc;
+        let visible_ids_now: Vec<String> = rows_data.iter().map(|r| r.id.clone()).collect();
+
+        let ctx_for_rows = ui.ctx().clone();
+        let prev_bg = ui.visuals().selection.bg_fill;
+        let prev_stroke = ui.visuals().selection.stroke.color;
+        ui.visuals_mut().selection.bg_fill = mix_color(pal.bg_main, pal.accent, 0.11);
+        ui.visuals_mut().selection.stroke.color = pal.accent;
+
+        let mut tbuilder = TableBuilder::new(ui)
+            .id_salt("sitasi_refs_table")
+            .striped(true)
+            .resizable(true)
+            .sense(Sense::click_and_drag())
+            .cell_margin(egui::Margin::symmetric(6, 0))
+            .auto_shrink([false, false])
+            .min_scrolled_height(100.0)
+            .column(Column::initial(104.0).at_least(92.0).clip(true))
+            .column(Column::remainder().at_least(180.0).clip(true))
+            .column(Column::initial(190.0).at_least(110.0).clip(true))
+            .column(Column::initial(56.0).at_least(48.0).clip(true))
+            .column(Column::initial(180.0).at_least(90.0).clip(true));
+
+        if let Some(r_idx) = self.pending_scroll_row.take() {
+            tbuilder = tbuilder.scroll_to_row(r_idx, Some(Align::Center));
+        }
+
+        tbuilder
+            .header(26.0, |mut header| {
+                header.col(|ui| {
+                    ui.label(
+                        RichText::new("Status")
+                            .size(11.5)
+                            .strong()
+                            .color(pal.text_secondary),
+                    );
+                });
+                for (ck, lbl) in [
+                    (SortCol::Title, "Judul"),
+                    (SortCol::Authors, "Penulis"),
+                    (SortCol::Year, "Tahun"),
+                    (SortCol::Journal, "Jurnal"),
+                ] {
+                    let active = sort_col_now == ck;
+                    let fg = if active {
+                        pal.accent
+                    } else {
+                        pal.text_secondary
+                    };
+                    let (_rect, _) = header.col(|ui| {
+                        let cw = ui.available_width().max(24.0);
+                        let (r, resp) = ui.allocate_exact_size(Vec2::new(cw, 22.0), Sense::click());
+                        let font = FontId::proportional(11.5);
+                        ui.painter().text(
+                            Pos2::new(r.left(), r.center().y),
+                            Align2::LEFT_CENTER,
+                            lbl,
+                            font,
+                            fg,
+                        );
+                        if active {
+                            let mr = Rect::from_center_size(
+                                Pos2::new(r.right() - 5.0, r.center().y),
+                                Vec2::new(10.0, 11.0),
+                            );
+                            paint_sort_marker(ui.painter(), mr, sort_asc_now, pal.accent);
+                        }
+                        if resp.clicked() {
+                            sort_clicks.push(ck);
+                        }
                     });
-                    header.col(|ui| {
-                        ui.label(tr(lang, "Judul"));
-                    });
-                    header.col(|ui| {
-                        ui.label("Penulis");
-                    });
-                    header.col(|ui| {
-                        ui.label("Thn");
-                    });
-                    header.col(|ui| {
-                        ui.label("Status");
-                    });
-                })
-                .body(|body| {
-                    body.rows(row_h, visible_len, |mut row| {
-                        let idx = row.index();
-                        let Some(r) = self.visible_refs.get(idx) else {
-                            return;
-                        };
-                        let selected = self.selected_id.as_deref() == Some(r.id.as_str());
-                        row.col(|ui| {
-                            let mut chk = self.checked_ids.contains(&r.id);
-                            if ui.checkbox(&mut chk, "").changed() {
-                                toggle_check = Some((r.id.clone(), chk));
+                }
+            })
+            .body(|body| {
+                body.rows(ROW_H, rows_data.len(), |mut row| {
+                    let idx = row.index();
+                    let Some(rd) = rows_data.get(idx) else {
+                        return;
+                    };
+                    let is_checked = self.checked_ids.contains(&rd.id);
+                    let is_primary = self.selected_id.as_deref() == Some(rd.id.as_str());
+                    row.set_selected(is_checked || is_primary);
+
+                    row.col(|ui| {
+                        if is_primary {
+                            let cell_r = ui.max_rect();
+                            ui.painter().rect_filled(
+                                Rect::from_min_max(
+                                    Pos2::new(cell_r.left(), cell_r.top()),
+                                    Pos2::new(cell_r.left() + 3.0, cell_r.bottom()),
+                                ),
+                                0.0,
+                                pal.accent,
+                            );
+                        }
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 4.0;
+                            if is_primary {
+                                ui.add_space(3.0);
                             }
-                        });
-                        row.col(|ui| {
-                            if ui.selectable_label(selected, &r.title).clicked() {
-                                clicked_id = Some(r.id.clone());
-                            }
-                        });
-                        row.col(|ui| {
-                            ui.label(crate::authors_short_text(r));
-                        });
-                        row.col(|ui| {
-                            ui.label(
-                                r.year
-                                    .map(|y| y.to_string())
-                                    .unwrap_or_else(|| "-".to_string()),
+                            paint_status_dot(ui, rd.status_color, 3.5);
+                            ui.add(
+                                Label::new(
+                                    RichText::new(rd.status_label)
+                                        .size(11.0)
+                                        .color(pal.text_main),
+                                )
+                                .truncate()
+                                .sense(Sense::hover()),
                             );
                         });
-                        row.col(|ui| {
-                            let c = verification_color(&pal, r);
-                            ui.colored_label(c, verification_status_label(r));
-                            if r.retraction_status != RetractionStatus::None {
-                                ui.colored_label(pal.unresolved, "Retraksi/EoC");
+                    });
+                    row.col(|ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 6.0;
+                            if rd.retracted {
+                                egui::Frame::NONE
+                                    .fill(mix_color(pal.bg_main, pal.unresolved, 0.13))
+                                    .stroke(egui::Stroke::new(1.0, pal.unresolved))
+                                    .corner_radius(4_u8)
+                                    .inner_margin(egui::Margin::symmetric(4, 0))
+                                    .show(ui, |ui| {
+                                        ui.add(
+                                            Label::new(
+                                                RichText::new("Retraksi")
+                                                    .size(10.0)
+                                                    .strong()
+                                                    .color(pal.unresolved),
+                                            )
+                                            .sense(Sense::hover()),
+                                        );
+                                    });
                             }
+                            ui.add(
+                                Label::new(
+                                    RichText::new(&rd.title).size(12.5).color(pal.text_main),
+                                )
+                                .truncate()
+                                .sense(Sense::hover()),
+                            );
                         });
                     });
+                    row.col(|ui| {
+                        ui.add(
+                            Label::new(RichText::new(&rd.authors).size(12.0).color(pal.text_main))
+                                .truncate()
+                                .sense(Sense::hover()),
+                        );
+                    });
+                    row.col(|ui| {
+                        ui.add(
+                            Label::new(RichText::new(&rd.year).size(12.0).color(pal.text_main))
+                                .truncate()
+                                .sense(Sense::hover()),
+                        );
+                    });
+                    row.col(|ui| {
+                        ui.add(
+                            Label::new(
+                                RichText::new(&rd.venue)
+                                    .size(12.0)
+                                    .color(pal.text_secondary),
+                            )
+                            .truncate()
+                            .sense(Sense::hover()),
+                        );
+                    });
+
+                    let resp = row.response().on_hover_text(&rd.tooltip);
+
+                    let drag_ids: Vec<String> = if is_checked && self.checked_ids.len() > 1 {
+                        let mut in_order: Vec<String> = Vec::new();
+                        for vid in &visible_ids_now {
+                            if self.checked_ids.contains(vid) {
+                                in_order.push(vid.clone());
+                            }
+                        }
+                        in_order
+                    } else {
+                        vec![rd.id.clone()]
+                    };
+                    resp.dnd_set_drag_payload(DragRefsPayload(drag_ids.clone()));
+
+                    let target_ids: Vec<String> = if is_checked {
+                        drag_ids.clone()
+                    } else {
+                        vec![rd.id.clone()]
+                    };
+
+                    // Menu konteks baris lengkap
+                    resp.clone().context_menu(|ui| {
+                        ui.set_min_width(250.0);
+                        let label_top: String = rd.title.chars().take(44).collect();
+                        ui.label(
+                            RichText::new(label_top)
+                                .size(11.0)
+                                .strong()
+                                .color(pal.text_secondary),
+                        );
+                        if target_ids.len() > 1 {
+                            ui.label(
+                                RichText::new(format!("{} referensi dipilih", target_ids.len()))
+                                    .size(10.5)
+                                    .color(pal.text_secondary),
+                            );
+                        }
+                        ui.separator();
+                        if ui.button("Sisipkan ke Microsoft Word").clicked() {
+                            cmds.push(RowCmd::WordInsert(target_ids.clone()));
+                            ui.close();
+                        }
+                        if ui.button("Salin Sitasi ke Clipboard").clicked() {
+                            cmds.push(RowCmd::CopyCitation(target_ids.clone()));
+                            ui.close();
+                        }
+                        if ui.button("Salin DOI").clicked() {
+                            cmds.push(RowCmd::CopyDoi(target_ids.clone()));
+                            ui.close();
+                        }
+                        if ui.button("Buka DOI / URL di Browser").clicked() {
+                            cmds.push(RowCmd::OpenBrowser(target_ids.clone()));
+                            ui.close();
+                        }
+                        ui.separator();
+                        if ui
+                            .add_enabled(
+                                target_ids.len() == 1 && rd.has_pdf,
+                                egui::Button::new("Buka PDF"),
+                            )
+                            .clicked()
+                        {
+                            cmds.push(RowCmd::OpenPdf(rd.id.clone()));
+                            ui.close();
+                        }
+                        if ui.button("Edit Metadata (Panel Kanan)").clicked() {
+                            cmds.push(RowCmd::EditOne(rd.id.clone()));
+                            ui.close();
+                        }
+                        if ui.button("Verifikasi Metadata Online…").clicked() {
+                            cmds.push(RowCmd::Verify(target_ids.clone()));
+                            ui.close();
+                        }
+                        ui.separator();
+                        ui.menu_button("Masukkan ke Koleksi", |ui| {
+                            ui.set_min_width(200.0);
+                            if cols_for_menu.is_empty() {
+                                ui.label("Belum ada koleksi.");
+                            }
+                            for col in &cols_for_menu {
+                                if ui.button(&col.name).clicked() {
+                                    cmds.push(RowCmd::AddToCol(col.id.clone(), target_ids.clone()));
+                                    ui.close();
+                                }
+                            }
+                        });
+                        if let Some(acid) = &active_col_id {
+                            if ui.button("Keluarkan dari Koleksi Ini").clicked() {
+                                cmds.push(RowCmd::RemoveFromCol(acid.clone(), target_ids.clone()));
+                                ui.close();
+                            }
+                        }
+                        ui.separator();
+                        if is_trash_nav {
+                            if ui.button("Pulihkan dari Sampah").clicked() {
+                                cmds.push(RowCmd::RestoreTrash(target_ids.clone()));
+                                ui.close();
+                            }
+                            if ui.button("Hapus Permanen…").clicked() {
+                                cmds.push(RowCmd::PermDelete(target_ids.clone()));
+                                ui.close();
+                            }
+                        } else if ui.button("Pindahkan ke Sampah").clicked() {
+                            cmds.push(RowCmd::MoveTrash(target_ids.clone()));
+                            ui.close();
+                        }
+                    });
+
+                    let modifiers = ctx_for_rows.input(|i| i.modifiers);
+                    if resp.clicked() {
+                        clicked.push((idx, modifiers.ctrl || modifiers.command, modifiers.shift));
+                    }
+                    if resp.double_clicked() {
+                        double_clicked.push(idx);
+                    }
                 });
+            });
+
+        ui.visuals_mut().selection.bg_fill = prev_bg;
+        ui.visuals_mut().selection.stroke.color = prev_stroke;
+
+        if !sort_clicks.is_empty() {
+            for ck in sort_clicks {
+                if self.sort_col == ck {
+                    self.sort_asc = !self.sort_asc;
+                } else {
+                    self.sort_col = ck;
+                    self.sort_asc = true;
+                }
+            }
+            self.filter_dirty = true;
+        }
+        if self.filter_dirty {
+            self.recompute_visible();
         }
 
-        if let Some((rid, chk)) = toggle_check {
-            if chk {
-                self.checked_ids.insert(rid);
-            } else {
-                self.checked_ids.remove(&rid);
+        for (idx, ctrl, shift) in clicked {
+            if let Some(rd) = rows_data.get(idx) {
+                let next_sel = crate::logic::compute_click_selection(
+                    &visible_ids_now,
+                    &self.checked_ids,
+                    &rd.id,
+                    idx,
+                    ctrl,
+                    shift,
+                    self.sel_anchor,
+                );
+                self.checked_ids = next_sel.checked;
+                self.sel_anchor = next_sel.anchor;
+                self.select_reference(next_sel.primary);
             }
         }
-        if let Some(cid) = clicked_id {
-            self.select_reference(Some(cid));
+
+        for idx in double_clicked {
+            if let Some(rd) = rows_data.get(idx) {
+                if rd.has_pdf {
+                    self.checked_ids.clear();
+                    self.checked_ids.insert(rd.id.clone());
+                    self.select_reference(Some(rd.id.clone()));
+                    self.open_pdf_for_selected();
+                } else {
+                    self.checked_ids.clear();
+                    self.checked_ids.insert(rd.id.clone());
+                    self.select_reference(Some(rd.id.clone()));
+                    self.show_right_panel = true;
+                    self.right_tab = RightTab::Details;
+                }
+            }
         }
 
-        ui.separator();
-        ui.label(&self.status_message);
+        for c in cmds {
+            match c {
+                RowCmd::WordInsert(ids) => {
+                    let refs = self.collect_refs_by_ids(&ids);
+                    self.insert_refs_into_word(&refs);
+                }
+                RowCmd::CopyCitation(ids) => {
+                    let refs = self.collect_refs_by_ids(&ids);
+                    self.copy_refs_citation_to_clipboard(ui.ctx(), refs);
+                }
+                RowCmd::CopyDoi(ids) => {
+                    let refs = self.collect_refs_by_ids(&ids);
+                    self.copy_refs_doi_to_clipboard(ui.ctx(), refs);
+                }
+                RowCmd::OpenBrowser(ids) => {
+                    let refs = self.collect_refs_by_ids(&ids);
+                    self.open_refs_url_in_browser(ui.ctx(), refs);
+                }
+                RowCmd::Verify(ids) => {
+                    self.open_verify_for_ids(&ids);
+                }
+                RowCmd::OpenPdf(id) => {
+                    self.checked_ids.clear();
+                    self.checked_ids.insert(id.clone());
+                    self.select_reference(Some(id));
+                    self.open_pdf_for_selected();
+                }
+                RowCmd::EditOne(id) => {
+                    self.checked_ids.clear();
+                    self.checked_ids.insert(id.clone());
+                    self.select_reference(Some(id));
+                    self.show_right_panel = true;
+                    self.right_tab = RightTab::Details;
+                }
+                RowCmd::AddToCol(cid, ids) => {
+                    self.add_ids_to_collection(&ids, &cid);
+                }
+                RowCmd::RemoveFromCol(cid, ids) => {
+                    self.remove_ids_from_collection(&ids, &cid);
+                }
+                RowCmd::MoveTrash(ids) => {
+                    self.move_ids_to_trash(&ids);
+                }
+                RowCmd::RestoreTrash(ids) => {
+                    self.restore_ids_from_trash(&ids);
+                }
+                RowCmd::PermDelete(ids) => {
+                    self.confirm_perm_delete_ids = ids;
+                }
+            }
+        }
     }
 }

@@ -109,7 +109,7 @@ jobs:
           if ($pv1.ExitCode -ne 0) { throw "SitasiRS.exe --version failed (exit $($pv1.ExitCode))" }
           if (-not (Test-Path $verOut)) { throw "Release --version did not produce stdout file" }
           $verText = Get-Content $verOut -Raw
-          if ($verText -notmatch [regex]::Escape("SitasiRS 0.1.0")) { throw "Expected 'SitasiRS 0.1.0' in release --version output, got: $verText" }
+          if ($verText -notmatch [regex]::Escape("SitasiRS 0.2.0")) { throw "Expected 'SitasiRS 0.2.0' in release --version output, got: $verText" }
 
           Write-Host "=== Release Smoke 2: --self-check --data-dir <temp> ==="
           $scDir = Join-Path $env:RUNNER_TEMP ("rel-selfcheck-data-" + [guid]::NewGuid().ToString("N"))
@@ -188,7 +188,7 @@ jobs:
             ('- **`__ZIPNAME__`** — paket portabel utama berisi tepat 6 berkas: `SitasiRS.exe`, `pdfium.dll`, `PORTABLE_MODE.txt` (aktif secara default), `README_PORTABLE.txt`, `LICENSE-MIT`, `LICENSE-APACHE`.'),
             ('- **`SHA256SUMS.txt`** — checksum SHA-256 resmi untuk `__ZIPNAME__`.'),
             ('- SHA-256 zip rilis ini: `__HASHZIP__`'),
-            ('- *(Bonus `setup.exe` opsional sengaja tidak diterbitkan pada v0.1.0 agar rilis portabel utama tidak bergantung pada skrip installer — sesuai keputusan non-blocking MASTER_PROMPT §7.2.)*'),
+            ('- *(Bonus `setup.exe` opsional sengaja tidak diterbitkan pada rilis ini agar rilis portabel utama tidak bergantung pada skrip installer — sesuai keputusan non-blocking MASTER_PROMPT §7.2.)*'),
             (''),
             ('### Bukti Verifikasi Otomatis di GitHub Actions'),
             ('Seluruh pembuatan paket dan *headless smoke test* di bawah dijalankan secara nyata di runner standar gratis `windows-latest` untuk rilis ini (bukan klaim manual):'),

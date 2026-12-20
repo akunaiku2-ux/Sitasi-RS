@@ -5,15 +5,20 @@
 
 pub mod theme;
 
+mod actions;
 mod app;
 mod file_picker;
 mod i18n;
 mod icons;
+mod logic;
 mod state;
 mod views_center;
 mod views_dialogs;
+mod views_extras;
 mod views_left;
+mod views_menu;
 mod views_right;
+mod widgets;
 mod word_ops;
 mod worker;
 
@@ -153,7 +158,10 @@ pub fn run_self_check(root: &Path, require_pdfium: bool) -> SelfCheckOutcome {
     }
 
     let report_path = root.join("self-check-report.txt");
-    let mut report_body = String::from("SitasiRS Self-Check Report (v0.1.0)\n");
+    let mut report_body = format!(
+        "SitasiRS Self-Check Report (v{})\n",
+        env!("CARGO_PKG_VERSION")
+    );
     for l in &lines {
         report_body.push_str(l);
         report_body.push('\n');
@@ -174,37 +182,10 @@ pub fn run_self_check(root: &Path, require_pdfium: bool) -> SelfCheckOutcome {
     }
 }
 
-/// Filter teks lokal di memori (`title`, penulis, citekey, DOI, tag) — cocok dipakai untuk penyaringan instan di UI.
+/// Filter teks lokal di memori (`title`, penulis lengkap, citekey, DOI termasuk URL penuh, tag, tahun, ISBN) —
+/// cocok dipakai untuk penyaringan instan di UI. Mendukung query `https://doi.org/...` dan `doi:...`.
 pub fn filter_references_local(refs: &[Reference], query: &str) -> Vec<Reference> {
-    let words: Vec<String> = query
-        .split_whitespace()
-        .map(|w| w.to_lowercase())
-        .filter(|w| !w.is_empty())
-        .collect();
-    if words.is_empty() {
-        return refs.to_vec();
-    }
-    refs.iter()
-        .filter(|r| {
-            let mut hay = format!(
-                "{} {} {} {}",
-                r.title.to_lowercase(),
-                r.citekey.to_lowercase(),
-                r.doi.to_lowercase(),
-                r.container_title.to_lowercase()
-            );
-            for a in &r.authors {
-                hay.push(' ');
-                hay.push_str(&a.family_name.to_lowercase());
-            }
-            for t in &r.tags {
-                hay.push(' ');
-                hay.push_str(&t.to_lowercase());
-            }
-            words.iter().all(|w| hay.contains(w.as_str()))
-        })
-        .cloned()
-        .collect()
+    crate::logic::filter_references_by_query(refs, query)
 }
 
 /// Mengubah referensi menjadi preview BibTeX teks polos untuk panel kanan ("BibTeX / RIS").
