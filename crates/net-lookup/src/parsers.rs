@@ -124,14 +124,18 @@ fn date_from_crossref_map(v: &Value) -> (Option<i32>, Option<u32>, Option<u32>) 
                 .and_then(Value::as_array)
                 .and_then(|outer| outer.first())
                 .map(|arr| {
-                    let y = arr.first().and_then(Value::as_i64).map(|n| n as i32);
-                    let m = arr
-                        .get(1)
+                    let parts = arr.as_array();
+                    let y = parts
+                        .and_then(|p| p.first())
+                        .and_then(Value::as_i64)
+                        .map(|n| n as i32);
+                    let m = parts
+                        .and_then(|p| p.get(1))
                         .and_then(Value::as_u64)
                         .map(|n| n as u32)
                         .filter(|m| (1..=12).contains(m));
-                    let d = arr
-                        .get(2)
+                    let d = parts
+                        .and_then(|p| p.get(2))
                         .and_then(Value::as_u64)
                         .map(|n| n as u32)
                         .filter(|d| (1..=31).contains(d));

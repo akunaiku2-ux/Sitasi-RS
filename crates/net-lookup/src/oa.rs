@@ -63,7 +63,7 @@ fn unpaywall_urls_from_json(val: &Value) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut push = |s: &str| {
         let t = s.trim();
-        if !t.is_empty() && !out.contains(&t) {
+        if !t.is_empty() && !out.iter().any(|x| x.as_str() == t) {
             out.push(t.to_string());
         }
     };
@@ -295,7 +295,7 @@ pub async fn download_pdf_from_url(
         .get_raw_url_limited(url, "application/pdf", &headers, max_bytes)
         .await
         .map_err(|e| match e {
-            LookupError::NotFound(u) => LookupError::PaywallButuhBrowser,
+            LookupError::NotFound(_) => LookupError::PaywallButuhBrowser,
             LookupError::Http { status, url: u, .. } => LookupError::Http {
                 status,
                 url: u,

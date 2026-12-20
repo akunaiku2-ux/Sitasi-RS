@@ -88,7 +88,7 @@ fn normalize_header(raw: &str) -> String {
 }
 
 fn compact_key(normalized: &str) -> String {
-    normalized.chars().filter(|c| c != '_').collect()
+    normalized.chars().filter(|c| *c != '_').collect()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

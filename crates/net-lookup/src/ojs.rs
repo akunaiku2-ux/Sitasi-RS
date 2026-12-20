@@ -422,12 +422,12 @@ pub fn ojs_meta_to_reference(meta: &OjsMeta, fallback_landing_url: &str) -> Refe
         };
         let mut a = if p.is_single_name || p.literal_name.is_some() {
             Author::literal(if p.family_name.is_empty() {
-                cleaned.cleaned.clone()
+                cleaned.cleaned.as_str()
             } else {
-                p.family_name.clone()
+                p.family_name.as_str()
             })
         } else {
-            Author::person(p.family_name, p.given_name)
+            Author::person(&p.family_name, &p.given_name)
         };
         a.is_single_name = p.is_single_name;
         r.authors.push(a);

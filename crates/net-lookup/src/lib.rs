@@ -360,9 +360,10 @@ impl LookupClient {
             if let Ok(text) = serde_json::to_string(value) {
                 let path = dir.join(format!("{key}.json"));
                 let tmp = path.with_extension("json.tmp");
-                if std::fs::write(&tmp, text).is_ok() {
+                if std::fs::write(&tmp, text.as_bytes()).is_ok() {
                     if std::fs::rename(&tmp, &path).is_err() {
-                        let _ = std::fs::write(&path, text).or_else(|_| std::fs::remove_file(&tmp));
+                        let _ = std::fs::write(&path, text.as_bytes())
+                            .or_else(|_| std::fs::remove_file(&tmp));
                     }
                 }
             }

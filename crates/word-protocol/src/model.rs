@@ -432,14 +432,10 @@ impl MockDocument {
         } else {
             let blocks = self.field_items_to_blocks(false);
             let mut fmts = std::collections::HashMap::new();
-            let mut pidx = 0_usize;
-            for it in &self.items {
-                if matches!(it, MockItem::Paragraph(_)) {
-                    if let MockItem::Paragraph(mp) = it {
-                        fmts.insert(pidx, mp.format);
-                    }
+            for (pidx, it) in self.items.iter().enumerate() {
+                if let MockItem::Paragraph(mp) = it {
+                    fmts.insert(pidx, mp.format);
                 }
-                pidx += 1;
             }
             crate::ooxml::write_mixed_blocks_docx(&blocks, &fmts)
         }

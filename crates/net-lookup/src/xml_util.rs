@@ -74,7 +74,7 @@ fn attrs_of(e: &BytesStart<'_>) -> HashMap<String, String> {
     for a in e.attributes().flatten() {
         let k = local_lower(a.key.as_ref());
         let val = a
-            .unescape_value()
+            .normalized_value(quick_xml::XmlVersion::Implicit1_0)
             .map(|c| c.into_owned())
             .unwrap_or_else(|_| String::from_utf8_lossy(a.value.as_ref()).into_owned());
         map.insert(k, val);
