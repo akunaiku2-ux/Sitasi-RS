@@ -1,0 +1,544 @@
+//! Tes integrasi `storage` terhadap SQLite nyata (`bundled`, WAL, FTS5, foreign_keys).
+
+use std::fs;
+
+use sitasirs_core_model::{
+    Author, ItemType, Note, ReadingStatus, Reference, VerificationStatus,
+    normalize_relative_pdf_path, now_iso8601,
+};
+use sitasirs_id_norm::generate_citekey;
+
+use crate::{LibraryDb, ListScope, StorageError};
+
+fn temp_root(label: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!(
+        "sitasirs-storage-test-{label}-{}-{}",
+        std::process::id(),
+        sitasirs_core_model::generate_short_id()
+    ));
+    fs::create_dir_all(&dir).expect("buat folder temp");
+    dir
+}
+
+fn sample_ref(title: &str, doi: &str, family: &str, year: i32) -> Reference {
+    let mut r = Reference::new(title);
+    r.item_type = ItemType::ArticleJournal;
+    r.add_author(Author::person(family, "Sari"));
+    r.year = Some(year);
+    r.doi = doi.to_string();
+    r.citekey = generate_citekey(
+        "{author}{year}{firstword}",
+        &[family.to_string()],
+        r.year,
+        &r.title,
+    );
+    r
+}
+
+#[test]
+fn open_creates_portable_folders_wal_and_fts5() {
+    let root = temp_root("open-wal-fts");
+    {
+        let db = LibraryDb::open(&root).expect("open db");
+        assert!(root.join("library.sqlite").exists());
+        assert!(root.join("pdfs").is_dir());
+        assert!(root.join("csl_styles").is_dir());
+        assert!(root.join("exports").is_dir());
+
+        let mode: String = db
+            .connection()
+            .query_row("PRAGMA journal_mode;", [], |r| r.get(0))
+            .expect("journal_mode");
+        assert_eq!(mode.to_ascii_lowercase(), "wal");
+
+        let fk: i64 = db
+            .connection()
+            .query_row("PRAGMA foreign_keys;", [], |r| r.get(0))
+            .expect("foreign_keys");
+        assert_eq!(fk, 1);
+
+        let timeout_ms: i64 = db
+            .connection()
+            .query_row("PRAGMA busy_timeout;", [], |r| r.get(0))
+            .expect("busy_timeout");
+        assert_eq!(timeout_ms, 5000);
+
+        let version: i64 = db
+            .connection()
+            .query_row("SELECT MAX(version) FROM schema_migrations", [], |r| {
+                r.get(0)
+            })
+            .expect("versi skema");
+        assert!(version >= 1);
+        db.close_clean().expect("close clean");
+    }
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn single_author_many_collections_never_duplicates_item_or_pdf() {
+    let root = temp_root("multi-folder");
+    {
+        let mut db = LibraryDb::open(&root).expect("open");
+        let c1 = db.create_collection("Teori Sosiologi", None).expect("c1");
+        let c2 = db
+            .create_collection("Teori Sosiologi", Some(&c1.id))
+            .expect("subfolder dengan nama sama!");
+        let c3 = db.create_collection("Metode Kualitatif", None).expect("c3");
+        assert_eq!(c1.name, c2.name);
+
+        // Buat PDF kecil berheader %PDF- untuk di-link ke item.
+        let external_pdf = root.join("pdf-luar-asli.pdf");
+        fs::write(&external_pdf, b"%PDF-1.7\n% isi contoh sitasi pdf\n").expect("tulis pdf contoh");
+        let sha_before = crate::import_pdf::sha256_hex(&fs::read(&external_pdf).expect("baca pdf"));
+
+        let mut r = sample_ref(
+            "Struktur dan Praktik Sosial Masyarakat Aceh",
+            "https://doi.org/10.1234/ACEH.1",
+            "Masroni",
+            2023,
+        );
+        r.authors = vec![Author::literal("Masroni")];
+        db.save_reference(&mut r).expect("save r");
+
+        let att = db
+            .attach_pdf_from_disk(&r.id, &external_pdf, false, Some(12), false)
+            .expect("attach pdf");
+        assert!(normalize_relative_pdf_path(&att.relative_path).is_ok());
+        assert!(!std::path::Path::new(&att.relative_path).is_absolute());
+        assert!(!att.relative_path.contains(".."));
+
+        // Masukkan referensi yang SAMA (1 ID) ke 3 folder berbeda.
+        db.add_to_collections(
+            &[r.id.clone()],
+            &[c1.id.clone(), c2.id.clone(), c3.id.clone()],
+        )
+        .expect("add to 3 folders");
+
+        for cid in [&c1.id, &c2.id, &c3.id] {
+            let in_col = db
+                .list_references(ListScope::Collection {
+                    collection_id: cid.clone(),
+                    include_subfolders: false,
+                })
+                .expect("list col");
+            assert_eq!(
+                in_col.len(),
+                1,
+                "1 referensi muncul di folder yang dimaksud"
+            );
+            assert_eq!(in_col[0].id, r.id);
+        }
+        assert_eq!(db.list_references(ListScope::All).expect("all").len(), 1);
+        assert_eq!(db.count_references().expect("count"), 1);
+
+        // PDF di disk tetap SATU file di folder pdfs/ (file asli di root tidak disentuh/dihapus).
+        let pdfs_in_folder: Vec<_> = fs::read_dir(root.join("pdfs"))
+            .expect("pdfs")
+            .filter_map(|e| e.ok())
+            .filter(|e| e.path().is_file() && e.path().extension().is_some_and(|x| x == "pdf"))
+            .collect();
+        assert_eq!(pdfs_in_folder.len(), 1);
+
+        // Hapus item dari folder `c1` SAJA: masih ada di c2, c3, dan All References.
+        db.remove_from_collections(std::slice::from_ref(&r.id), &c1.id)
+            .expect("remove from c1");
+        assert_eq!(
+            db.list_references(ListScope::Collection {
+                collection_id: c1.id.clone(),
+                include_subfolders: false
+            })
+            .expect("c1 after")
+            .len(),
+            0
+        );
+        assert_eq!(
+            db.list_references(ListScope::All).expect("all after").len(),
+            1
+        );
+        assert!(pdfs_in_folder.iter().all(|e| e.path().exists()));
+
+        // Hapus FOLDER c2 dan c3: referensi dan PDF tetap ada utuh!
+        db.delete_collection(&c2.id).expect("del c2");
+        db.delete_collection(&c3.id).expect("del c3");
+        assert_eq!(
+            db.list_references(ListScope::All)
+                .expect("all after del col")
+                .len(),
+            1
+        );
+        assert_eq!(db.attachments_for(&r.id).expect("attachments").len(), 1);
+
+        let sha_after =
+            crate::import_pdf::sha256_hex(&fs::read(&external_pdf).expect("baca pdf asli"));
+        assert_eq!(sha_before, sha_after, "PDF asli tidak boleh berubah");
+    }
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn collection_cycle_is_detected_without_recursion_blowup() {
+    let root = temp_root("cycle");
+    {
+        let db = LibraryDb::open(&root).expect("open");
+        let a = db.create_collection("A", None).expect("a");
+        let b = db.create_collection("B", Some(&a.id)).expect("b");
+        let c = db.create_collection("C", Some(&b.id)).expect("c");
+        assert!(matches!(
+            db.move_collection(&a.id, Some(&c.id)),
+            Err(StorageError::CollectionCycle(_))
+        ));
+        assert!(matches!(
+            db.move_collection(&a.id, Some(&a.id)),
+            Err(StorageError::CollectionCycle(_))
+        ));
+        // Memindahkan B ke bawah root (None) sah.
+        db.move_collection(&b.id, None).expect("move valid");
+        assert_eq!(db.list_collections().expect("cols").len(), 3);
+    }
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn trash_is_non_destructive_until_empty_trash() {
+    let root = temp_root("trash");
+    {
+        let mut db = LibraryDb::open(&root).expect("open");
+        let mut r = sample_ref(
+            "Makalah Lingkungan Pesisir",
+            "10.1234/ling.42",
+            "Rahmat",
+            2021,
+        );
+        db.save_reference(&mut r).expect("save");
+        let external_pdf = root.join("sampah.pdf");
+        fs::write(&external_pdf, b"%PDF-1.4\nisi sampah").expect("pdf");
+        db.attach_pdf_from_disk(&r.id, &external_pdf, true, Some(3), false)
+            .expect("attach");
+
+        db.trash_reference(&r.id).expect("trash");
+        assert_eq!(db.list_references(ListScope::All).expect("all").len(), 0);
+        assert_eq!(
+            db.list_references(ListScope::Trash).expect("trash").len(),
+            1
+        );
+        assert!(
+            db.search("Lingkungan", 10)
+                .expect("search trash")
+                .is_empty()
+        );
+
+        db.restore_from_trash(&r.id).expect("restore");
+        assert_eq!(
+            db.list_references(ListScope::All)
+                .expect("all restored")
+                .len(),
+            1
+        );
+        assert_eq!(
+            db.search("Lingkungan", 10).expect("search restored").len(),
+            1
+        );
+
+        // Trash lagi lalu Empty Trash → PDF fisik di folder data ikut terhapus (bila tidak dirujuk yang lain).
+        db.trash_reference(&r.id).expect("trash2");
+        let att_rel = db.attachments_for(&r.id).expect("atts")[0]
+            .relative_path
+            .clone();
+        let att_abs = root.join(&att_rel);
+        assert!(att_abs.exists());
+        let deleted = db.empty_trash().expect("empty trash");
+        assert_eq!(deleted, 1);
+        assert!(
+            !att_abs.exists(),
+            "PDF fisik dari item di Trash terhapus saat Empty Trash"
+        );
+        assert_eq!(
+            db.list_references(ListScope::All).expect("all end").len(),
+            0
+        );
+    }
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn search_fts5_covers_metadata_tags_notes_and_pdf_text() {
+    let root = temp_root("fts-fields");
+    {
+        let mut db = LibraryDb::open(&root).expect("open");
+        let mut r = sample_ref(
+            "Analisis Nutrisi Anak Nelayan",
+            "10.1234/nutri.99",
+            "Zubaidah",
+            2022,
+        );
+        r.abstract_text =
+            "Penelitian mengenai gizi anak di pesisir pantai barat Sumatera".to_string();
+        r.tags = vec!["GiziAnak".to_string(), "KesehatanMasyarakat".to_string()];
+        db.save_reference(&mut r).expect("save");
+
+        let note = Note {
+            id: sitasirs_core_model::generate_id(),
+            reference_id: r.id.clone(),
+            page_number: Some(14),
+            quoted_text: Some("Stunting berkaitan dengan asupan protein hewani".to_string()),
+            content_md: "Penting untuk bab tinjauan pustaka sosiologi gizi".to_string(),
+            color: "yellow".to_string(),
+            created_at: now_iso8601(),
+            updated_at: now_iso8601(),
+        };
+        db.add_note(&note).expect("add note");
+
+        for term in [
+            "Nutrisi",
+            "Zubaidah",
+            "pesisir pantai",
+            "10.1234",
+            &r.citekey,
+            "GiziAnak",
+            "Stunting",
+            "tinjauan pustaka",
+        ] {
+            let hits = db.search(term, 20).expect("search");
+            assert_eq!(
+                hits.len(),
+                1,
+                "kata '{term}' harus menemukan referensi lewat FTS5"
+            );
+        }
+
+        // Tambahkan PDF dengan teks unik ke index FTS.
+        let pdf = root.join("ekstrak.pdf");
+        fs::write(&pdf, b"%PDF-1.4\ntes").expect("pdf");
+        let att = db
+            .attach_pdf_from_disk(&r.id, &pdf, false, Some(8), false)
+            .expect("attach");
+        db.set_attachment_extracted_text(
+            &att.id,
+            "Kata kunci sangat spesifik xyzzyquaternion pada halaman tiga",
+        )
+        .expect("save pdf text");
+        assert_eq!(
+            db.search("xyzzyquaternion", 10)
+                .expect("search pdf text")
+                .len(),
+            1
+        );
+        assert_eq!(db.notes_for(&r.id).expect("notes").len(), 1);
+    }
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn import_deduplicates_by_doi_and_undo_restores_metadata() {
+    let root = temp_root("dedupe-undo");
+    {
+        let mut db = LibraryDb::open(&root).expect("open");
+        let mut r1 = sample_ref(
+            "Efektivitas Metode Pembelajaran",
+            "https://doi.org/10.5555/ABC.1",
+            "Dewi",
+            2020,
+        );
+        db.save_reference(&mut r1).expect("save r1");
+
+        let mut dup = sample_ref(
+            "Efektivitas Metode Pembelajaran (Versi lain)",
+            "10.5555/abc.1",
+            "Dewi",
+            2020,
+        );
+        dup.title = "Efektivitas Metode Pembelajaran".to_string();
+        let sum = db.import_references_batch(&[dup], None).expect("batch");
+        assert_eq!(sum.inserted, 0);
+        assert_eq!(sum.merged_into_existing, 1);
+        assert_eq!(db.count_references().expect("count"), 1);
+
+        // Ubah status baca + undo + redo.
+        db.set_reading_status(&r1.id, ReadingStatus::Reading)
+            .expect("set reading");
+        assert_eq!(
+            db.get_reference(&r1.id)
+                .expect("get")
+                .expect("ada")
+                .reading_status,
+            ReadingStatus::Reading
+        );
+        db.undo().expect("undo");
+        assert_eq!(
+            db.get_reference(&r1.id)
+                .expect("get")
+                .expect("ada")
+                .reading_status,
+            ReadingStatus::Unread
+        );
+        db.redo().expect("redo");
+        assert_eq!(
+            db.get_reference(&r1.id)
+                .expect("get")
+                .expect("ada")
+                .reading_status,
+            ReadingStatus::Reading
+        );
+
+        // Edit judul lalu undo harus mengembalikan judul persis.
+        let mut edited = db.get_reference(&r1.id).expect("get").expect("ada");
+        edited.title = "Judul yang Disunting Sementara".to_string();
+        db.save_reference(&mut edited).expect("save edited");
+        assert_eq!(
+            db.get_reference(&r1.id).expect("get").expect("ada").title,
+            "Judul yang Disunting Sementara"
+        );
+        db.undo().expect("undo title");
+        assert_eq!(
+            db.get_reference(&r1.id).expect("get").expect("ada").title,
+            "Efektivitas Metode Pembelajaran"
+        );
+    }
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn merge_references_moves_attachments_and_notes_without_losing_data() {
+    let root = temp_root("merge");
+    {
+        let mut db = LibraryDb::open(&root).expect("open");
+        let mut a = sample_ref("Judul A", "10.1000/xyz", "Hidayat", 2024);
+        a.container_title = "Jurnal Ilmu Pengetahuan".to_string();
+        a.abstract_text = String::new();
+        let mut b = sample_ref("Judul B lebih lengkap", "10.1000/xyz", "Hidayat", 2024);
+        b.abstract_text = "Abstrak lengkap dari sumber lain".to_string();
+        b.add_author(Author::person("Nurdin", "T."));
+        db.save_reference(&mut a).expect("save a");
+        db.save_reference(&mut b).expect("save b");
+
+        let pdf = root.join("lampiran.pdf");
+        fs::write(&pdf, b"%PDF-1.7\nisi lampiran unik").expect("pdf");
+        db.attach_pdf_from_disk(&b.id, &pdf, false, Some(9), false)
+            .expect("attach b");
+        let note = Note {
+            id: sitasirs_core_model::generate_id(),
+            reference_id: b.id.clone(),
+            page_number: Some(2),
+            quoted_text: None,
+            content_md: "Catatan penting".to_string(),
+            color: "green".to_string(),
+            created_at: now_iso8601(),
+            updated_at: now_iso8601(),
+        };
+        db.add_note(&note).expect("note b");
+
+        db.merge_references(&a.id, &b.id).expect("merge");
+        let m = db.get_reference(&a.id).expect("get merged").expect("ada");
+        assert_eq!(m.abstract_text, "Abstrak lengkap dari sumber lain");
+        assert_eq!(
+            m.authors.len(),
+            2,
+            "penulis tambahan dari sumber B digabung"
+        );
+        assert_eq!(db.attachments_for(&a.id).expect("atts").len(), 1);
+        assert_eq!(db.notes_for(&a.id).expect("notes").len(), 1);
+        assert_eq!(db.list_references(ListScope::All).expect("active").len(), 1);
+        // Referensi b tidak hilang permanen — hanya di-Trash dan bisa di-Undo!
+        assert!(db.get_reference(&b.id).expect("get b").is_some());
+        db.undo().expect("undo merge");
+        assert_eq!(
+            db.list_references(ListScope::All)
+                .expect("active after undo")
+                .len(),
+            2
+        );
+        assert_eq!(
+            db.attachments_for(&b.id).expect("b att after undo").len(),
+            1
+        );
+    }
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn backup_and_restore_roundtrip_preserves_data_and_relative_paths() {
+    let root = temp_root("backup-roundtrip");
+    {
+        let mut db = LibraryDb::open(&root).expect("open");
+        let col = db.create_collection("Koleksi Backup", None).expect("col");
+        let mut r = sample_ref(
+            "Jurnal Pengabdian Masyarakat",
+            "10.7777/pkm.5",
+            "Mariana",
+            2025,
+        );
+        r.reading_status = ReadingStatus::KeyPaper;
+        r.verification_status = VerificationStatus::Verified;
+        db.save_reference_with_collections(&mut r, std::slice::from_ref(&col.id))
+            .expect("save with col");
+
+        let pdf = root.join("buku-ajar.pdf");
+        fs::write(&pdf, b"%PDF-1.6\nisi").expect("pdf");
+        db.attach_pdf_from_disk(&r.id, &pdf, true, Some(40), false)
+            .expect("attach");
+
+        let backup_json = db.export_backup_json().expect("export backup");
+        assert!(backup_json.contains("Jurnal Pengabdian Masyarakat"));
+
+        let root2 = temp_root("restore-roundtrip");
+        {
+            let mut db2 = LibraryDb::open(&root2).expect("open2");
+            let n = db2
+                .import_backup_json(&backup_json, true)
+                .expect("import backup");
+            assert_eq!(n, 1);
+            assert_eq!(db2.list_collections().expect("cols2").len(), 1);
+            assert_eq!(db2.list_references(ListScope::All).expect("refs2").len(), 1);
+            let restored = &db2.list_references(ListScope::All).expect("refs2")[0];
+            assert_eq!(restored.reading_status, ReadingStatus::KeyPaper);
+            assert_eq!(
+                db2.reference_collection_ids(&restored.id).expect("rc ids"),
+                vec![col.id.clone()]
+            );
+            assert_eq!(db2.all_attachments().expect("all att").len(), 1);
+        }
+        fs::remove_dir_all(&root2).ok();
+    }
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn relative_path_validator_rejects_traversal_and_absolute_paths() {
+    assert!(normalize_relative_pdf_path("pdfs/2024/masroni2024.pdf").is_ok());
+    assert_eq!(
+        normalize_relative_pdf_path("pdfs\\2024\\tes.pdf").expect("slash"),
+        "pdfs/2024/tes.pdf"
+    );
+    for bad in [
+        "../rahasia.pdf",
+        "pdfs/../rahasia.pdf",
+        "/etc/passwd",
+        "C:/Users/a.pdf",
+        "C:\\Users\\a.pdf",
+        "\\\\server\\share\\a.pdf",
+        "",
+    ] {
+        assert!(
+            normalize_relative_pdf_path(bad).is_err(),
+            "harus menolak {bad}"
+        );
+    }
+}
+
+#[test]
+fn single_name_indonesian_author_persists_as_literal_without_given_name_split() {
+    let root = temp_root("single-name-db");
+    {
+        let mut db = LibraryDb::open(&root).expect("open");
+        let mut r = sample_ref("Naskah Melayu Kuno di Aceh", "", "Masroni", 2019);
+        r.authors = vec![Author::literal("Masroni")];
+        db.save_reference(&mut r).expect("save");
+        let loaded = db.get_reference(&r.id).expect("get").expect("ada");
+        assert_eq!(loaded.authors.len(), 1);
+        assert!(loaded.authors[0].literal_name.is_some());
+        assert_eq!(loaded.authors[0].given_name, "");
+        assert_eq!(loaded.authors[0].family_name, "Masroni");
+    }
+    fs::remove_dir_all(&root).ok();
+}

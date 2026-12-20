@@ -234,7 +234,7 @@ SitasiRS menggunakan teknologi **field Word asli** (tipe **81 `wdFieldAddin`**) 
   - Skala jarak berbasis kelipatan 4 px, sudut melengkung kecil **4–6 px**, tinggi baris tabel ringkas **26–28 px** sehingga puluhan referensi terlihat sekaligus.
   - Tipografi monospaced (termasuk font monospace berlisensi SIL OFL yang dibundel dari repositori resmi — lihat `THIRD_PARTY_NOTICES.md` untuk lisensinya) dipakai untuk nomor halaman, SHA-256, volume, tahun, jumlah referensi, pratinjau BibTeX/RIS, dan kode field. Animasi pengalih tab/panel dibatasi dan minimal (cepat/fade singkat, tanpa *bounce*).
   - Bahasa UI tersedia dalam **Indonesia** (default) dan **English** — hanya **satu** tabel kamus bahasa yang aktif dimuat ke memori pada satu waktu.
-  - **Cara repaint hemat daya/CPU:** aplikasi berbasis *event-driven repaint* — jendela hanya digambar ulang saat ada interaksi pengguna atau ketika worker thread mengirim pesan hasil lewat channel lalu memanggil `ctx.request_repaint()`. Saat aplikasi diam atau di-minimize ke *system tray*, aplikasi tidak menggambar ulang terus-menerus (target **~0% CPU** saat idle — dapat diverifikasi di Task Manager). Cache gambar thumbnail PDF dibatasi ukuran maksimumnya menggunakan kebijakan **LRU**.
+  - **Cara repaint hemat daya/CPU:** aplikasi berbasis *event-driven repaint* — jendela hanya digambar ulang saat ada interaksi pengguna atau ketika worker thread mengirim pesan hasil lewat channel lalu memanggil `ctx.request_repaint()`. Saat aplikasi diam tanpa interaksi dan tidak ada pesan *worker* baru, aplikasi tidak meminta penggambaran ulang terus-menerus (target **~0% CPU** saat idle — dapat diverifikasi di Task Manager). Cache gambar thumbnail PDF dibatasi ukuran maksimumnya menggunakan kebijakan **LRU**.
 
 ### Tata Letak 3 Panel
 - **Command Bar atas (setinggi ±38 px):**
@@ -280,13 +280,9 @@ SitasiRS menggunakan teknologi **field Word asli** (tipe **81 `wdFieldAddin`**) 
   - Anda dapat menulis catatan baru (Markdown sederhana didukung melalui teks berformat), mengisi nomor halaman terkait, menyimpan ke database SQLite, mengedit atau menghapus catatan.
   - Tombol **Salin Kutipan + Sitasi** pada tiap catatan menyalin ke clipboard teks kutipan/catatan ditambah sitasi referensi tersebut dengan **nomor halaman locator yang sesuai** (contoh untuk APA: `"Isi kutipan catatan" (Masroni, 2024, hlm. 24)` atau format hasil render gaya aktif yang menyertakan halaman).
 
-### System Tray
-- SitasiRS memasang ikon **system tray Windows** (di *notification area* kanan bawah taskbar) berikon monokrom sederhana dengan tooltip `"SitasiRS — Reference Manager"`.
-- Menu konteks ikon tray berisi aksi nyata:
-  - **Buka Library** (menampilkan dan memfokuskan jendela utama dari minimisasi/tray)
-  - **Quick Citation Picker** (membuka Quick Picker / tab picker)
-  - **Keluar / Quit** (menutup aplikasi dengan benar: menghentikan worker thread, memanggil `PRAGMA wal_checkpoint(TRUNCATE);`, lalu keluar).
-- Menutup jendela utama dengan tombol `X` dapat menyembunyikan aplikasi ke system tray (atau langsung menutup sesuai pengaturan *Minimize to tray on close*, default sesuai perilaku hemat memory dan tetap ada hotkey `Alt+M` siap melayani Word — diatur jelas di Pengaturan). Di mode portabel perilaku ini sepenuhnya lokal.
+### Status System Tray pada v0.1.0 (`planned`)
+- Ikon *system tray* Windows dan menu konteks tray **belum diimplementasikan pada v0.1.0** — statusnya dicatat jujur sebagai `planned` di `docs/STATE.md` dan **tidak diklaim berfungsi** pada rilis ini.
+- Pada v0.1.0 aplikasi dijalankan melalui jendela desktop utama standar (`SitasiRS.exe`); menutup jendela menutup proses aplikasi dengan bersih (hook `eframe::App::on_exit` menjalankan `PRAGMA wal_checkpoint(TRUNCATE);` pada basis data SQLite). Pintasan hotkey Word `Alt+M` aktif selama proses SitasiRS sedang berjalan.
 
 ---
 
@@ -308,21 +304,25 @@ Persyaratan: **Rust stable ≥ 1.95** (edition 2024; CI menggunakan `stable` den
 > Catatan jujur pengembangan: lingkungan sandbox sesi pembangunan ini **memblokir koneksi HTTPS ke `crates.io`** di jaringan keluar sandbox, sehingga pengujian resmi keseluruhan dilakukan di **GitHub Actions** pada `ubuntu-latest` dan `windows-latest`. Untuk pengembang yang menjalankan di mesin sendiri dengan akses normal ke crates.io, perintah berikut berlaku penuh.
 
 ```bash
-cargo fmt --all --check
-cargo run -p verify_rust_only
-cargo clippy --workspace --exclude sitasirs-desktop-ui --exclude sitasirs-word-bridge-win --all-targets -- -D warnings
-# Pada Windows, clippy dapat menyertakan crate Windows & desktop-ui:
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace --exclude sitasirs-desktop-ui --exclude sitasirs-word-bridge-win
-cargo test -p sitasirs-desktop-ui --lib
-# Di Windows:
-cargo test -p sitasirs-word-bridge-win
+# Di Ubuntu/Linux (intisari crate non-GUI/non-COM, persis job test-core-ubuntu):
+cargo fmt --all -- --check
+cargo run --package verify_rust_only
+cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets -- -D warnings
+cargo test --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui
+```
+
+```powershell
+# Di Windows (seluruh workspace termasuk desktop-ui & word-bridge-win, persis job build-and-test-windows):
+cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+cargo test --workspace --target x86_64-pc-windows-msvc
+cargo build --release --package sitasirs-desktop-ui --target x86_64-pc-windows-msvc
+# Letakkan pdfium.dll di sebelah SitasiRS.exe (target\x86_64-pc-windows-msvc\release\) sebelum menjalankan smoke:
+.\target\x86_64-pc-windows-msvc\release\SitasiRS.exe --version
+.\target\x86_64-pc-windows-msvc\release\SitasiRS.exe --self-check --data-dir "$env:TEMP\sitasirs-selfcheck"
 ```
 
 **Mengapa beberapa crate di-exclude pada clippy/test Ubuntu di workflow CI?**
-Mengikuti `docs/MASTER_PROMPT.md` §7.1 secara persis: workflow Ubuntu menjalankan
-`cargo clippy --workspace --exclude sitasirs-desktop-ui --exclude sitasirs-word-bridge-win --all-targets -- -D warnings`
-(atau bentuk ekuivalen sesuai nama paket di `Cargo.toml` — workflow menggunakan nama paket persis di `Cargo.toml`) dan `cargo test` daftar crate non-GUI/non-COM, karena `desktop-ui` dan `word-bridge-win` memang khusus fitur desktop Windows. Sementara itu, logika model (`word-protocol` + `MockDocument`, `id-norm`, `formats`, `storage`, `csl-engine`, logika skor PDF, logika duplikat `auditor`) **berjalan dan diuji di kedua OS (`ubuntu-latest` dan `windows-latest`)**.
+Mengikuti `docs/MASTER_PROMPT.md` §7.1 secara persis: workflow Ubuntu menjalankan perintah persis `cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets -- -D warnings` dan `cargo test --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui`, sedangkan job Windows (`build-and-test-windows`) menjalankan `cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings` dan `cargo test --workspace --target x86_64-pc-windows-msvc` **tanpa `--exclude` apa pun**. Dengan demikian seluruh crate — termasuk `sitasirs-desktop-ui` (`SitasiRS.exe`) dan `sitasirs-word-bridge-win` — diperiksa `clippy -D warnings` dan diuji pada `windows-latest`. Logika model & protokol (`word-protocol` + `MockDocument`, `id-norm`, `formats`, `storage`, `csl-engine`, `auditor`, skor PDF) diuji di kedua OS.
 
 ### Menjalankan Mode Self-Check (Tanpa Membuka GUI)
 Binary `SitasiRS.exe` mendukung argumen CLI:
@@ -348,7 +348,7 @@ Apa saja yang diverifikasi oleh `--self-check`:
 ## 9. Integritas Rekaman Git & Repositori $0
 
 - Workflow GitHub Actions:
-  - `.github/workflows/ci.yml` — berjalan pada push dan pull request, memiliki blok **`concurrency` dengan `cancel-in-progress: true`** (push baru membatalkan build lama pada ref yang sama untuk menghemat menit Actions), menjalankan format check, pemeriksaan repo bersih Rust (`verify_rust_only`), `clippy` (`clippy::all` + `clippy::pedantic` `-D warnings`), unit & integration tests, `cargo deny check` lisensi/advisories, kompilasi fitur Windows `word-bridge-win` dan `desktop-ui` pada `windows-latest`, uji CLI `--self-check`, dan mengunggah paket portabel uji sebagai **GitHub Actions Artifacts** (retensi pendek 7–14 hari) — bukan sebagai commit biner di Git.
+  - `.github/workflows/ci.yml` — berjalan pada push dan pull request, memiliki blok **`concurrency` dengan `cancel-in-progress: true`** (push baru membatalkan build lama pada ref yang sama untuk menghemat menit Actions), menjalankan format check, pemeriksaan repo bersih Rust (`verify_rust_only`), `clippy` (`clippy::all` `-D warnings` ditambah delapan aturan `clippy::pedantic` terukur yang di-set `deny` di `Cargo.toml` root), unit & integration tests, `cargo deny check` lisensi/advisories, kompilasi fitur Windows `word-bridge-win` dan `desktop-ui` pada `windows-latest`, uji CLI `--self-check`, dan mengunggah paket portabel uji sebagai **GitHub Actions Artifacts** (retensi pendek 7–14 hari) — bukan sebagai commit biner di Git.
   - `.github/workflows/release-windows.yml` — berjalan hanya ketika tag `v*.*.*` didorong, **tanpa** `cancel-in-progress`, membangun biner rilis Windows x86_64 MSVC, memuat `pdfium.dll` dari arsip resmi `bblanchon/pdfium-binaries` yang hash SHA-256-nya diverifikasi, menjalankan smoke test `--self-check` di runner `windows-latest` **sebelum** paket dipublikasikan, mengemas zip portabel ramping beserta `PORTABLE_MODE.txt`, membuat `SHA256SUMS.txt`, dan membuat **GitHub Release** dengan aset tersebut menggunakan `GITHUB_TOKEN` bawaan GitHub Actions (`permissions: contents: write` — tidak memerlukan secret pribadi!).
 - Seluruh job memakai `runs-on: ubuntu-latest` atau `runs-on: windows-latest` (**tanpa runner berbayar, self-hosted, atau SaaS CI berbayar**). Caching dependensi memakai **`Swatinem/rust-cache@v2`**.
 - Lisensi proyek: **`MIT OR Apache-2.0`** — lihat `LICENSE-MIT` dan `LICENSE-APACHE`. Font bundel dan berkas XML `.csl`/locale resmi memiliki lisensinya masing-masing yang ramah distribusi (OFL 1.1 dan CSL lisensi atribusi non-kode) — dibaca rinci di **`THIRD_PARTY_NOTICES.md`**.

@@ -57,3 +57,17 @@ Semua hambatan dicatat apa adanya beserta dampak, mitigasi, dan siapa yang dapat
   - Import langsung dari berkas `zotero.sqlite` / SQLite Mendeley asli ditandai *Opsional tahap lanjut* oleh §5.2. Pada `v0.1.0` kita memprioritaskan **wizard impor 1-klik dari file ekspor resmi** (`CSL-JSON`, `BibTeX`, `RIS`, `.enw`) yang menautkan & menyalin PDF lokal yang dirujuk metadata (`file` / `L1` / `local_file`) secara aman ke `./data/pdfs/` (membaca file sumber secara read-only, tidak pernah menulis ke file pengguna).
   - Kontrak *read-only local MCP Server* sesuai §5.7.8 hanya didokumentasikan di `docs/ARCHITECTURE.md` §11 dan **tidak dibangun** di `v0.1.0`.
   - OCR PDF hasil pindai (tesseract/dll.) tidak termasuk dependensi yang diminta dan tidak di-bundle; PDF scan dideteksi jujur dengan skor merah `Unresolved` dan thumbnail halaman 1 tampil di layar verifikasi agar pengguna tinggal mengetik DOI/judul (atau tombol Lookup DOI/Judul manual).
+
+
+---
+
+## Catatan Risiko Non-Blocking (Terangkum, Bukan Penghambat Rilis) — 2026-12-20
+
+### N-01 — `quick-xml` transitif `0.38.4` melalui `citationberg 0.7.0` (`RUSTSEC-2026-0194`, `RUSTSEC-2026-0195`)
+- **Fakta:** Advisory RustSec `RUSTSEC-2026-0194` (waktu kuadratik pemeriksaan atribut duplikat) dan `RUSTSEC-2026-0195` (alokasi deklarasi namespace tak terbatas pada `NsReader`) di-patch mulai `quick-xml >= 0.41.0` (`>= 0.41.0` adalah syarat `patched` di `advisory-db`).
+- **Mitigasi yang sudah dilakukan di kode proyek:**
+  - Dependensi `quick-xml` langsung milik SitasiRS (`net-lookup` untuk XML metadata HTTP seperti PubMed/arXiv/OJS dan `word-protocol` untuk XML `.docx` berkas pengguna) **sudah di-upgrade dari `0.38.4` ke `0.41.0`** di `Cargo.toml` workspace (`Cargo.lock` memuat `quick-xml 0.41.0` untuk kedua crate tersebut).
+  - `citationberg 0.7.0` (dipakai `hayagriva 0.10.1`, versi tertinggi `citationberg` di crates.io per 2026-12-20) masih mendeklarasikan kebutuhan `quick-xml` `"^0.38.1"` sehingga `Cargo.lock` masih memuat `quick-xml 0.38.4` untuk `citationberg`.
+  - Dalam aplikasi ini `citationberg` hanya mem-parsing XML gaya `.csl` bawaan dan berkas locale yang dibundel ke dalam biner dari `assets/` milik repositori ini (di luar kontrol penyerang jaringan), serta file `.csl` lokal yang sengaja dipilih pengguna dari disknya sendiri (`./data/csl_styles/`). Tidak ada jalur dari respons HTTP atau field `.docx` ke parser `quick-xml` milik `citationberg`.
+- **Perlakuan di `deny.toml`:** kedua ID advisory tersebut dimasukkan ke `[advisories] ignore` dengan penjelasan alasan lengkap di komentar TOML (bukan mematikan pemeriksaan `advisories` — seluruh advisory lain tetap diperiksa penuh dan berstatus deny).
+- **Rencana penutupan ke depan:** hapus dua entri `ignore` begitu `citationberg` merilis versi yang memakai `quick-xml >= 0.41.0` (dan `hayagriva` memakainya). Tercatat juga di keterbatasan keamanan dokumentasi teknis; **tidak menghalangi build maupun rilis portabel `v0.1.0`**.

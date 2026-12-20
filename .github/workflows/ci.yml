@@ -2,7 +2,6 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -14,8 +13,245 @@ permissions:
   contents: read
 
 jobs:
-  ping:
+  lint-audit-ubuntu:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - name: Check runner
-        run: echo "ci ready"
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain (rustfmt, clippy)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: "true"
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Verify repository is Rust-only
+        run: cargo run --package verify_rust_only
+
+      - name: Install cargo-deny 0.22.3
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.22.3
+
+      - name: Run cargo deny (advisories, bans, licenses, sources)
+        run: cargo deny check
+
+      - name: Run clippy on core crates with -D warnings
+        run: cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets -- -D warnings
+
+  test-core-ubuntu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: "true"
+
+      - name: Download pinned PDFium for Linux (verify SHA-256)
+        shell: bash
+        run: |
+          set -euo pipefail
+          PDFIUM_TAG="chromium/8206"
+          PDFIUM_ARCHIVE="pdfium-linux-x64.tgz"
+          PDFIUM_SHA256="d9a0530e58ba813240eb699ad47c1c699e4dd6f967941b4a76ca1e9e61f38d89"
+          URL="https://github.com/bblanchon/pdfium-binaries/releases/download/${PDFIUM_TAG}/${PDFIUM_ARCHIVE}"
+
+          mkdir -p "$RUNNER_TEMP/pdfium-dl"
+          curl -fsSL "$URL" -o "$RUNNER_TEMP/pdfium-dl/$PDFIUM_ARCHIVE"
+          echo "${PDFIUM_SHA256}  $RUNNER_TEMP/pdfium-dl/$PDFIUM_ARCHIVE" | sha256sum -c -
+
+          mkdir -p "$RUNNER_TEMP/pdfium-linux" target/debug
+          tar -xzf "$RUNNER_TEMP/pdfium-dl/$PDFIUM_ARCHIVE" -C "$RUNNER_TEMP/pdfium-linux"
+          SO_PATH="$(find "$RUNNER_TEMP/pdfium-linux" -type f -name 'libpdfium.so' | head -n 1)"
+          test -n "$SO_PATH"
+          cp -f "$SO_PATH" "$GITHUB_WORKSPACE/target/debug/libpdfium.so"
+          echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/target/debug:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          ls -lh target/debug/libpdfium.so
+
+      - name: Run core workspace tests (excluding Windows GUI & COM desktop crates per spec)
+        run: cargo test --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui
+
+  build-and-test-windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain (x86_64-pc-windows-msvc)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: "true"
+
+      - name: Download pinned PDFium for Windows (verify SHA-256, extract pdfium.dll)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $pdfiumTag = "chromium/8206"
+          $archive = "pdfium-win-x64.tgz"
+          $expectedSha = "6b24b1d1247e2471ef90042546ec8500bffc3d6948b03c367bc148e87dd45489"
+          $url = "https://github.com/bblanchon/pdfium-binaries/releases/download/$pdfiumTag/$archive"
+
+          $dlDir = Join-Path $env:RUNNER_TEMP "pdfium-win-dl"
+          $extractDir = Join-Path $env:RUNNER_TEMP "pdfium-win-extract"
+          $libDir = Join-Path $env:RUNNER_TEMP "pdfium-lib"
+          New-Item -ItemType Directory -Force -Path $dlDir, $extractDir, $libDir | Out-Null
+
+          $tgzPath = Join-Path $dlDir $archive
+          & curl.exe -fsSL $url -o $tgzPath
+          if ($LASTEXITCODE -ne 0) { throw "Failed to download $url (curl exit $LASTEXITCODE)" }
+
+          $actualSha = (Get-FileHash -Path $tgzPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "PDFium archive SHA-256: $actualSha"
+          if ($actualSha -ne $expectedSha.ToLowerInvariant()) {
+            throw "PDFium SHA-256 mismatch! Expected $expectedSha but got $actualSha"
+          }
+
+          & tar.exe -xzf $tgzPath -C $extractDir
+          if ($LASTEXITCODE -ne 0) { throw "tar extraction failed (exit $LASTEXITCODE)" }
+
+          $dll = Get-ChildItem -Path $extractDir -Recurse -File -Filter "pdfium.dll" | Select-Object -First 1
+          if (-not $dll) { throw "pdfium.dll not found inside extracted archive" }
+
+          Copy-Item -Force $dll.FullName (Join-Path $libDir "pdfium.dll")
+          $targetDirs = @(
+            "target/debug",
+            "target/release",
+            "target/x86_64-pc-windows-msvc/debug",
+            "target/x86_64-pc-windows-msvc/release"
+          )
+          foreach ($d in $targetDirs) {
+            New-Item -ItemType Directory -Force -Path $d | Out-Null
+            Copy-Item -Force (Join-Path $libDir "pdfium.dll") (Join-Path $d "pdfium.dll")
+          }
+          Write-Host "pdfium.dll ready at $($dll.FullName) and copied into target directories."
+
+      - name: Run clippy across entire workspace on Windows MSVC with -D warnings
+        run: cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+
+      - name: Run entire workspace test suite on Windows MSVC
+        run: cargo test --workspace --target x86_64-pc-windows-msvc
+
+      - name: Build release desktop binary SitasiRS.exe
+        run: cargo build --release --package sitasirs-desktop-ui --target x86_64-pc-windows-msvc
+
+      - name: Headless smoke test (--version, --self-check, portable ./data/)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $relDir = Join-Path $env:GITHUB_WORKSPACE "target\x86_64-pc-windows-msvc\release"
+          $libDir = Join-Path $env:RUNNER_TEMP "pdfium-lib"
+          Copy-Item -Force (Join-Path $libDir "pdfium.dll") (Join-Path $relDir "pdfium.dll")
+          $exe = Join-Path $relDir "SitasiRS.exe"
+          if (-not (Test-Path $exe)) { throw "SitasiRS.exe not found at $exe" }
+
+          # windows_subsystem = "windows": operator '&' tidak menunggu proses GUI selesai dan tidak mengisi
+          # $LASTEXITCODE secara sinkron. Gunakan Start-Process -Wait -PassThru + ExitCode.
+          Write-Host "=== Smoke 1: SitasiRS.exe --version ==="
+          $verOut = Join-Path $env:RUNNER_TEMP ("sitasirs-version-out-" + [guid]::NewGuid().ToString("N") + ".txt")
+          $verErr = Join-Path $env:RUNNER_TEMP ("sitasirs-version-err-" + [guid]::NewGuid().ToString("N") + ".txt")
+          $p1 = Start-Process -FilePath $exe -ArgumentList @("--version") -WorkingDirectory $relDir -Wait -PassThru -RedirectStandardOutput $verOut -RedirectStandardError $verErr
+          if (Test-Path $verOut) { Get-Content $verOut | Write-Host }
+          if (Test-Path $verErr) { Get-Content $verErr | Write-Host }
+          if ($p1.ExitCode -ne 0) { throw "SitasiRS.exe --version failed with exit code $($p1.ExitCode)" }
+          if (-not (Test-Path $verOut)) { throw "No stdout file produced by --version" }
+          $verText = Get-Content $verOut -Raw
+          if ($verText -notmatch [regex]::Escape("SitasiRS 0.1.0")) { throw "Expected 'SitasiRS 0.1.0' in --version output, got: $verText" }
+
+          Write-Host "=== Smoke 2: SitasiRS.exe --self-check --data-dir <temp> ==="
+          $scData = Join-Path $env:RUNNER_TEMP ("sitasirs-selfcheck-" + [guid]::NewGuid().ToString("N"))
+          $p2 = Start-Process -FilePath $exe -ArgumentList @("--self-check", "--data-dir", $scData) -WorkingDirectory $relDir -Wait -PassThru
+          $scExit = $p2.ExitCode
+          $reportPath = Join-Path $scData "self-check-report.txt"
+          if (Test-Path $reportPath) { Get-Content $reportPath | Write-Host }
+          if ($scExit -ne 0) { throw "SitasiRS.exe --self-check failed with exit code $scExit" }
+          $reportText = Get-Content $reportPath -Raw
+          foreach ($needle in @("Portable data directory: OK", "SQLite FTS5: OK", "CSL APA: OK", "CSL IEEE: OK", "PDFium loaded: OK")) {
+            if ($reportText -notmatch [regex]::Escape($needle)) { throw "Missing '$needle' in self-check report" }
+          }
+
+          Write-Host "=== Smoke 3: Portable ./data/ resolution via PORTABLE_MODE.txt ==="
+          $portDir = Join-Path $env:RUNNER_TEMP ("sitasirs-portable-smoke-" + [guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Force -Path $portDir | Out-Null
+          Copy-Item $exe (Join-Path $portDir "SitasiRS.exe")
+          Copy-Item (Join-Path $libDir "pdfium.dll") (Join-Path $portDir "pdfium.dll")
+          Copy-Item "packaging/portable/PORTABLE_MODE.txt" (Join-Path $portDir "PORTABLE_MODE.txt")
+          $p3 = Start-Process -FilePath (Join-Path $portDir "SitasiRS.exe") -ArgumentList @("--self-check") -WorkingDirectory $env:RUNNER_TEMP -Wait -PassThru
+          $portExit = $p3.ExitCode
+          $portReport = Join-Path $portDir "data\self-check-report.txt"
+          if ($portExit -ne 0) { throw "Portable self-check failed with exit code $portExit" }
+          if (-not (Test-Path $portReport)) { throw "Expected portable report not created at $portReport (./data/)" }
+          Get-Content $portReport | Write-Host
+          $portText = Get-Content $portReport -Raw
+          foreach ($needle in @("Portable data directory: OK", "SQLite FTS5: OK", "CSL APA: OK", "CSL IEEE: OK", "PDFium loaded: OK")) {
+            if ($portText -notmatch [regex]::Escape($needle)) { throw "Missing '$needle' in portable ./data/ self-check report" }
+          }
+
+      - name: Package SitasiRS-ci-windows-x64-portable.zip (6 files)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $stage = Join-Path $env:RUNNER_TEMP "ci-portable-zip-stage"
+          if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+
+          $relDir = Join-Path $env:GITHUB_WORKSPACE "target\x86_64-pc-windows-msvc\release"
+          $libDir = Join-Path $env:RUNNER_TEMP "pdfium-lib"
+          Copy-Item (Join-Path $relDir "SitasiRS.exe") (Join-Path $stage "SitasiRS.exe")
+          Copy-Item (Join-Path $libDir "pdfium.dll") (Join-Path $stage "pdfium.dll")
+          Copy-Item "packaging/portable/PORTABLE_MODE.txt" (Join-Path $stage "PORTABLE_MODE.txt")
+          Copy-Item "packaging/portable/README_PORTABLE.txt" (Join-Path $stage "README_PORTABLE.txt")
+          Copy-Item "LICENSE-MIT" (Join-Path $stage "LICENSE-MIT")
+          Copy-Item "LICENSE-APACHE" (Join-Path $stage "LICENSE-APACHE")
+
+          $files = Get-ChildItem -Path $stage -File
+          if ($files.Count -ne 6) { throw "Expected 6 files in staging, found $($files.Count)" }
+          if ((Get-Item (Join-Path $stage "PORTABLE_MODE.txt")).Length -eq 0) {
+            throw "PORTABLE_MODE.txt must be non-empty"
+          }
+
+          $zipPath = Join-Path $env:RUNNER_TEMP "SitasiRS-ci-windows-x64-portable.zip"
+          if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
+          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zipPath -CompressionLevel Optimal
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+          try {
+            $names = @($zip.Entries | ForEach-Object { $_.FullName } | Sort-Object)
+          } finally {
+            $zip.Dispose()
+          }
+          $expected = @("LICENSE-APACHE", "LICENSE-MIT", "PORTABLE_MODE.txt", "README_PORTABLE.txt", "SitasiRS.exe", "pdfium.dll") | Sort-Object
+          Write-Host ("Zip entries: " + ($names -join ", "))
+          if (($names -join "|") -ne ($expected -join "|")) {
+            throw "Unexpected zip entries: $($names -join ', ')"
+          }
+          Write-Host "CI portable zip ready: $zipPath ($((Get-Item $zipPath).Length) bytes)"
+
+      - name: Upload CI portable zip as GitHub Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SitasiRS-ci-windows-x64-portable
+          path: ${{ runner.temp }}/SitasiRS-ci-windows-x64-portable.zip
+          retention-days: 14
+          if-no-files-found: error

@@ -1,0 +1,21 @@
+[package]
+name = "verify_rust_only"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Gate CI SitasiRS yang memastikan kode aplikasi 100% Rust tanpa artefak non-Rust di crates/ dan tools/"
+
+[[bin]]
+name = "verify_rust_only"
+path = "src/main.rs"
+
+[lib]
+name = "verify_rust_only"
+path = "src/lib.rs"
+
+[lints]
+workspace = true

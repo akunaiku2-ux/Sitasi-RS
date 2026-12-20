@@ -1,0 +1,24 @@
+[package]
+name = "sitasirs-auditor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Auditor kesehatan sitasi .docx 4 bagian (100% deterministik tanpa AI), Retraction Watch CSV, smart duplicate merger non-destruktif & auto-sync references.bib/references.yml"
+
+[dependencies]
+sitasirs-core-model.workspace = true
+sitasirs-storage.workspace = true
+sitasirs-id-norm.workspace = true
+sitasirs-formats.workspace = true
+sitasirs-word-protocol.workspace = true
+sitasirs-csl-engine.workspace = true
+zip.workspace = true
+thiserror.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

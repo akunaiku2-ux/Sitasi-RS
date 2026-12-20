@@ -1,0 +1,264 @@
+name: Release Windows Portable
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+# Official releases must never be interrupted mid-build.
+concurrency:
+  group: release-windows-${{ github.ref }}
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  build-and-publish-portable:
+    name: Build & Publish Portable Zip for GitHub Releases
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain (x86_64-pc-windows-msvc)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: "true"
+
+      - name: Download pinned PDFium (verify SHA-256, extract pdfium.dll)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $pdfiumTag = "chromium/8206"
+          $archive = "pdfium-win-x64.tgz"
+          $expectedSha = "6b24b1d1247e2471ef90042546ec8500bffc3d6948b03c367bc148e87dd45489"
+          $url = "https://github.com/bblanchon/pdfium-binaries/releases/download/$pdfiumTag/$archive"
+
+          $dlDir = Join-Path $env:RUNNER_TEMP "pdfium-rel-dl"
+          $extractDir = Join-Path $env:RUNNER_TEMP "pdfium-rel-extract"
+          $libDir = Join-Path $env:RUNNER_TEMP "pdfium-lib"
+          New-Item -ItemType Directory -Force -Path $dlDir, $extractDir, $libDir | Out-Null
+
+          $tgzPath = Join-Path $dlDir $archive
+          & curl.exe -fsSL $url -o $tgzPath
+          if ($LASTEXITCODE -ne 0) { throw "Failed to download PDFium archive (curl exit $LASTEXITCODE)" }
+
+          $actualSha = (Get-FileHash -Path $tgzPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "PDFium archive SHA-256: $actualSha"
+          if ($actualSha -ne $expectedSha.ToLowerInvariant()) {
+            throw "PDFium SHA-256 mismatch! Expected $expectedSha but got $actualSha"
+          }
+
+          & tar.exe -xzf $tgzPath -C $extractDir
+          if ($LASTEXITCODE -ne 0) { throw "tar extraction failed (exit $LASTEXITCODE)" }
+
+          $dll = Get-ChildItem -Path $extractDir -Recurse -File -Filter "pdfium.dll" | Select-Object -First 1
+          if (-not $dll) { throw "pdfium.dll not found inside extracted archive" }
+          Copy-Item -Force $dll.FullName (Join-Path $libDir "pdfium.dll")
+          Write-Host "Verified pdfium.dll ready at $libDir"
+
+      - name: Build release binary with workspace release profile (lto=thin, codegen-units=1, strip=true)
+        run: cargo build --release --package sitasirs-desktop-ui --target x86_64-pc-windows-msvc
+
+      - name: Package and run headless smoke tests on clean 6-file portable payload
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $assetDir = Join-Path $env:RUNNER_TEMP "release-assets"
+          $stage = Join-Path $assetDir "portable-stage"
+          $smokeDir = Join-Path $env:RUNNER_TEMP "release-portable-smoke"
+          foreach ($d in @($assetDir, $stage, $smokeDir)) {
+            if (Test-Path $d) { Remove-Item -Recurse -Force $d }
+            New-Item -ItemType Directory -Force -Path $d | Out-Null
+          }
+
+          $relDir = Join-Path $env:GITHUB_WORKSPACE "target\x86_64-pc-windows-msvc\release"
+          $libDir = Join-Path $env:RUNNER_TEMP "pdfium-lib"
+
+          # Stage exact 6 portable release files (flat in zip root).
+          Copy-Item (Join-Path $relDir "SitasiRS.exe") (Join-Path $stage "SitasiRS.exe")
+          Copy-Item (Join-Path $libDir "pdfium.dll") (Join-Path $stage "pdfium.dll")
+          Copy-Item "packaging/portable/PORTABLE_MODE.txt" (Join-Path $stage "PORTABLE_MODE.txt")
+          Copy-Item "packaging/portable/README_PORTABLE.txt" (Join-Path $stage "README_PORTABLE.txt")
+          Copy-Item "LICENSE-MIT" (Join-Path $stage "LICENSE-MIT")
+          Copy-Item "LICENSE-APACHE" (Join-Path $stage "LICENSE-APACHE")
+
+          $stageFiles = @(Get-ChildItem -Path $stage -File)
+          if ($stageFiles.Count -ne 6) { throw "Expected exactly 6 files in portable stage, found $($stageFiles.Count)" }
+
+          # Run smoke tests in a separate copy ($smokeDir) so $stage stays free of ./data/ artefacts.
+          Copy-Item (Join-Path $stage "*") -Destination $smokeDir -Recurse -Force
+          $smokeExe = Join-Path $smokeDir "SitasiRS.exe"
+
+          # windows_subsystem = "windows": wajib Start-Process -Wait -PassThru agar menunggu exit dan mendapat ExitCode.
+          Write-Host "=== Release Smoke 1: --version ==="
+          $verOut = Join-Path $env:RUNNER_TEMP ("rel-version-out-" + [guid]::NewGuid().ToString("N") + ".txt")
+          $verErr = Join-Path $env:RUNNER_TEMP ("rel-version-err-" + [guid]::NewGuid().ToString("N") + ".txt")
+          $pv1 = Start-Process -FilePath $smokeExe -ArgumentList @("--version") -WorkingDirectory $smokeDir -Wait -PassThru -RedirectStandardOutput $verOut -RedirectStandardError $verErr
+          if (Test-Path $verOut) { Get-Content $verOut | Write-Host }
+          if (Test-Path $verErr) { Get-Content $verErr | Write-Host }
+          if ($pv1.ExitCode -ne 0) { throw "SitasiRS.exe --version failed (exit $($pv1.ExitCode))" }
+          if (-not (Test-Path $verOut)) { throw "Release --version did not produce stdout file" }
+          $verText = Get-Content $verOut -Raw
+          if ($verText -notmatch [regex]::Escape("SitasiRS 0.1.0")) { throw "Expected 'SitasiRS 0.1.0' in release --version output, got: $verText" }
+
+          Write-Host "=== Release Smoke 2: --self-check --data-dir <temp> ==="
+          $scDir = Join-Path $env:RUNNER_TEMP ("rel-selfcheck-data-" + [guid]::NewGuid().ToString("N"))
+          $pv2 = Start-Process -FilePath $smokeExe -ArgumentList @("--self-check", "--data-dir", $scDir) -WorkingDirectory $smokeDir -Wait -PassThru
+          $scExit = $pv2.ExitCode
+          $scReport = Join-Path $scDir "self-check-report.txt"
+          if (-not (Test-Path $scReport)) { throw "Release self-check report not found at $scReport" }
+          if (Test-Path $scReport) { Get-Content $scReport | Write-Host }
+          if ($scExit -ne 0) { throw "Release --self-check --data-dir failed with exit $scExit" }
+          $scText = Get-Content $scReport -Raw
+          foreach ($needle in @("Portable data directory: OK", "SQLite FTS5: OK", "CSL APA: OK", "CSL IEEE: OK", "PDFium loaded: OK")) {
+            if ($scText -notmatch [regex]::Escape($needle)) { throw "Missing '$needle' in release --data-dir self-check report" }
+          }
+
+          Write-Host "=== Release Smoke 3: PORTABLE_MODE.txt active -> ./data/ in exe dir ==="
+          # Simulate portable folder: use $smokeDir without --data-dir from a different working directory.
+          $pv3 = Start-Process -FilePath $smokeExe -ArgumentList @("--self-check") -WorkingDirectory $env:RUNNER_TEMP -Wait -PassThru
+          $portExit = $pv3.ExitCode
+          $portReport = Join-Path $smokeDir "data\self-check-report.txt"
+          if ($portExit -ne 0) { throw "Portable default ./data/ self-check failed (exit $portExit)" }
+          if (-not (Test-Path $portReport)) { throw "Portable data folder file not found at $portReport" }
+          $portText = Get-Content $portReport -Raw
+          foreach ($needle in @("Portable data directory: OK", "SQLite FTS5: OK", "CSL APA: OK", "CSL IEEE: OK", "PDFium loaded: OK")) {
+            if ($portText -notmatch [regex]::Escape($needle)) { throw "Missing '$needle' in portable self-check report" }
+          }
+
+          # Re-verify staging folder is still pristine 6 files only.
+          $stillSix = @(Get-ChildItem -Path $stage -File)
+          if ($stillSix.Count -ne 6) { throw "Stage folder modified during smoke test!" }
+
+          $tag = "${{ github.ref_name }}"
+          $zipName = "SitasiRS-$tag-windows-x64-portable.zip"
+          $zipPath = Join-Path $assetDir $zipName
+          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zipPath -CompressionLevel Optimal
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+          try {
+            $names = @($zip.Entries | ForEach-Object { $_.FullName } | Sort-Object)
+          } finally {
+            $zip.Dispose()
+          }
+          $expected = @("LICENSE-APACHE", "LICENSE-MIT", "PORTABLE_MODE.txt", "README_PORTABLE.txt", "SitasiRS.exe", "pdfium.dll") | Sort-Object
+          Write-Host ("Release zip entries: " + ($names -join ", "))
+          if (($names -join "|") -ne ($expected -join "|")) {
+            throw "Release zip contents mismatch! Got: $($names -join ', ')"
+          }
+
+          # Write SHA256SUMS.txt for all release artifacts.
+          $sumPath = Join-Path $assetDir "SHA256SUMS.txt"
+          $hashZip = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText($sumPath, "$hashZip  $zipName`n")
+          Write-Host "SHA256SUMS.txt:"
+          Get-Content $sumPath | Write-Host
+
+      - name: Publish GitHub Release with portable zip and SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = "${{ github.ref_name }}"
+          $assetDir = Join-Path $env:RUNNER_TEMP "release-assets"
+          $zipName = "SitasiRS-$tag-windows-x64-portable.zip"
+          $zipPath = Join-Path $assetDir $zipName
+          $sumPath = Join-Path $assetDir "SHA256SUMS.txt"
+          $hashZip = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+
+          $commitSha = "${{ github.sha }}"
+          $runUrl = "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          $uatUrl = "${{ github.server_url }}/${{ github.repository }}/blob/$commitSha/docs/UAT_CHECKLIST_WINDOWS_WORD.md"
+          $noticesUrl = "${{ github.server_url }}/${{ github.repository }}/blob/$commitSha/THIRD_PARTY_NOTICES.md"
+
+          $lines = @(
+            ('## SitasiRS __TAG__ — Paket Portabel Windows x64'),
+            (''),
+            ('### Artefak Unduhan'),
+            ('- **`__ZIPNAME__`** — paket portabel utama berisi tepat 6 berkas: `SitasiRS.exe`, `pdfium.dll`, `PORTABLE_MODE.txt` (aktif secara default), `README_PORTABLE.txt`, `LICENSE-MIT`, `LICENSE-APACHE`.'),
+            ('- **`SHA256SUMS.txt`** — checksum SHA-256 resmi untuk `__ZIPNAME__`.'),
+            ('- SHA-256 zip rilis ini: `__HASHZIP__`'),
+            ('- *(Bonus `setup.exe` opsional sengaja tidak diterbitkan pada v0.1.0 agar rilis portabel utama tidak bergantung pada skrip installer — sesuai keputusan non-blocking MASTER_PROMPT §7.2.)*'),
+            (''),
+            ('### Bukti Verifikasi Otomatis di GitHub Actions'),
+            ('Seluruh pembuatan paket dan *headless smoke test* di bawah dijalankan secara nyata di runner standar gratis `windows-latest` untuk rilis ini (bukan klaim manual):'),
+            ('- **Commit SHA tag ini:** `__SHA__`'),
+            ('- **Tautan GitHub Actions Run rilis ini:** __RUNURL__'),
+            ('- Build rilis `--release` dengan profil `Cargo.toml` (`lto = "thin"`, `codegen-units = 1`, `strip = true`) dan `windows_subsystem = "windows"` (konsol hanya di-*attach* untuk perintah CLI `--version`/`--self-check`).'),
+            ('- `pdfium.dll` diambil dari arsip resmi `bblanchon/pdfium-binaries` tag `chromium/8206` dan diverifikasi dengan SHA-256 resmi `6b24b1d1247e2471ef90042546ec8500bffc3d6948b03c367bc148e87dd45489`.'),
+            ('- Smoke test headless wajib lulus dengan exit code `0` **tanpa membuka GUI**: `SitasiRS.exe --version`, `SitasiRS.exe --self-check --data-dir <temp>`, dan `SitasiRS.exe --self-check` mode portabel murni yang membuktikan data dibuat di `.\data\` di sebelah `SitasiRS.exe` (bukan di CWD).'),
+            (''),
+            ('### Cara Cepat Menjalankan (5 Langkah)'),
+            ('1. Unduh **`__ZIPNAME__`** dan **`SHA256SUMS.txt`** dari bagian *Assets* rilis ini.'),
+            ('2. (Disarankan) Verifikasi integritas berkas zip di PowerShell sebelum membuka aplikasi:'),
+            ('   ```powershell'),
+            ('   (Get-FileHash ./__ZIPNAME__ -Algorithm SHA256).Hash.ToLower()'),
+            ('   Get-Content ./SHA256SUMS.txt'),
+            ('   ```'),
+            ('   Pastikan kedua hash tersebut sama persis.'),
+            ('3. Ekstrak **SELURUH** isi `.zip` ke satu folder bebas (misalnya `D:\SitasiRS` atau flashdisk USB). Pastikan `pdfium.dll` berada satu folder dengan `SitasiRS.exe`.'),
+            ('4. Jika Windows menampilkan **"Windows protected your PC" (SmartScreen)**: biner gratis ini **belum di-*code-sign*** (tanpa sertifikat berbayar, sesuai prinsip repo publik $0). Setelah memverifikasi hash SHA-256, klik **More info** lalu **Run anyway**.'),
+            ('5. Klik dua kali `SitasiRS.exe`. Data perpustakaan, PDF, basis data SQLite, dan `config.toml` lokal otomatis dibuat di folder **`.\data\` di sebelah `SitasiRS.exe`** (karena `PORTABLE_MODE.txt` aktif). Saat ditutup aplikasi menjalankan *checkpoint* WAL sehingga folder portabel aman dipindah.'),
+            (''),
+            ('### Batas Pengujian (Jujur) — Uji Manual Microsoft Word Asli'),
+            ('Runner CI `windows-latest` menguji kompilasi Rust/COM, unit & integrasi berbasis `WordDocumentPort` + `MockDocument`, format `.docx`, PDFium asli, SQLite FTS5, dan render CSL `hayagriva` — **namun belum menjalankan pengujian visual interaktif di dalam Microsoft Word Desktop yang terbuka** (efek *Field Shading* abu-abu, `Alt+F9`, bayangan `Ctrl+Z`, fokus hotkey `Alt+M`/KeyTip pada jendela Word nyata, dan izin UIPI *Run as Admin*).'),
+            (''),
+            ('Bagian tersebut berstatus **`needs-manual-uat`** dan prosedurnya tersedia langkah demi langkah di:'),
+            ('[__UATURL__](__UATURL__)'),
+            (''),
+            ('### Lisensi & Atribusi Pihak Ketiga'),
+            ('SitasiRS dilisensikan `MIT OR Apache-2.0` (`LICENSE-MIT`, `LICENSE-APACHE` di dalam zip). Aset data & pustaka pihak ketiga (CSL `CC BY-SA 3.0`, JetBrains Mono `OFL-1.1`, PDFium `BSD-3-Clause`, SQLite *public domain*) dicantumkan lengkap di:'),
+            ('[__NOTICESURL__](__NOTICESURL__)')
+          )
+          $notes = ($lines -join "`n") `
+            .Replace("__TAG__", $tag) `
+            .Replace("__ZIPNAME__", $zipName) `
+            .Replace("__HASHZIP__", $hashZip) `
+            .Replace("__SHA__", $commitSha) `
+            .Replace("__RUNURL__", $runUrl) `
+            .Replace("__UATURL__", $uatUrl) `
+            .Replace("__NOTICESURL__", $noticesUrl)
+          $notesPath = Join-Path $env:RUNNER_TEMP "release-notes.md"
+          [System.IO.File]::WriteAllText($notesPath, $notes)
+
+          & gh release view $tag --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag already exists; uploading/replacing assets."
+            & gh release upload $tag $zipPath $sumPath --clobber --repo "${{ github.repository }}"
+            if ($LASTEXITCODE -ne 0) { throw "gh release upload failed (exit $LASTEXITCODE)" }
+            & gh release edit $tag --notes-file $notesPath --repo "${{ github.repository }}"
+            if ($LASTEXITCODE -ne 0) { throw "gh release edit failed (exit $LASTEXITCODE)" }
+          } else {
+            Write-Host "Creating GitHub Release for tag $tag..."
+            & gh release create $tag $zipPath $sumPath --title "SitasiRS $tag" --notes-file $notesPath --repo "${{ github.repository }}"
+            if ($LASTEXITCODE -ne 0) { throw "gh release create failed (exit $LASTEXITCODE)" }
+          }
+
+      - name: Verify published GitHub Release assets exist
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = "${{ github.ref_name }}"
+          & gh release view $tag --json tagName,url,assets --repo "${{ github.repository }}"
+          if ($LASTEXITCODE -ne 0) { throw "gh release view failed" }
+
+          $json = & gh release view $tag --json assets --repo "${{ github.repository }}"
+          $info = $json | ConvertFrom-Json
+          $assetNames = @($info.assets | ForEach-Object { $_.name })
+          $expectedZip = "SitasiRS-$tag-windows-x64-portable.zip"
+          foreach ($req in @($expectedZip, "SHA256SUMS.txt")) {
+            if ($assetNames -notcontains $req) {
+              throw "Published GitHub Release $tag is missing required asset: $req (found: $($assetNames -join ', '))"
+            }
+          }
+          Write-Host "Verified GitHub Release $tag contains: $($assetNames -join ', ')"

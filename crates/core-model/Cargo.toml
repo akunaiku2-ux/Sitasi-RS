@@ -1,0 +1,23 @@
+[package]
+name = "sitasirs-core-model"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Tipe kanonis SitasiRS, konfigurasi, resolver mode portabel, atomic write, dan identitas data"
+
+[dependencies]
+sitasirs-id-norm.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

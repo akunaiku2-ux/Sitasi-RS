@@ -1,0 +1,175 @@
+[workspace]
+resolver = "2"
+members = [
+    "tools/verify_rust_only",
+    "crates/core-model",
+    "crates/storage",
+    "crates/id-norm",
+    "crates/formats",
+    "crates/net-lookup",
+    "crates/pdf-pipeline",
+    "crates/csl-engine",
+    "crates/word-protocol",
+    "crates/word-bridge-win",
+    "crates/auditor",
+    "crates/desktop-ui",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+authors = ["SitasiRS contributors"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/akunaiku2-ux/Sitasi-RS"
+readme = "README.md"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "allow", priority = -1 }
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+doc_markdown = "allow"
+must_use_candidate = "allow"
+similar_names = "allow"
+many_single_char_names = "allow"
+if_not_else = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+cast_lossless = "allow"
+cast_precision_loss = "allow"
+needless_pass_by_value = "allow"
+trivially_copy_pass_by_ref = "allow"
+unnecessary_wraps = "allow"
+wildcard_imports = "allow"
+missing_const_for_fn = "allow"
+return_self_not_must_use = "allow"
+too_many_arguments = "allow"
+type_complexity = "allow"
+large_enum_variant = "allow"
+result_large_err = "allow"
+collapsible_if = "allow"
+collapsible_match = "allow"
+collapsible_else_if = "allow"
+new_without_default = "allow"
+derivable_impls = "allow"
+should_implement_trait = "allow"
+needless_range_loop = "allow"
+while_let_on_iterator = "allow"
+comparison_chain = "allow"
+manual_memcpy = "allow"
+uninlined_format_args = "allow"
+semicolon_if_nothing_returned = "allow"
+map_unwrap_or = "allow"
+needless_for_each = "allow"
+format_push_string = "allow"
+str_to_string = "allow"
+single_match_else = "allow"
+match_same_arms = "allow"
+needless_continue = "allow"
+manual_let_else = "allow"
+option_if_let_else = "allow"
+implicit_clone = "allow"
+redundant_else = "allow"
+needless_raw_string_hashes = "allow"
+unreadable_literal = "allow"
+struct_excessive_bools = "allow"
+fn_params_excessive_bools = "allow"
+use_self = "allow"
+redundant_pattern_matching = "allow"
+let_and_return = "allow"
+explicit_iter_loop = "allow"
+explicit_into_iter_loop = "allow"
+manual_string_new = "allow"
+items_after_statements = "allow"
+too_many_lines = "allow"
+cast_possible_wrap = "allow"
+redundant_closure_for_method_calls = "allow"
+
+# Subset terukur `clippy::pedantic` yang sengaja ditegakkan (disiplin tipe & konsistensi tanpa kebisingan):
+ref_option = "deny"
+ref_option_box = "deny"
+enum_glob_use = "deny"
+default_trait_access = "deny"
+items_after_test_module = "deny"
+bool_to_int_with_if = "deny"
+unseparated_literal_suffix = "deny"
+manual_is_multiple_of = "deny"
+
+[workspace.dependencies]
+# Crate internal workspace (nama paket persis sesuai MASTER_PROMPT.md §7.1).
+sitasirs-core-model = { path = "crates/core-model" }
+sitasirs-storage = { path = "crates/storage" }
+sitasirs-id-norm = { path = "crates/id-norm" }
+sitasirs-formats = { path = "crates/formats" }
+sitasirs-net-lookup = { path = "crates/net-lookup" }
+sitasirs-pdf-pipeline = { path = "crates/pdf-pipeline" }
+sitasirs-csl-engine = { path = "crates/csl-engine" }
+sitasirs-word-protocol = { path = "crates/word-protocol" }
+sitasirs-word-bridge-win = { path = "crates/word-bridge-win" }
+sitasirs-auditor = { path = "crates/auditor" }
+sitasirs-desktop-ui = { path = "crates/desktop-ui" }
+
+# Serialisasi, error, konfigurasi.
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml = "0.9.34"
+toml = "1.2.3"
+thiserror = "2.0"
+anyhow = "1.0"
+
+# Basis data SQLite bundled (sudah mengaktifkan FTS5 via -DSQLITE_ENABLE_FTS5).
+rusqlite = { version = "0.44.0", default-features = false, features = ["bundled"] }
+
+# CSL / Hayagriva (CSL-JSON, YAML & CSL driver offline; BibTeX lossless ditulis sendiri di `formats`).
+hayagriva = { version = "0.10.1", default-features = false, features = ["csl-json"] }
+
+# XML & OOXML (.docx) dan kompresi zip murni Rust (tanpa C library tambahan).
+quick-xml = { version = "0.41.0", default-features = false }
+zip = { version = "9.10.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+# Jaringan async, runtime, dan utilitas I/O.
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json", "query"] }
+tokio = { version = "1.48", features = ["rt-multi-thread", "macros", "time", "sync", "net"] }
+crossbeam-channel = "0.5"
+url = { version = "2.5", features = ["serde"] }
+regex = "1.11"
+sha2 = "0.10"
+strsim = "0.11"
+unicode-normalization = "0.1"
+encoding_rs = "0.8"
+
+# PDF dan GUI desktop (fitur dikurangi serendah mungkin agar build cepat & ukuran .zip ramping).
+pdfium-render = { version = "=0.9.7", default-features = false, features = ["pdfium_latest", "thread_safe"] }
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "clipboard", "links"] }
+egui = { version = "0.38.1", default-features = false }
+egui_extras = { version = "0.38.1", default-features = false }
+rfd = { version = "0.18.0", default-features = false }
+wiremock = "0.6.5"
+
+windows = { version = "=0.101.0", default-features = false, features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_System_Ole",
+    "Win32_System_Variant",
+    "Win32_System_Threading",
+    "Win32_System_SystemInformation",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "std",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Console",
+] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[profile.dev]
+debug = 1

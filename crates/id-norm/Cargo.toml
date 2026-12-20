@@ -1,0 +1,17 @@
+[package]
+name = "sitasirs-id-norm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Normalisasi identifier (DOI, ISBN, ISSN, arXiv, PMID), pembersih gelar dan nama penulis Indonesia, pola OJS/SINTA, citekey dan case converter"
+
+[dependencies]
+serde_json.workspace = true
+strsim.workspace = true
+
+[lints]
+workspace = true

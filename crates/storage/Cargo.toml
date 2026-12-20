@@ -1,0 +1,22 @@
+[package]
+name = "sitasirs-storage"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "SQLite WAL + FTS5 library storage SitasiRS: skema & migrasi, collections, tags, smart folders, trash, notes, undo/redo, backup JSON dan lampiran PDF relatif"
+
+[dependencies]
+sitasirs-core-model.workspace = true
+sitasirs-id-norm.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

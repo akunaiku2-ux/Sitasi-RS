@@ -1,0 +1,44 @@
+[package]
+name = "sitasirs-desktop-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Aplikasi desktop SitasiRS (egui/eframe) dengan SQLite FTS5, CSL, PDF lokal, Word bridge Windows, auditor & CLI --version/--self-check"
+
+[lib]
+name = "sitasirs_desktop_ui"
+path = "src/lib.rs"
+
+[[bin]]
+name = "SitasiRS"
+path = "src/main.rs"
+
+[dependencies]
+sitasirs-core-model.workspace = true
+sitasirs-storage.workspace = true
+sitasirs-id-norm.workspace = true
+sitasirs-formats.workspace = true
+sitasirs-net-lookup.workspace = true
+sitasirs-pdf-pipeline.workspace = true
+sitasirs-csl-engine.workspace = true
+sitasirs-word-protocol.workspace = true
+sitasirs-word-bridge-win.workspace = true
+sitasirs-auditor.workspace = true
+egui.workspace = true
+eframe.workspace = true
+egui_extras.workspace = true
+tokio.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+rfd.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { workspace = true, features = ["x11"] }
+
+[lints]
+workspace = true
