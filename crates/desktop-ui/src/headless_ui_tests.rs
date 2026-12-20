@@ -572,13 +572,16 @@ fn keyboard_shortcuts_navigate_select_trash_undo_and_open_egui_dialogs() {
     let mut h = Harness::new();
     let mut app = open_test_app(&ws, &h);
 
-    for i in 0..4 {
+    for (code, year) in ["Alfa", "Bravo", "Cakra", "Delta"]
+        .into_iter()
+        .zip([2020, 2021, 2022, 2023])
+    {
         insert_ref(
             &mut app,
             &make_ref(
-                &format!("Artikel Navigasi Pintasan Nomor {i}"),
-                2020 + i,
-                &format!("10.2222/kbd.{i}"),
+                &format!("Artikel Navigasi Pintasan {code}"),
+                year,
+                &format!("10.2222/kbd.{year}"),
                 VerificationStatus::Unresolved,
             ),
         );
@@ -645,10 +648,10 @@ fn keyboard_shortcuts_navigate_select_trash_undo_and_open_egui_dialogs() {
         h.ctx.text_edit_focused(),
         "Ctrl+F memindahkan fokus keyboard ke kotak pencarian"
     );
-    h.frame(&mut app, vec![Event::Text("Nomor 2".to_string())]);
+    h.frame(&mut app, vec![Event::Text("Delta".to_string())]);
     h.idle_frames(&mut app, 1);
     assert_eq!(
-        app.search_query, "Nomor 2",
+        app.search_query, "Delta",
         "ketikan keyboard setelah Ctrl+F masuk ke kotak pencarian"
     );
     assert_eq!(
@@ -656,7 +659,7 @@ fn keyboard_shortcuts_navigate_select_trash_undo_and_open_egui_dialogs() {
         1,
         "ketikan di kotak pencarian langsung memfilter tabel referensi"
     );
-    assert!(app.visible_refs[0].title.contains("Nomor 2"));
+    assert!(app.visible_refs[0].title.contains("Delta"));
 }
 
 #[test]
