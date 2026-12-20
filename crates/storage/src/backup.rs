@@ -37,14 +37,13 @@ impl LibraryDb {
         for r in &mut refs_all {
             r.tags = crate::helpers::load_tags_for(&self.conn, &r.id)?;
         }
-        let mut rc_links = Vec::new();
-        {
+        let rc_links = {
             let mut stmt = self
                 .conn
                 .prepare("SELECT reference_id, collection_id FROM reference_collections")?;
             let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
-            rc_links = rows.collect::<Result<Vec<_>, _>>()?;
-        }
+            rows.collect::<Result<Vec<_>, _>>()?
+        };
         let envelope = BackupEnvelope {
             version: BACKUP_SCHEMA_VERSION,
             app: format!("SitasiRS {}", env!("CARGO_PKG_VERSION")),

@@ -140,7 +140,7 @@ pub fn hint_from_filename(path: &Path) -> (String, Option<String>, Option<i32>) 
     let human_title = if !parts.is_empty() {
         parts.join(" ")
     } else {
-        stem.replace('_', " ").replace('-', " ").trim().to_string()
+        stem.replace(['_', '-'], " ").trim().to_string()
     };
     (human_title, parts.first().map(|s| (*s).to_string()), year)
 }

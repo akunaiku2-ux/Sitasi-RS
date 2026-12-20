@@ -897,7 +897,7 @@ impl LibraryDb {
                 }
             }
         }
-        Ok(count)
+        Ok(usize::try_from(count).unwrap_or(0))
     }
 
     // -------------------------------------------------------------------

@@ -110,7 +110,7 @@ fn rtf_escape(text: &str) -> String {
             '\r' => {}
             '\t' => out.push_str("\\tab "),
             c if c.is_ascii() && !c.is_control() => out.push(c),
-            c => {
+            _ => {
                 for unit in ch.encode_utf16(&mut buf) {
                     let signed = i16::from_ne_bytes(unit.to_ne_bytes());
                     out.push_str(&format!("\\u{signed}?"));
