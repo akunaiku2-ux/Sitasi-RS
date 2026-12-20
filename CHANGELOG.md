@@ -11,8 +11,13 @@ Semua perubahan mencolok dicatat di file ini, mengikuti prinsip [Keep a Changelo
 ### Security
 - Menetapkan `.gitignore` yang memblokir direktori data lokal (`data/`), `config.toml` lokal, basis data SQLite pribadi, log, token/berkas `.env`, serta seluruh artefak hasil build (`*.exe`, `*.dll`, `*.zip`, `*.msi`) agar tidak masuk ke pohon Git.
 
-## [0.1.0] — Kode lulus CI penuh; rilis sedang diterbitkan
-Seluruh modul workspace `crates/` (11 crate aplikasi) dan `tools/verify_rust_only` telah lulus `ci.yml` di GitHub Actions (`ubuntu-latest` + `windows-latest`) pada commit `915c23a0617637e9816ffdc1679fe747142972c9` (run [`50615349073`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/50615349073), ketiga job gate `completed/success`). Baris ini akan diperbarui dengan URL GitHub Release, SHA tag, dan checksum artefak rilis setelah run `release-windows.yml` dan asetnya benar-benar terbit.
+## [0.1.0] — 2026-12-20
+Rilis portabel Windows x64 **`v0.1.0` telah terbit** di **[https://github.com/akunaiku2-ux/Sitasi-RS/releases/tag/v0.1.0](https://github.com/akunaiku2-ux/Sitasi-RS/releases/tag/v0.1.0)** dari commit tag `3ea6c38c63e308e6c8fd676856f928c6b3f9e89a` (kode aplikasi yang sama dengan commit `915c23a0617637e9816ffdc1679fe747142972c9` yang lulus `ci.yml` pada run [`50615349073`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/50615349073)). Build, *packaging* 6 file datar, dan seluruh *smoke test* headless dijalankan serta lulus di GitHub Actions runner `windows-latest` melalui [`release-windows.yml` run `50618350949`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/50618350949) (`completed/success`).
+
+**Artefak rilis nyata yang terunggah:**
+- **`SitasiRS-v0.1.0-windows-x64-portable.zip`** (`13.611.126` byte) — berisi tepat 6 file flat: `SitasiRS.exe`, `pdfium.dll`, `PORTABLE_MODE.txt`, `README_PORTABLE.txt`, `LICENSE-MIT`, `LICENSE-APACHE`.
+- **`SHA256SUMS.txt`** (`107` byte) — checksum SHA-256 resmi:
+  `1e7fa622ce2701ddc57d27f7a9d917fb5699127fab5794991c8a0acdf0b660f1  SitasiRS-v0.1.0-windows-x64-portable.zip`
 
 ### Added (terverifikasi otomatis di CI `ci.yml` run `50615349073`)
 - **Workspace Rust (`resolver = "2"`, 12 member)** dan `Cargo.lock` ter-commit; lisensi `MIT OR Apache-2.0` (`deny.toml` memeriksa lisensi, sumber crates.io, dan versi ganda).

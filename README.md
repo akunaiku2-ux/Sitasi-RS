@@ -4,10 +4,10 @@
 
 SitasiRS adalah aplikasi desktop Windows portabel ringan untuk mengumpulkan referensi, mengambil metadata secara legal, mengatur PDF dan catatan riset, memformat sitasi dan daftar pustaka dengan standar **CSL (Citation Style Language)**, serta mengedit sitasi di **Microsoft Word** memakai **field asli Word (`wdFieldAddin`)** yang berbayang abu-abu bawaan Word saat dipilih — tanpa makro `.dotm`, tanpa plugin VBA, tanpa instalasi admin, dan tanpa mengirim perpustakaan Anda ke cloud server mana pun.
 
-![Status](https://img.shields.io/badge/release-target%20v0.1.0-1F5D99)
+[![Release v0.1.0](https://img.shields.io/badge/release-v0.1.0-1F5D99)](https://github.com/akunaiku2-ux/Sitasi-RS/releases/tag/v0.1.0)
 
 > **Kejujuran status (terpenting sebelum mengunduh):**
-> Lihat [`docs/STATE.md`](docs/STATE.md) dan [tab Releases](https://github.com/akunaiku2-ux/Sitasi-RS/releases) untuk status ketersediaan paket `v0.1.0` yang benar-benar sudah terunggah. Jangan berasumsi tombol Release ada sebelum artefak nyata terpasang di halaman Releases.
+> Paket rilis **`v0.1.0` sudah benar-benar terbit dan asetnya terverifikasi terunggah** di **[GitHub Release `v0.1.0`](https://github.com/akunaiku2-ux/Sitasi-RS/releases/tag/v0.1.0)**: `SitasiRS-v0.1.0-windows-x64-portable.zip` (6 file datar, SHA-256 `1e7fa622ce2701ddc57d27f7a9d917fb5699127fab5794991c8a0acdf0b660f1`) dan `SHA256SUMS.txt`, dibangun serta diuji *headless smoke test* oleh [`release-windows.yml` run `50618350949`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/50618350949) pada runner `windows-latest`. Rincian lengkap status fitur dan bukti CI ada di [`docs/STATE.md`](docs/STATE.md).
 > Sebagian pengujian integrasi Microsoft Word Desktop memerlukan instalasi Word asli pada PC Windows (MS Word tidak tersedia di runner CI gratis `windows-latest`). Bagian tersebut ditandai `needs-manual-uat` dan dilengkapi [`docs/UAT_CHECKLIST_WINDOWS_WORD.md`](docs/UAT_CHECKLIST_WINDOWS_WORD.md).
 
 ---
