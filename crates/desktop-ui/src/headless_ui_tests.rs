@@ -318,11 +318,11 @@ fn main_window_full_frames_render_in_id_and_en_across_all_themes() {
                 .expect("set tag");
         }
         app.db
-            .add_to_collections(&[rid.clone()], &[col.id.clone()])
+            .add_to_collections(std::slice::from_ref(&rid), std::slice::from_ref(&col.id))
             .expect("tambah ref ke koleksi");
         if i < 2 {
             app.db
-                .add_to_collections(&[rid], &[sub.id.clone()])
+                .add_to_collections(std::slice::from_ref(&rid), std::slice::from_ref(&sub.id))
                 .expect("tambah ref ke subkoleksi");
         }
     }
@@ -409,7 +409,7 @@ fn sidebar_navigation_status_filters_and_sort_columns_drive_center_table() {
     app.db
         .add_to_collections(
             &[id_normal_a.clone(), id_normal_b.clone()],
-            &[col.id.clone()],
+            std::slice::from_ref(&col.id),
         )
         .unwrap();
     app.db
@@ -577,7 +577,7 @@ fn keyboard_shortcuts_navigate_select_trash_undo_and_open_egui_dialogs() {
             &mut app,
             &make_ref(
                 &format!("Artikel Navigasi Pintasan Nomor {i}"),
-                2020 + i as i32,
+                2020 + i,
                 &format!("10.2222/kbd.{i}"),
                 VerificationStatus::Unresolved,
             ),
@@ -640,7 +640,23 @@ fn keyboard_shortcuts_navigate_select_trash_undo_and_open_egui_dialogs() {
     h.idle_frames(&mut app, 1);
 
     h.key(&mut app, Key::F, Modifiers::CTRL | Modifiers::COMMAND);
-    assert!(app.focus_search_requested, "Ctrl+F meminta fokus pencarian");
+    h.idle_frames(&mut app, 1);
+    assert!(
+        h.ctx.text_edit_focused(),
+        "Ctrl+F memindahkan fokus keyboard ke kotak pencarian"
+    );
+    h.frame(&mut app, vec![Event::Text("Nomor 2".to_string())]);
+    h.idle_frames(&mut app, 1);
+    assert_eq!(
+        app.search_query, "Nomor 2",
+        "ketikan keyboard setelah Ctrl+F masuk ke kotak pencarian"
+    );
+    assert_eq!(
+        app.visible_refs.len(),
+        1,
+        "ketikan di kotak pencarian langsung memfilter tabel referensi"
+    );
+    assert!(app.visible_refs[0].title.contains("Nomor 2"));
 }
 
 #[test]
