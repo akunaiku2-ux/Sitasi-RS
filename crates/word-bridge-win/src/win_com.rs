@@ -219,7 +219,7 @@ pub(crate) fn winword_is_foreground() -> bool {
         let _ = CloseHandle(h);
     }
     name.as_deref()
-        .is_some_and(|n| crate::is_winword_executable_name(n))
+        .is_some_and(crate::is_winword_executable_name)
 }
 
 fn read_process_image_name(h: HANDLE) -> Option<String> {
@@ -423,7 +423,7 @@ impl ComSession {
                     .map_err(|e| ctx_err(e, "EndCustomRecord"))?;
             }
         }
-        self.undo_depth = (self.undo_depth - 1).max(0);
+        self.undo_depth -= 1;
         Ok(())
     }
 
@@ -471,8 +471,14 @@ impl ComSession {
             as_dispatch(&f1)?
         };
 
-        let para_fmt = spec.paragraph_format.unwrap_or(ParagraphFormatSpec::plain());
-        write_field_result(&field, &[spec.display_spans.clone()], &para_fmt)?;
+        let para_fmt = spec
+            .paragraph_format
+            .unwrap_or(ParagraphFormatSpec::plain());
+        write_field_result(
+            &field,
+            std::slice::from_ref(&spec.display_spans),
+            &para_fmt,
+        )?;
         Ok(())
     }
 

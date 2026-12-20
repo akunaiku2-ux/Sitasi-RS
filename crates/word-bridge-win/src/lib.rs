@@ -510,15 +510,15 @@ mod tests {
     #[test]
     fn word_document_port_contract_works_via_mock_document_port() {
         // Buktikan kontrak WordDocumentPort yang sama dapat dipakai `word-protocol` workflow tanpa Word asli.
-        let refs = vec![sitasirs_core_model::Reference {
+        let ref_item = sitasirs_core_model::Reference {
             title: "Analisis Penggunaan Sistem Informasi Akademik".to_string(),
             year: Some(2024),
             container_title: "Jurnal Teknologi Informasi".to_string(),
             ..sitasirs_core_model::Reference::default()
-        }];
+        };
         let engine = CslEngine::load("apa", None, "id-ID").expect("apa engine");
         let mut doc = MockDocument::new("Tes.docx", &["Paragraf awal."]);
-        let inputs = vec![sitasirs_csl_engine::CitationInput::new(&refs[0])];
+        let inputs = vec![sitasirs_csl_engine::CitationInput::new(&ref_item)];
         sitasirs_word_protocol::insert_citation_and_refresh(&mut doc, &engine, &inputs)
             .expect("insert via port");
         assert!(!doc.bibliography_texts().unwrap_or_default().is_empty());

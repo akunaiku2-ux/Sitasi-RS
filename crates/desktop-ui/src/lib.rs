@@ -435,7 +435,7 @@ mod tests {
                 let mut r = Reference {
                     title: format!("Kajian Epidemiologi Penyakit Tropis Seri {i}"),
                     year: Some(2010 + i32::try_from(i % 16).unwrap_or(0)),
-                    authors: vec![Author::person(format!("Keluarga{i % 97}"), "Peneliti")],
+                    authors: vec![Author::person(&format!("Keluarga{}", i % 97), "Peneliti")],
                     ..Reference::default()
                 };
                 r.citekey = format!("keluarga{}2020seri", i % 97);

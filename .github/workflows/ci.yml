@@ -145,6 +145,7 @@ jobs:
               elseif ($ln -match '^\s*--> ') { $isMatch = $true }
               elseif ($ln -match 'FAILED|failures:|panicked at|denied|exit status') { $isMatch = $true }
               elseif ($ln -match '^(error|warning)\[') { $isMatch = $true }
+              if ($ln -match '^Diff in') { $isMatch = $true }
               if ($isMatch) {
                 $max = [Math]::Min($lines.Count - 1, $i + 12)
                 for ($j = $i; $j -le $max; $j++) { $keep[$j] = $true }
@@ -322,6 +323,7 @@ jobs:
               elseif ($ln -match '^\s*--> ') { $isMatch = $true }
               elseif ($ln -match 'FAILED|failures:|panicked at|denied|exit status') { $isMatch = $true }
               elseif ($ln -match '^(error|warning)\[') { $isMatch = $true }
+              if ($ln -match '^Diff in') { $isMatch = $true }
               if ($isMatch) {
                 $max = [Math]::Min($lines.Count - 1, $i + 12)
                 for ($j = $i; $j -le $max; $j++) { $keep[$j] = $true }
@@ -646,6 +648,7 @@ jobs:
               elseif ($ln -match '^\s*--> ') { $isMatch = $true }
               elseif ($ln -match 'FAILED|failures:|panicked at|denied|exit status') { $isMatch = $true }
               elseif ($ln -match '^(error|warning)\[') { $isMatch = $true }
+              if ($ln -match '^Diff in') { $isMatch = $true }
               if ($isMatch) {
                 $max = [Math]::Min($lines.Count - 1, $i + 12)
                 for ($j = $i; $j -le $max; $j++) { $keep[$j] = $true }

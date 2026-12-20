@@ -109,7 +109,7 @@ impl SitasiRsApp {
 
         let scope_refs = db.list_references(ListScope::All).unwrap_or_default();
         let mut app = Self {
-            data_root,
+            data_root: data_root.clone(),
             is_portable,
             layout,
             db,

@@ -47,8 +47,9 @@ fn sample_refs() -> Vec<Reference> {
 }
 
 fn byte_fingerprint(b: &[u8]) -> (usize, u64) {
-    b.iter()
-        .fold((b.len(), 0_u64), |(l, h), x| (l, h.wrapping_mul(31) ^ u64::from(*x)))
+    b.iter().fold((b.len(), 0_u64), |(l, h), x| {
+        (l, h.wrapping_mul(31) ^ u64::from(*x))
+    })
 }
 
 fn temp_dir_for(name: &str) -> PathBuf {

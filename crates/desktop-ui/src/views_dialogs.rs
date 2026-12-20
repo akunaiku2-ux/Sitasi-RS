@@ -601,7 +601,7 @@ impl SitasiRsApp {
                         .max_height(590.0)
                         .show(left, |ui| {
                             if let Some((_, _, tex)) = &self.pdf_reader.texture {
-                                let sz = tex.size().unwrap_or(egui::vec2(500.0, 680.0));
+                                let sz = tex.size_vec2();
                                 ui.add(egui::Image::new(egui::load::SizedTexture::new(
                                     tex.id(),
                                     sz,
@@ -938,7 +938,7 @@ impl SitasiRsApp {
                             if self.verify.source_pdf.is_some() {
                                 ui.label("Pratinjau PDF Halaman 1:");
                                 if let Some(tex) = &self.verify.pdf_tex {
-                                    let sz = tex.size().unwrap_or(egui::vec2(380.0, 500.0));
+                                    let sz = tex.size_vec2();
                                     ui.add(egui::Image::new(egui::load::SizedTexture::new(
                                         tex.id(),
                                         sz,

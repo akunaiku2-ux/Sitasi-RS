@@ -2,7 +2,6 @@
 //! dan deteksi `is_scanned`, persis `MASTER_PROMPT.md` §5.4 Stage 4 & §5.5 penamaan.
 
 use sitasirs_core_model::{Reference, VerificationStatus};
-use sitasirs_id_norm::title_similarity;
 
 /// Hasil penilaian skor kepercayaan sebuah pasangan (teks PDF vs kandidat metadata resmi).
 #[derive(Debug, Clone, PartialEq)]
@@ -13,6 +12,25 @@ pub struct ConfidenceAssessment {
     pub title_similarity: f64,
     pub year_mismatch: bool,
     pub version_conflict_hint: bool,
+}
+
+fn word_set(s: &str) -> std::collections::BTreeSet<String> {
+    s.split(|c: char| !c.is_alphanumeric())
+        .map(str::to_lowercase)
+        .filter(|t| !t.is_empty())
+        .collect()
+}
+
+/// Kemiripan berbasis irisan kata (Sørensen–Dice) agar judul bertopik berbeda tidak dianggap mirip
+/// hanya karena berbagi huruf kecil yang sama pada algoritma karakter Jaro-Winkler.
+fn title_token_similarity(a: &str, b: &str) -> f64 {
+    let sa = word_set(a);
+    let sb = word_set(b);
+    if sa.is_empty() || sb.is_empty() {
+        return 0.0;
+    }
+    let inter = sa.intersection(&sb).count() as f64;
+    2.0 * inter / (sa.len() + sb.len()) as f64
 }
 
 /// Penilaian murni (tanpa jaringan / PDFium) agar deterministik dan diuji di semua OS.
@@ -38,7 +56,7 @@ pub fn score_pdf_metadata_match(
     let sim = if extracted_title.trim().is_empty() {
         0.0
     } else {
-        title_similarity(extracted_title, &official_ref.title)
+        title_token_similarity(extracted_title, &official_ref.title)
     };
     let year_diff = match (pdf_year, official_ref.year) {
         (Some(a), Some(b)) => Some((a - b).abs()),

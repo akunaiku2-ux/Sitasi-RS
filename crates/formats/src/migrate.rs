@@ -396,7 +396,8 @@ pub fn import_from_zotero_sqlite_copy(
         };
         let sql_c = format!(
             "SELECT ic.itemID, {ctype_col}, c.lastName, c.firstName, c.fieldMode FROM itemCreators ic \
-             JOIN creators c ON c.creatorID = ic.creatorID {ctype_join} ORDER BY ic.itemID, ic.orderIndex"
+             JOIN creators c ON c.creatorID = ic.creatorID {ctype_join} ORDER BY ic.itemID, \
+             CASE WHEN {ctype_col} = 'author' THEN 0 ELSE 1 END, ic.orderIndex"
         );
         if let Ok(mut stmt_c) = conn.prepare(&sql_c) {
             if let Ok(crows) = stmt_c.query_map([], |r| {
@@ -1041,7 +1042,8 @@ pub fn import_from_mendeley_sqlite_copy(
             .unwrap_or_else(|| normalize_doi(&r.url).unwrap_or_default());
         r.isbn = normalize_isbn(&getm("isbn")).unwrap_or_default();
         let issn_m = getm("issn");
-        let issn_opt = normalize_issn(&issn_m).or_else(|| crate::normalize_issn_shape(&issn_m));
+        let issn_opt = normalize_issn(&issn_m)
+            .or_else(|| crate::normalize_issn_shape(&issn_m));
         if let Some(issn_or_isbn) = issn_opt {
             r.issn = issn_or_isbn;
         } else if r.isbn.is_empty() {
