@@ -12,10 +12,15 @@ description = "Multi-stage PDF metadata pipeline SitasiRS dengan pdfium-render: 
 [dependencies]
 sitasirs-core-model.workspace = true
 sitasirs-id-norm.workspace = true
-pdfium-render.workspace = true
 sha2.workspace = true
 unicode-normalization.workspace = true
 thiserror.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+pdfium-render = { workspace = true, features = ["static"] }
+
+[target.'cfg(not(windows))'.dependencies]
+pdfium-render.workspace = true
 
 [lints]
 workspace = true

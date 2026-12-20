@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use egui_extras::{Column, TableBuilder};
 use sitasirs_auditor::{
     RetractionWatchIndex, audit_docx_file, execute_merge, preview_duplicate_merges,
-    render_audit_report_docx, sync_bib_and_yml,
+    render_audit_report_docx,
 };
 use sitasirs_core_model::{HotkeyPreset, Theme, UiLanguage};
 use sitasirs_csl_engine::CslEngine;
@@ -18,7 +18,8 @@ use crate::file_picker::{pick_file, save_file, supports_native_dialog};
 use crate::i18n::tr;
 use crate::state::{FieldChoices, PickerMode, ToolsTab};
 use crate::theme::palette_for;
-use crate::views_right::render_edit_form_fields;
+use crate::views_right::{form_field, form_label, render_edit_form_fields};
+use crate::widgets::primary_button;
 use crate::word_ops::{BridgeWordTarget, format_inputs_for, insert_citations_in_port};
 use crate::worker::{SqliteSource, WorkerJob};
 
@@ -68,33 +69,50 @@ impl SitasiRsApp {
             return;
         }
         let lang = self.cfg.language;
+        let pal = palette_for(self.cfg.theme);
         let mut open = self.manual_add_open;
-        egui::Window::new("Tambah Referensi Manual")
+        let scroll_h = (crate::widgets::modal_bounds(ctx).height() - 130.0).clamp(160.0, 480.0);
+        let mut save_now = false;
+
+        egui::Window::new(tr(lang, "Tambah Referensi Manual"))
             .open(&mut open)
-            .default_width(520.0)
+            .default_width(560.0)
             .resizable(true)
+            .constrain_to(crate::widgets::modal_bounds(ctx))
+            .collapsible(false)
             .show(ctx, |ui| {
+                ui.label(
+                    egui::RichText::new(tr(
+                        lang,
+                        "Isi minimal Judul atau DOI. Simpan untuk menambahkan ke pustaka.",
+                    ))
+                    .size(11.5)
+                    .color(pal.text_secondary),
+                );
+                ui.separator();
+                egui::ScrollArea::vertical()
+                    .id_salt("manual_add_scroll")
+                    .max_height(scroll_h)
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        render_edit_form_fields(ui, &mut self.manual_form, "manual_add_form", lang);
+                    });
+                ui.separator();
                 ui.horizontal(|ui| {
-                    if ui.button(tr(lang, "Simpan Perubahan")).clicked() {
-                        self.save_manual_form();
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    if primary_button(ui, &pal, tr(lang, "Simpan Perubahan"), true).clicked() {
+                        save_now = true;
                     }
                     if ui.button(tr(lang, "Batalkan")).clicked() {
                         self.manual_add_open = false;
                     }
-                    ui.colored_label(
-                        palette_for(self.cfg.theme).text_secondary,
-                        "Isi minimal Judul atau DOI.",
-                    );
                 });
-                ui.separator();
-                egui::ScrollArea::vertical()
-                    .max_height(480.0)
-                    .auto_shrink([false, true])
-                    .show(ui, |ui| {
-                        render_edit_form_fields(ui, &mut self.manual_form, "manual_add_form", lang);
-                    });
             });
         self.manual_add_open = open && self.manual_add_open;
+        if save_now {
+            self.save_manual_form();
+        }
     }
 
     pub(crate) fn show_quick_picker_window(&mut self, ctx: &egui::Context) {
@@ -111,10 +129,11 @@ impl SitasiRsApp {
         let mut copy_now = false;
         let mut open_library_now = false;
 
-        egui::Window::new("Quick Citation Picker — SitasiRS")
+        egui::Window::new(tr(lang, "Quick Citation Picker — SitasiRS"))
             .open(&mut open)
             .default_size(egui::vec2(660.0, 500.0))
             .resizable(true)
+            .constrain_to(crate::widgets::modal_bounds(ctx))
             .collapsible(false)
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
@@ -515,6 +534,8 @@ impl SitasiRsApp {
             .open(&mut open)
             .default_size(egui::vec2(1040.0, 760.0))
             .resizable(true)
+            .constrain_to(crate::widgets::modal_bounds(ctx))
+            .collapsible(false)
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     if ui.button("<").clicked() && self.pdf_reader.current_page_1 > 1 {
@@ -856,6 +877,8 @@ impl SitasiRsApp {
             .default_width(920.0)
             .default_height(650.0)
             .resizable(true)
+            .constrain_to(crate::widgets::modal_bounds(ctx))
+            .collapsible(false)
             .show(ctx, |ui| {
                 ui.colored_label(pal.accent, &self.verify.note);
                 ui.horizontal(|ui| {
@@ -1018,7 +1041,7 @@ impl SitasiRsApp {
 
                 ui.separator();
                 ui.horizontal(|ui| {
-                    if ui.button(tr(lang, "Gunakan Hasil & Lampirkan PDF")).clicked() {
+                    if primary_button(ui, &pal, tr(lang, "Gunakan Hasil & Lampirkan PDF"), true).clicked() {
                         save_clicked = true;
                     }
                     if ui.button(tr(lang, "Batalkan")).clicked() {
@@ -1043,6 +1066,8 @@ impl SitasiRsApp {
             self.worker.submit(WorkerJob::VerifyOnline {
                 reference: self.verify.left_local.clone(),
                 creds: self.lookup_creds(),
+                max_http_response_mb: self.cfg.max_http_response_mb,
+                http_timeout_seconds: self.cfg.http_timeout_seconds,
             });
         }
         self.verify.open = open && self.verify.open;
@@ -1066,12 +1091,16 @@ impl SitasiRsApp {
             .open(&mut open)
             .default_size(egui::vec2(760.0, 520.0))
             .resizable(true)
+            .constrain_to(crate::widgets::modal_bounds(ctx))
+            .collapsible(false)
             .show(ctx, |ui| {
                 ui.colored_label(
                     pal.text_secondary,
                     "Item duplikat (kolom Merge) dipindahkan ke Trash (tidak dihapus permanen, tidak ada PDF yang terhapus). Tag, catatan & lampiran digabung ke item Keep. Semua aksi dapat di-Undo.",
                 );
-                if !sugs.is_empty() && ui.button("Gabungkan Semua Pasangan").clicked() {
+                if !sugs.is_empty()
+                && primary_button(ui, &pal, tr(lang, "Gabungkan Semua Pasangan"), true).clicked()
+            {
                     merge_all_flag = true;
                 }
                 ui.separator();
@@ -1135,11 +1164,12 @@ impl SitasiRsApp {
         let pal = palette_for(self.cfg.theme);
         let mut open = self.tools.open;
 
-        egui::Window::new("Audit, Clean Copy, Traveling Library & Impor/Ekspor — SitasiRS")
+        egui::Window::new(tr(lang, "Tools SitasiRS"))
             .open(&mut open)
-            .default_width(820.0)
             .default_size(egui::vec2(820.0, 600.0))
             .resizable(true)
+            .constrain_to(crate::widgets::modal_bounds(ctx))
+            .collapsible(false)
             .show(ctx, |ui| {
                 egui::ScrollArea::horizontal()
                     .id_salt("tools_tabs_scroll")
@@ -1159,7 +1189,15 @@ impl SitasiRsApp {
                     });
                 ui.separator();
 
-                match self.tools.tab {
+                let tools_body_h = (crate::widgets::modal_bounds(ui.ctx()).height() - 180.0)
+                    .clamp(200.0, 480.0);
+                egui::ScrollArea::vertical()
+                    .id_salt("tools_body_scroll")
+                    .max_height(tools_body_h)
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        match self.tools.tab {
                     ToolsTab::AuditDocx => {
                         ui.label(tr(lang, "Laporan Audit Kesehatan .docx"));
                         ui.horizontal(|ui| {
@@ -1618,28 +1656,71 @@ impl SitasiRsApp {
                         }
 
                         ui.separator();
-                        ui.label("Auto-Sync Bibliografi untuk LaTeX / Pandoc / Typst:");
-                        ui.checkbox(&mut self.cfg.auto_sync_bib, tr(lang, "Auto-sync BibTeX (.bib) ke exports/"));
-                        ui.checkbox(&mut self.cfg.auto_sync_yml, tr(lang, "Auto-sync Hayagriva (.yml) ke exports/"));
-                        if ui.button("Sinkronkan references.bib & references.yml Sekarang").clicked() {
-                            match sync_bib_and_yml(&self.db, &self.layout, true, true) {
-                                Ok(sp) => {
-                                    self.tools.export_status = format!(
-                                        "Sinkronisasi selesai: {} entri ditulis ke '{}' dan '{}'.",
-                                        sp.exported_count,
-                                        sp.bib_path.display(),
-                                        sp.yml_path.display()
-                                    );
-                                }
-                                Err(e) => {
-                                    self.tools.export_status = format!("Sinkronisasi gagal: {e}");
-                                }
-                            }
+                        ui.label(
+                            egui::RichText::new(tr(
+                                lang,
+                                "Auto-Sync Bibliografi untuk LaTeX / Pandoc / Typst:",
+                            ))
+                            .strong(),
+                        );
+                        ui.label(
+                            egui::RichText::new(tr(
+                                lang,
+                                "Dijalankan di thread latar (non-blocking) ke folder exports/. Perubahan disimpan segera ke config.toml.",
+                            ))
+                            .size(11.0)
+                            .color(pal.text_secondary),
+                        );
+                        if ui
+                            .checkbox(
+                                &mut self.cfg.auto_sync_bib,
+                                tr(lang, "Auto-sync BibTeX (.bib) ke exports/"),
+                            )
+                            .changed()
+                        {
+                            self.persist_cfg();
+                            self.trigger_auto_sync(false);
+                        }
+                        if ui
+                            .checkbox(
+                                &mut self.cfg.auto_sync_yml,
+                                tr(lang, "Auto-sync Hayagriva (.yml) ke exports/"),
+                            )
+                            .changed()
+                        {
+                            self.persist_cfg();
+                            self.trigger_auto_sync(false);
+                        }
+                        if self.sync_in_flight {
+                            self.tools.export_status = tr(
+                                lang,
+                                "Sedang menyinkronkan bibliografi di latar belakang...",
+                            )
+                            .to_string();
+                        }
+                        if ui
+                            .add_enabled(
+                                !self.sync_in_flight,
+                                egui::Button::new(tr(
+                                    lang,
+                                    "Sinkronkan references.bib & references.yml Sekarang",
+                                )),
+                            )
+                            .clicked()
+                        {
+                            self.trigger_auto_sync(true);
                         }
                         ui.separator();
                         ui.label(&self.tools.export_status);
                     }
-                }
+                        }
+                    });
+                ui.separator();
+                ui.horizontal(|ui| {
+                    if ui.button(tr(lang, "Tutup")).clicked() {
+                        self.tools.open = false;
+                    }
+                });
             });
         self.tools.open = open && self.tools.open;
     }
@@ -1649,66 +1730,86 @@ impl SitasiRsApp {
             return;
         }
         let lang = self.cfg.language;
+        let pal = palette_for(self.cfg.theme);
         let styles =
             sitasirs_csl_engine::list_available_styles(Some(&self.layout.csl_styles_dir()));
+        let hotkey_info = self.hotkey_info.clone();
         let mut open = self.settings_open;
         let mut save_clicked = false;
+        let mut cancel_clicked = false;
+        let scroll_h = (crate::widgets::modal_bounds(ctx).height() - 118.0).clamp(220.0, 540.0);
 
         egui::Window::new(tr(lang, "Pengaturan Aplikasi"))
             .open(&mut open)
-            .default_width(560.0)
-            .default_size(egui::vec2(560.0, 610.0))
+            .default_size(egui::vec2(790.0, 660.0))
+            .min_width(600.0)
             .resizable(true)
+            .constrain_to(crate::widgets::modal_bounds(ctx))
+            .collapsible(false)
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical()
-                    .max_height(500.0)
-                    .auto_shrink([false, true])
+                    .id_salt("settings_scroll")
+                    .max_height(scroll_h)
+                    .auto_shrink([false, false])
                     .show(ui, |ui| {
-                        ui.label(tr(lang, "Bahasa Tampilan"));
-                        ui.horizontal(|ui| {
-                            for lg in [UiLanguage::Indonesian, UiLanguage::English] {
-                                ui.selectable_value(
-                                    &mut self.settings_draft.language,
-                                    lg,
-                                    lg.display_name(),
-                                );
-                            }
-                        });
-
-                        ui.label(tr(lang, "Tema Warna"));
-                        ui.horizontal(|ui| {
-                            for (th, lbl) in [
-                                (Theme::Light, "Light"),
-                                (Theme::Dark, "Dark"),
-                                (Theme::Sepia, "Sepia"),
-                            ] {
-                                ui.selectable_value(&mut self.settings_draft.theme, th, lbl);
-                            }
-                        });
-
-                        ui.separator();
-                        ui.label(tr(lang, "Gaya Sitasi (CSL)"));
-                        egui::ComboBox::from_id_salt("settings_style_cb")
-                            .selected_text(&self.settings_draft.csl_style_id)
-                            .show_ui(ui, |ui| {
-                                for s in &styles {
+                        ui.columns(2, |cols| {
+                            // ── KOLOM KIRI: Bahasa, Tema, CSL, PDF, Tampilan ──
+                            let left = &mut cols[0];
+                            left.label(
+                                egui::RichText::new(tr(lang, "Tampilan & Bahasa"))
+                                    .size(13.0)
+                                    .strong()
+                                    .color(pal.accent),
+                            );
+                            left.separator();
+                            form_label(left, tr(lang, "Bahasa Tampilan"));
+                            left.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing.x = 6.0;
+                                for lg in [UiLanguage::Indonesian, UiLanguage::English] {
                                     ui.selectable_value(
-                                        &mut self.settings_draft.csl_style_id,
-                                        s.id.clone(),
-                                        format!("{} ({})", s.label, s.id),
+                                        &mut self.settings_draft.language,
+                                        lg,
+                                        lg.display_name(),
                                     );
                                 }
                             });
-                        ui.colored_label(
-                            palette_for(self.cfg.theme).text_secondary,
-                            "File .csl tambahan ditempatkan di folder csl_styles/ di bawah folder data.",
-                        );
 
-                        ui.horizontal(|ui| {
-                            ui.label(tr(lang, "Locale CSL"));
+                            form_label(left, tr(lang, "Tema Warna"));
+                            left.horizontal_wrapped(|ui| {
+                                ui.spacing_mut().item_spacing.x = 6.0;
+                                for (th, lbl) in [
+                                    (Theme::Light, tr(lang, "Terang")),
+                                    (Theme::Dark, tr(lang, "Gelap")),
+                                    (Theme::Sepia, tr(lang, "Kertas Sepia")),
+                                ] {
+                                    ui.selectable_value(
+                                        &mut self.settings_draft.theme,
+                                        th,
+                                        lbl,
+                                    );
+                                }
+                            });
+
+                            form_label(left, tr(lang, "Gaya Sitasi (CSL)"));
+                            let style_w = left.available_width();
+                            egui::ComboBox::from_id_salt("settings_style_cb")
+                                .width(style_w)
+                                .selected_text(&self.settings_draft.csl_style_id)
+                                .show_ui(left, |ui| {
+                                    ui.set_min_width(180.0);
+                                    for s in &styles {
+                                        ui.selectable_value(
+                                            &mut self.settings_draft.csl_style_id,
+                                            s.id.clone(),
+                                            format!("{} ({})", s.label, s.id),
+                                        );
+                                    }
+                                });
+
+                            form_label(left, tr(lang, "Locale CSL"));
                             egui::ComboBox::from_id_salt("settings_locale_cb")
                                 .selected_text(&self.settings_draft.csl_locale)
-                                .show_ui(ui, |ui| {
+                                .show_ui(left, |ui| {
                                     for loc in ["id-ID", "en-US"] {
                                         ui.selectable_value(
                                             &mut self.settings_draft.csl_locale,
@@ -1717,93 +1818,256 @@ impl SitasiRsApp {
                                         );
                                     }
                                 });
-                        });
 
-                        ui.horizontal(|ui| {
-                            ui.label("Auto-Sync BibTeX / YML");
-                            ui.checkbox(&mut self.settings_draft.auto_sync_bib, "BibTeX");
-                            ui.checkbox(&mut self.settings_draft.auto_sync_yml, "YML (Hayagriva)");
-                        });
-                        ui.checkbox(
-                            &mut self.settings_draft.compact_rows,
-                            tr(lang, "Baris tabel ringkas (compact)"),
-                        );
-
-                        ui.separator();
-                        ui.label(tr(lang, "Email Polite Pool (opsional)"));
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.settings_draft.polite_pool_email)
-                                .desired_width(ui.available_width()),
-                        );
-                        ui.colored_label(
-                            palette_for(self.cfg.theme).text_secondary,
-                            "Email dan API key hanya disimpan lokal di config.toml dan tidak pernah dikirim bila dikosongkan. Email boleh dikirim ke Crossref/Unpaywall sebagai parameter polite pool.",
-                        );
-                        ui.label("OpenAlex API Key (opsional, disembunyikan):");
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.settings_draft.openalex_api_key)
-                                .password(true)
-                                .desired_width(ui.available_width()),
-                        );
-                        ui.label("Semantic Scholar API Key (opsional, disembunyikan):");
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.settings_draft.semantic_scholar_api_key)
-                                .password(true)
-                                .desired_width(ui.available_width()),
-                        );
-
-                        ui.horizontal(|ui| {
-                            ui.label("Batas PDF OA (MB):");
-                            ui.add(
-                                egui::DragValue::new(&mut self.settings_draft.max_pdf_download_mb)
-                                    .range(10..=500),
+                            left.label(
+                                egui::RichText::new(tr(lang, "Penampilan Teks & PDF"))
+                                    .size(13.0)
+                                    .strong()
+                                    .color(pal.accent),
                             );
-                            ui.checkbox(
-                                &mut self.settings_draft.pdf_subfolder_by_year,
-                                "Folder PDF per tahun",
+                            left.separator();
+                            left.checkbox(
+                                &mut self.settings_draft.doi_as_url,
+                                tr(lang, "Tampilkan DOI sebagai tautan (https://doi.org/...)"),
+                            )
+                            .on_hover_text(tr(
+                                lang,
+                                "Hanya memengaruhi tampilan sitasi dan daftar pustaka di pratinjau — format BibTeX dan RIS tidak berubah.",
+                            ));
+                            left.label(
+                                egui::RichText::new(tr(
+                                    lang,
+                                    "Pratinjau sitasi/daftar pustaka saja; BibTeX & RIS tetap standar.",
+                                ))
+                                .size(10.5)
+                                .color(pal.text_secondary),
                             );
-                        });
-                        ui.checkbox(
-                            &mut self.settings_draft.mini_floating_toolbar,
-                            "Mini Floating Word Toolbar (opsi konfigurasi lanjutan)",
-                        );
+                            left.checkbox(
+                                &mut self.settings_draft.compact_rows,
+                                tr(lang, "Baris tabel compact (26 px)"),
+                            )
+                            .on_hover_text(tr(
+                                lang,
+                                "Nonaktif = tinggi baris nyaman (28 px); Aktif = baris compact (26 px).",
+                            ));
 
-                        ui.separator();
-                        ui.label(tr(lang, "Hotkey Quick Picker di Word"));
-                        egui::ComboBox::from_id_salt("settings_hotkey_cb")
-                            .selected_text(self.settings_draft.word_hotkey.label())
-                            .show_ui(ui, |ui| {
-                                for hk in [
-                                    HotkeyPreset::AltM,
-                                    HotkeyPreset::AltShiftM,
-                                    HotkeyPreset::CtrlShiftM,
-                                    HotkeyPreset::F9,
+                            left.label(
+                                egui::RichText::new(tr(lang, "Penamaan File PDF"))
+                                    .size(13.0)
+                                    .strong()
+                                    .color(pal.accent),
+                            );
+                            left.separator();
+                            form_label(left, tr(lang, "Template Nama File PDF (tanpa .pdf)"));
+                            left.add(
+                                egui::TextEdit::singleline(
+                                    &mut self.settings_draft.pdf_rename_template,
+                                )
+                                .desired_width(left.available_width())
+                                .hint_text("{year}_{first_author}_{short_title}"),
+                            );
+                            left.label(
+                                egui::RichText::new(tr(
+                                    lang,
+                                    "Token: {year}, {first_author}, {authors_short}, {title}, {short_title}, {journal}, {citekey}, {doi_suffix}",
+                                ))
+                                .monospace()
+                                .size(10.0)
+                                .color(pal.text_secondary),
+                            );
+                            left.horizontal_wrapped(|ui| {
+                                ui.spacing_mut().item_spacing.x = 4.0;
+                                for (preset, short_lbl) in [
+                                    ("{year}_{first_author}_{short_title}", "Tahun_Penulis_Judul"),
+                                    ("{first_author}_{year}", "Penulis_Tahun"),
+                                    ("{citekey}", "Citekey"),
                                 ] {
-                                    ui.selectable_value(
-                                        &mut self.settings_draft.word_hotkey,
-                                        hk,
-                                        hk.label(),
-                                    );
+                                    if ui.small_button(short_lbl).clicked() {
+                                        self.settings_draft.pdf_rename_template =
+                                            preset.to_string();
+                                    }
                                 }
                             });
-                        ui.colored_label(
-                            palette_for(self.cfg.theme).text_secondary,
-                            &self.hotkey_info,
-                        );
+                            left.checkbox(
+                                &mut self.settings_draft.auto_rename_pdf,
+                                tr(lang, "Ubah nama PDF otomatis saat metadata berubah"),
+                            );
+                            left.checkbox(
+                                &mut self.settings_draft.pdf_subfolder_by_year,
+                                tr(lang, "Simpan PDF dalam subfolder per tahun"),
+                            );
+
+                            // ── KOLOM KANAN: Jaringan, Kredensial, Word, Auto-Sync ──
+                            let right = &mut cols[1];
+                            right.label(
+                                egui::RichText::new(tr(lang, "Jaringan & Layanan Metadata"))
+                                    .size(13.0)
+                                    .strong()
+                                    .color(pal.accent),
+                            );
+                            right.separator();
+                            form_field(
+                                right,
+                                tr(lang, "Email Polite Pool (Crossref/OpenAlex)"),
+                                &mut self.settings_draft.polite_pool_email,
+                            );
+                            form_label(right, "OpenAlex API Key (opsional)");
+                            right.add(
+                                egui::TextEdit::singleline(
+                                    &mut self.settings_draft.openalex_api_key,
+                                )
+                                .password(true)
+                                .desired_width(right.available_width()),
+                            );
+                            form_label(right, "Semantic Scholar API Key (opsional)");
+                            right.add(
+                                egui::TextEdit::singleline(
+                                    &mut self.settings_draft.semantic_scholar_api_key,
+                                )
+                                .password(true)
+                                .desired_width(right.available_width()),
+                            );
+
+                            form_label(
+                                right,
+                                tr(lang, "Batas ukuran respons HTTP (MB)"),
+                            );
+                            right.horizontal(|ui| {
+                                ui.add(
+                                    egui::DragValue::new(
+                                        &mut self.settings_draft.max_http_response_mb,
+                                    )
+                                    .range(1..=64)
+                                    .speed(1),
+                                );
+                                ui.label(
+                                    egui::RichText::new(tr(
+                                        lang,
+                                        "(1–64 MB, default 20 MB untuk metadata JSON/XML)",
+                                    ))
+                                    .size(10.5)
+                                    .color(pal.text_secondary),
+                                );
+                            });
+
+                            form_label(
+                                right,
+                                tr(lang, "Timeout permintaan HTTP (detik)"),
+                            );
+                            right.horizontal(|ui| {
+                                ui.add(
+                                    egui::DragValue::new(
+                                        &mut self.settings_draft.http_timeout_seconds,
+                                    )
+                                    .range(2..=120)
+                                    .speed(1),
+                                );
+                                ui.label(
+                                    egui::RichText::new(tr(
+                                        lang,
+                                        "(2–120 detik, default 20 detik)",
+                                    ))
+                                    .size(10.5)
+                                    .color(pal.text_secondary),
+                                );
+                            });
+
+                            form_label(
+                                right,
+                                tr(lang, "Batas maksimum unduh PDF (MB)"),
+                            );
+                            right.add(
+                                egui::DragValue::new(
+                                    &mut self.settings_draft.max_pdf_download_mb,
+                                )
+                                .range(10..=500)
+                                .speed(5),
+                            );
+
+                            right.label(
+                                egui::RichText::new(tr(lang, "Auto-Sync Ekspor Bibliografi"))
+                                    .size(13.0)
+                                    .strong()
+                                    .color(pal.accent),
+                            );
+                            right.separator();
+                            right.checkbox(
+                                &mut self.settings_draft.auto_sync_bib,
+                                tr(lang, "Auto-sync BibTeX (.bib) ke exports/"),
+                            );
+                            right.checkbox(
+                                &mut self.settings_draft.auto_sync_yml,
+                                tr(lang, "Auto-sync Hayagriva (.yml) ke exports/"),
+                            );
+                            right.label(
+                                egui::RichText::new(tr(
+                                    lang,
+                                    "Berjalan di thread latar setiap metadata tersimpan; muncul notifikasi kecil di bawah.",
+                                ))
+                                .size(10.5)
+                                .color(pal.text_secondary),
+                            );
+
+                            right.label(
+                                egui::RichText::new(tr(lang, "Integrasi Microsoft Word"))
+                                    .size(13.0)
+                                    .strong()
+                                    .color(pal.accent),
+                            );
+                            right.separator();
+                            form_label(right, tr(lang, "Hotkey Word (Quick Citation Picker)"));
+                            egui::ComboBox::from_id_salt("settings_hotkey_cb")
+                                .width(right.available_width().min(220.0))
+                                .selected_text(self.settings_draft.word_hotkey.label())
+                                .show_ui(right, |ui| {
+                                    for hk in [
+                                        HotkeyPreset::AltM,
+                                        HotkeyPreset::AltShiftM,
+                                        HotkeyPreset::CtrlShiftM,
+                                        HotkeyPreset::F9,
+                                    ] {
+                                        ui.selectable_value(
+                                            &mut self.settings_draft.word_hotkey,
+                                            hk,
+                                            hk.label(),
+                                        );
+                                    }
+                                });
+                            right.label(
+                                egui::RichText::new(&hotkey_info)
+                                    .size(10.5)
+                                    .color(pal.text_secondary),
+                            );
+                            right.checkbox(
+                                &mut self.settings_draft.minimize_to_tray,
+                                tr(lang, "Minimalkan ke system tray saat ditutup"),
+                            );
+                            // Catatan: `mini_floating_toolbar` sengaja tidak ditampilkan lagi sebagai
+                            // checkbox di UI Settings, namun field config-nya tetap dipertahankan.
+                        });
                     });
 
                 ui.separator();
                 ui.horizontal(|ui| {
-                    if ui.button(tr(lang, "Simpan Pengaturan")).clicked() {
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    if primary_button(ui, &pal, tr(lang, "Simpan Pengaturan"), true).clicked() {
                         save_clicked = true;
                     }
                     if ui.button(tr(lang, "Batalkan")).clicked() {
-                        self.settings_open = false;
+                        cancel_clicked = true;
                     }
+                    ui.label(
+                        egui::RichText::new(tr(
+                            lang,
+                            "Klik Simpan Pengaturan agar tema, bahasa, CSL & jaringan langsung diterapkan.",
+                        ))
+                        .size(11.0)
+                        .color(pal.text_secondary),
+                    );
                 });
             });
 
-        self.settings_open = open && self.settings_open;
+        self.settings_open = open && self.settings_open && !cancel_clicked;
         if save_clicked {
             self.save_settings_draft();
         }

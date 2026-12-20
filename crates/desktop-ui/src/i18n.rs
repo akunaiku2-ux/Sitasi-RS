@@ -29,6 +29,7 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Sisipkan ke Word" => "Insert into Word",
             "Buka PDF" => "Open PDF",
             "Pratinjau" => "Preview",
+            "Daftar Pustaka" => "Bibliography",
             "Catatan" => "Notes",
             "Detail & Edit" => "Details & Edit",
             "Sitasi & Daftar Pustaka" => "Citation & Bibliography",
@@ -125,6 +126,278 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Terverifikasi" => "Verified",
             "Tahun Awal - Akhir" => "Year From - To",
             "Filter Kustom" => "Custom Filter",
+            "(1–64 MB, default 20 MB untuk metadata JSON/XML)" => {
+                "(1–64 MB, default 20 MB for JSON/XML metadata)"
+            }
+            "(2–120 detik, default 20 detik)" => "(2–120 seconds, default 20 seconds)",
+            "Aksi ini belum dapat dijalankan pada konteks tampilan saat ini." => {
+                "This action is not available in the current view context."
+            }
+            "Audit Dokumen .docx…" => "Audit .docx Document…",
+            "Auto-Sync Bibliografi untuk LaTeX / Pandoc / Typst:" => {
+                "Bibliography Auto-Sync for LaTeX / Pandoc / Typst:"
+            }
+            "Auto-Sync Ekspor Bibliografi" => "Bibliography Export Auto-Sync",
+            "Bahasa (mis. id / en)" => "Language (e.g. id / en)",
+            "Bantuan" => "Help",
+            "Baris Tabel Compact (26 px)" => "Compact Table Rows (26 px)",
+            "Baris tabel compact (26 px)" => "Compact table rows (26 px)",
+            "Basis Data Retraksi…" => "Retraction Database…",
+            "Batalkan Perubahan" => "Discard Changes",
+            "Batas maksimum unduh PDF (MB)" => "Max PDF download size (MB)",
+            "Batas ukuran respons HTTP (MB)" => "Max HTTP response size (MB)",
+            "Belum Dikoleksikan" => "Unfiled",
+            "Belum ada koleksi." => "No collections yet.",
+            "Belum ada lampiran PDF pada referensi ini." => {
+                "No PDF attachment on this reference yet."
+            }
+            "Berjalan di thread latar setiap metadata tersimpan; muncul notifikasi kecil di bawah." => {
+                "Runs in a background thread whenever metadata is saved; a small toast appears at the bottom."
+            }
+            "Berkas & Lampiran PDF" => "Files & PDF Attachments",
+            "Browse..." => "Browse...",
+            "Buka Artikel" => "Open Article",
+            "Buka DOI / URL di Browser" => "Open DOI / URL in Browser",
+            "Buka Impor & Migrasi" => "Open Import & Migration",
+            "Buka Quick Citation Picker" => "Open Quick Citation Picker",
+            "Buka Quick Citation Picker (pilih sitasi lalu sisip ke Word)" => {
+                "Open Quick Citation Picker (pick citations then insert into Word)"
+            }
+            "Buka lampiran PDF referensi ini di pembaca PDF SitasiRS" => {
+                "Open this reference's PDF attachment in the SitasiRS PDF reader"
+            }
+            "Buka salah satu koleksi terlebih dahulu di sidebar kiri (aksi ini untuk koleksi aktif)." => {
+                "Open one collection in the left sidebar first (this action applies to the active collection)."
+            }
+            "Cadangkan Pustaka (JSON)…" => "Backup Library (JSON)…",
+            "Cari di Tabel Referensi" => "Search in Reference Table",
+            "Clean Copy (Hilangkan Field CSL)…" => "Clean Copy (Remove CSL Fields)…",
+            "Clean Copy…" => "Clean Copy…",
+            "Detail Publikasi" => "Publication Details",
+            "Dijalankan di thread latar (non-blocking) ke folder exports/. Perubahan disimpan segera ke config.toml." => {
+                "Runs in a background thread (non-blocking) into exports/. Changes are saved immediately to config.toml."
+            }
+            "Dipilih" => "Selected",
+            "Edit" => "Edit",
+            "Edit Metadata" => "Edit Metadata",
+            "Edit Metadata (Detail & Edit)" => "Edit Metadata (Details & Edit)",
+            "Edit Metadata (Panel Kanan)" => "Edit Metadata (Right Panel)",
+            "Ekspor & Sinkronisasi BibTeX / YAML…" => "Export & Sync BibTeX / YAML…",
+            "Ekspor BibTeX Referensi Terpilih" => "Export Selected References as BibTeX",
+            "Ekspor Hasil Tampilan Saat Ini" => "Export Current View",
+            "Ekspor Pustaka & Sinkronisasi…" => "Export Library & Sync…",
+            "Ekspor Referensi Terpilih" => "Export Selected References",
+            "Ekspor Seluruh Pustaka" => "Export Entire Library",
+            "Email Polite Pool (Crossref/OpenAlex)" => "Polite Pool Email (Crossref/OpenAlex)",
+            "File" => "File",
+            "Folder Sampah masih kosong — tidak ada item untuk dikosongkan." => {
+                "Trash is empty — there are no items to delete permanently."
+            }
+            "Folder gaya tambahan:" => "Additional styles folder:",
+            "Formulir dikembalikan ke metadata tersimpan." => "Form restored to saved metadata.",
+            "Gabungkan Semua Pasangan" => "Merge All Pairs",
+            "Ganti Nama Koleksi…" => "Rename Collection…",
+            "Gelap" => "Dark",
+            "Geser untuk memindahkan jendela • Klik dua kali untuk memaksimalkan / memulihkan ukuran" => {
+                "Drag to move window • Double-click to maximize / restore"
+            }
+            "Hanya memengaruhi tampilan sitasi dan daftar pustaka di pratinjau — format BibTeX dan RIS tidak berubah." => {
+                "Only affects citation and bibliography preview — BibTeX and RIS formats are unchanged."
+            }
+            "Hapus Koleksi Aktif…" => "Delete Active Collection…",
+            "Hapus Permanen Item Terpilih…" => "Delete Selected Items Permanently…",
+            "Hapus Permanen…" => "Delete Permanently…",
+            "Hotkey Word (Quick Citation Picker)" => "Word Hotkey (Quick Citation Picker)",
+            "Ikon 100% vektor asli Rust — tanpa CDN/emoji." => {
+                "100% pure Rust vector icons — no CDN/emoji."
+            }
+            "Impor & Migrasi (BibTeX, RIS, Zotero)…" => "Import & Migrate (BibTeX, RIS, Zotero)…",
+            "Impor PDF…" => "Import PDF…",
+            "Impor Referensi (BibTeX, RIS, dll.)…" => "Import References (BibTeX, RIS, etc.)…",
+            "Impor dari Zotero / Mendeley (.sqlite)…" => {
+                "Import from Zotero / Mendeley (.sqlite)…"
+            }
+            "Impor file PDF (bisa multi-file atau seret ke jendela)" => {
+                "Import PDF files (multi-select or drag into window)"
+            }
+            "Informasi Utama" => "Core Information",
+            "Integrasi Microsoft Word" => "Microsoft Word Integration",
+            "Isi minimal Judul atau DOI. Simpan untuk menambahkan ke pustaka." => {
+                "Fill in at least Title or DOI. Click Save to add to the library."
+            }
+            "Isi path file PDF terlebih dahulu atau klik Browse." => {
+                "Enter a PDF file path first or click Browse."
+            }
+            "Jaringan & Layanan Metadata" => "Network & Metadata Services",
+            "Jurnal" => "Journal",
+            "Keluar" => "Quit",
+            "Keluarkan" => "Remove",
+            "Keluarkan Terpilih dari Koleksi Aktif" => "Remove Selected from Active Collection",
+            "Keluarkan dari Koleksi Ini" => "Remove from This Collection",
+            "Kertas Sepia" => "Sepia Paper",
+            "Klik Simpan Pengaturan agar tema, bahasa, CSL & jaringan langsung diterapkan." => {
+                "Click Save Settings to apply theme, language, CSL & network settings."
+            }
+            "Koleksi Baru…" => "New Collection…",
+            "Kosongkan Sampah…" => "Empty Trash…",
+            "Lainnya" => "More",
+            "Lampirkan PDF" => "Attach PDF",
+            "Lampirkan file PDF baru dari disk (file disalin ke folder pdfs/ SitasiRS):" => {
+                "Attach a new PDF file from disk (file is copied into SitasiRS pdfs/ folder):"
+            }
+            "Maksimalkan" => "Maximize",
+            "Manual" => "Manual",
+            "Masukkan ke Koleksi" => "Add to Collection",
+            "Memproses..." => "Processing...",
+            "Menyinkronkan..." => "Syncing...",
+            "Metadata referensi disimpan lokal di SQLite dan bisa di-Undo." => {
+                "Reference metadata is saved locally in SQLite and can be undone."
+            }
+            "Minimalkan" => "Minimize",
+            "Minimalkan ke system tray saat ditutup" => "Minimize to system tray on close",
+            "Mode Portabel" => "Portable Mode",
+            "Nama file PDF sudah sesuai template (tidak ada perubahan)." => {
+                "PDF filename already matches the template (no changes)."
+            }
+            "Nonaktif = tinggi baris nyaman (28 px); Aktif = baris compact (26 px)." => {
+                "Off = comfortable row height (28 px); On = compact rows (26 px)."
+            }
+            "Operasi Word berjalan melalui Word Bridge asli (1 UndoRecord)." => {
+                "Word operations run through the native Word Bridge (1 UndoRecord)."
+            }
+            "Path lengkap file .pdf" => "Full path to .pdf file",
+            "Penamaan File PDF" => "PDF File Naming",
+            "Penampilan Teks & PDF" => "Text & PDF Appearance",
+            "Pengaturan…" => "Settings…",
+            "Pengidentifikasi, Tag & Abstrak" => "Identifiers, Tags & Abstract",
+            "Penulis" => "Authors",
+            "Penulis (1 per baris: 'Keluarga, Depan' atau satu nama seperti 'Masroni')" => {
+                "Authors (one per line: 'Family, Given' or a single name such as 'Masroni')"
+            }
+            "Perbarui Sitasi & Daftar Pustaka di Word" => "Update Citations & Bibliography in Word",
+            "Pilih minimal satu referensi pada tabel tengah terlebih dahulu." => {
+                "Select at least one reference in the center table first."
+            }
+            "Pilih minimal satu referensi pada tabel terlebih dahulu untuk disisipkan ke Word" => {
+                "Select at least one reference in the table first to insert into Word"
+            }
+            "Pilih referensi terlebih dahulu pada tabel tengah." => {
+                "Select a reference in the center table first."
+            }
+            "Pilih satu referensi saja untuk membuka PDF." => {
+                "Select only one reference to open its PDF."
+            }
+            "Pindahkan ke Sampah" => "Move to Trash",
+            "Pindai & Gabungkan Duplikat…" => "Scan & Merge Duplicates…",
+            "Pintasan Keyboard…" => "Keyboard Shortcuts…",
+            "Pratinjau Kanan" => "Right Preview",
+            "Pratinjau sitasi/daftar pustaka saja; BibTeX & RIS tetap standar." => {
+                "Citation/bibliography preview only; BibTeX & RIS stay standard."
+            }
+            "Pulihkan Cadangan (Gabungkan)…" => "Restore Backup (Merge)…",
+            "Pulihkan dari Sampah" => "Restore from Trash",
+            "Pulihkan ukuran jendela" => "Restore Window Size",
+            "Quick Add" => "Quick Add",
+            "Quick Citation Picker — SitasiRS" => "Quick Citation Picker — SitasiRS",
+            "Referensi ini belum memiliki lampiran PDF." => "This reference has no PDF attachment.",
+            "Rename Ulang" => "Re-rename",
+            "Reset Semua Filter Pencarian" => "Reset All Search Filters",
+            "Retraksi & Peringatan" => "Retractions & Alerts",
+            "Salin" => "Copy",
+            "Salin DOI" => "Copy DOI",
+            "Salin DOI ke Clipboard" => "Copy DOI to Clipboard",
+            "Salin Kutipan + Sitasi" => "Copy Quote + Citation",
+            "Salin Sitasi ke Clipboard" => "Copy Citation to Clipboard",
+            "Sampah" => "Trash",
+            "Sedang menyinkronkan bibliografi di latar belakang..." => {
+                "Syncing bibliography in the background..."
+            }
+            "Segarkan Pustaka" => "Refresh Library",
+            "Sembunyikan Panel Kanan" => "Hide Right Panel",
+            "Sembunyikan Panel Kiri" => "Hide Left Panel",
+            "Simpan PDF dalam subfolder per tahun" => "Store PDFs in per-year subfolders",
+            "Sinkronkan references.bib & references.yml Sekarang" => {
+                "Sync references.bib & references.yml Now"
+            }
+            "Sisipkan Referensi Terpilih ke Word" => "Insert Selected References into Word",
+            "Sisipkan ke Microsoft Word" => "Insert into Microsoft Word",
+            "Sisipkan referensi terpilih ke Microsoft Word" => {
+                "Insert selected references into Microsoft Word"
+            }
+            "Sitasi (in-text)" => "In-text Citation",
+            "Status Baca" => "Reading Status",
+            "Subkoleksi di Koleksi Aktif…" => "Subcollection in Active Collection…",
+            "Tag (pisahkan dengan koma)" => "Tags (comma-separated)",
+            "Tambah Item Manual…" => "Add Manual Item…",
+            "Tambah Referensi Manual" => "Add Manual Reference",
+            "Tambah referensi dari DOI, PMID, URL DOI, atau judul artikel (Ctrl+Shift+A)" => {
+                "Add reference from DOI, PMID, DOI URL, or article title (Ctrl+Shift+A)"
+            }
+            "Tambah referensi secara manual lewat formulir lengkap (Ctrl+Shift+M)" => {
+                "Add reference manually via the full form (Ctrl+Shift+M)"
+            }
+            "Tambah via DOI / Judul…" => "Add via DOI / Title…",
+            "Tambah via DOI / PMID / Judul…" => "Add via DOI / PMID / Title…",
+            "Tambahkan ke Koleksi" => "Add to Collection",
+            "Tampilan" => "View",
+            "Tampilan & Bahasa" => "Appearance & Language",
+            "Tampilkan DOI sebagai Tautan URL" => "Show DOI as URL Link",
+            "Tampilkan DOI sebagai tautan (https://doi.org/...)" => {
+                "Show DOI as a link (https://doi.org/...)"
+            }
+            "Tampilkan Panel Kanan" => "Show Right Panel",
+            "Tampilkan Panel Kiri" => "Show Left Panel",
+            "Tampilkan di Explorer" => "Show in File Explorer",
+            "Tandai Status Retraksi" => "Mark Retraction Status",
+            "Template Nama File PDF (tanpa .pdf)" => "PDF Filename Template (without .pdf)",
+            "Tentang SitasiRS…" => "About SitasiRS…",
+            "Terakhir Ditambahkan" => "Recently Added",
+            "Terang" => "Light",
+            "Tidak ada perubahan yang dapat diulangi (Redo) saat ini." => {
+                "There are no changes to redo right now."
+            }
+            "Tidak ada perubahan yang dapat diurungkan (Undo) saat ini." => {
+                "There are no changes to undo right now."
+            }
+            "Timeout permintaan HTTP (detik)" => "HTTP request timeout (seconds)",
+            "Tips: seret file .pdf, .bib, atau .ris langsung ke jendela." => {
+                "Tip: drag .pdf, .bib, or .ris files directly into the window."
+            }
+            "Token: {year}, {first_author}, {authors_short}, {title}, {short_title}, {journal}, {citekey}, {doi_suffix}" => {
+                "Tokens: {year}, {first_author}, {authors_short}, {title}, {short_title}, {journal}, {citekey}, {doi_suffix}"
+            }
+            "Tools" => "Tools",
+            "Tools SitasiRS" => "SitasiRS Tools",
+            "Traveling Library…" => "Traveling Library…",
+            "Tutup" => "Close",
+            "Tutup jendela" => "Close Window",
+            "Ubah nama PDF otomatis saat metadata berubah" => {
+                "Automatically rename PDF when metadata changes"
+            }
+            "Ubah nama file PDF sesuai template nama file saat ini" => {
+                "Rename PDF file according to the current filename template"
+            }
+            "Ulangi (Redo)" => "Redo",
+            "Unduh PDF Open Access (Legal)" => "Download Open Access PDF (Legal)",
+            "Urungkan (Undo)" => "Undo",
+            "Verifikasi Metadata Online…" => "Verify Metadata Online…",
+            "Verifikasi Metadata Terpilih…" => "Verify Selected Metadata…",
+            "Word" => "Word",
+            "dipilih" => "selected",
+            "referensi dipilih" => "references selected",
+            "Teks pratinjau disalin ke papan klip." => "Preview text copied to clipboard.",
+            "Pratinjau hanya-baca (tidak berupa kotak edit). Klik Salin untuk menyalin ke Word/dokumen." => {
+                "Read-only preview (not an edit box). Click Copy to paste into Word or another document."
+            }
+            "PDF terbuka: hal." => "PDF open: page",
+            "Pakai halaman PDF aktif" => "Use active PDF page",
+            "(0 = tanpa halaman)" => "(0 = no page)",
+            "Kutipan teks dari PDF (opsional)" => "Quoted text from PDF (optional)",
+            "Catatan Anda" => "Your notes",
+            "Simpan Edit Catatan" => "Save Note Edits",
+            "Nama PDF diubah menjadi" => "PDF renamed to",
+            "Gaya" => "Style",
+            "Gaya sitasi aktif" => "Active citation style",
             _ => key,
         },
     }

@@ -31,6 +31,7 @@ SitasiRS adalah aplikasi desktop Windows portabel ringan untuk mengumpulkan refe
    - `PORTABLE_MODE.txt` (**file penanda mode portabel yang sudah aktif secara default** di dalam paket rilis)
    - `README_PORTABLE.txt` (panduan singkat)
    - `LICENSE-MIT` dan `LICENSE-APACHE`
+   > **Catatan jujur tentang paket rilis lama vs build kode sumber saat ini:** Daftar di atas adalah isi arsip GitHub Release `v0.2.0` yang sudah terbit secara historis (`v0.1.0` juga berisi `pdfium.dll` — keduanya memang demikian dan tidak diubah). Pada **kode sumber saat ini (pasca-`v0.2.0`)**, PDFium ditautkan **secara statis di dalam `SitasiRS.exe`** Windows (`pdfium-render` fitur `static` dengan `lib` dari `kernoeb/pdfium-static` `chromium/8196` yang SHA-256-nya diverifikasi), sehingga paket `.zip` portabel baru tetap berjumlah **tepat 6 file flat** tetapi berisi `SitasiRS.exe` (sudah termasuk PDFium — **tanpa `pdfium.dll`**), `PORTABLE_MODE.txt`, `README_PORTABLE.txt`, `THIRD_PARTY_NOTICES.md` (lisensi PDFium BSD-3-Clause ikut disertakan di sini), `LICENSE-MIT`, dan `LICENSE-APACHE`.
 4. **Tentang peringatan Windows SmartScreen.** Karena proyek ini dirilis gratis **tanpa sertifikat *code-signing* komersial**, Windows SmartScreen dapat menampilkan layar *"Windows protected your PC"* pada saat pertama dijalankan.
    - Setelah Anda **sudah memverifikasi hash SHA-256 cocok** dengan `SHA256SUMS.txt` pada langkah 2, klik **`More info`** → **`Run anyway`**.
 5. **Klik `SitasiRS.exe` — langsung jalan.**
@@ -324,11 +325,21 @@ cargo test --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-des
 ```
 
 ```powershell
-# Di Windows (seluruh workspace termasuk desktop-ui & word-bridge-win, persis job build-and-test-windows):
+# Di Windows (persis job build-and-test-windows — PDFium statis tertaut di exe, tanpa pdfium.dll):
+$pdfiumBuildDir = Join-Path $env:LOCALAPPDATA "sitasirs-pdfium-build"
+New-Item -ItemType Directory -Force -Path $pdfiumBuildDir | Out-Null
+curl.exe -L --fail -o "$pdfiumBuildDir\pdfium-windows-x64.lib" "https://github.com/kernoeb/pdfium-static/releases/download/chromium/8196/pdfium-windows-x64.lib"
+$hashLib = (Get-FileHash "$pdfiumBuildDir\pdfium-windows-x64.lib" -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($hashLib -ne "8c0436841454a637523c18d8d6408df7d317aad124e5d9238291f35b746d5684") { throw "SHA-256 pdfium.lib salah: $hashLib" }
+$pdfiumLibDir = Join-Path $pdfiumBuildDir "lib"
+New-Item -ItemType Directory -Force -Path $pdfiumLibDir | Out-Null
+Copy-Item -Force "$pdfiumBuildDir\pdfium-windows-x64.lib" "$pdfiumLibDir\pdfium.lib"
+$env:PDFIUM_STATIC_LIB_PATH = $pdfiumLibDir
+$env:RUSTFLAGS = "-Ctarget-feature=+crt-static -ldylib=gdi32 -ldylib=user32 -ldylib=advapi32"
 cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings
 cargo test --workspace --target x86_64-pc-windows-msvc
 cargo build --release --package sitasirs-desktop-ui --target x86_64-pc-windows-msvc
-# Letakkan pdfium.dll di sebelah SitasiRS.exe (target\x86_64-pc-windows-msvc\release\) sebelum menjalankan smoke:
+# Tidak perlu menaruh pdfium.dll di sebelah SitasiRS.exe — PDFium sudah di dalam biner!
 .\target\x86_64-pc-windows-msvc\release\SitasiRS.exe --version
 .\target\x86_64-pc-windows-msvc\release\SitasiRS.exe --self-check --data-dir "$env:TEMP\sitasirs-selfcheck"
 ```
@@ -352,7 +363,7 @@ Apa saja yang diverifikasi oleh `--self-check`:
 1. Resolusi mode data dir (`--data-dir` eksplisit mengatur root data ke folder yang Anda berikan) dan hak tulis ke root data.
 2. Inisialisasi **SQLite dengan WAL dan FTS5 nyata** (membuat tabel uji/tabel aplikasi, memasukkan baris uji, menjalankan kueri `MATCH` FTS5 untuk membuktikan FTS5 aktif — lalu menghapus data uji di root sementara Anda) serta `PRAGMA wal_checkpoint(TRUNCATE);` saat selesai.
 3. **Render sitasi APA 7 dan IEEE nyata melalui `hayagriva`** terhadap data contoh internal untuk memastikan `csl-engine` bekerja.
-4. **Memuat `pdfium.dll`** melalui `pdfium-render` dari direktori yang sama dengan file `SitasiRS.exe` (`current_exe()`), mengonfirmasi pustaka PDFium dapat dimuat dan diinisialisasi. (Pada Linux untuk keperluan pengujian logika CI, path menyesuaikan `libpdfium.so` — mode self-check rilis Windows memeriksa `pdfium.dll`.)
+4. **Menginisialisasi PDFium asli** melalui `pdfium-render` (`global_pdfium()`): pada **Windows (build kode saat ini)** PDFium diinisialisasi langsung dari pustaka statis yang sudah tertaut di dalam biner (`bind_to_statically_linked_library()`, jadi berjalan walau folder hanya berisi `SitasiRS.exe` tanpa `pdfium.dll`), sedangkan pada **Linux/Ubuntu CI (non-Windows)** PDFium tetap dimuat secara dinamis dari `libpdfium.so` (`bblanchon/pdfium-binaries` `chromium/8206` di folder target/binari). Keberhasilan ditandai baris **`PDFium loaded: OK`**. *(Arsip rilis historis `v0.1.0`/`v0.2.0` yang sudah terbit memang masih memakai `pdfium.dll` dinamis dari folder `SitasiRS.exe`.)*
 5. Menutup semua handle file dengan benar dan keluar dengan exit code `0` tanpa pernah membuka loop GUI (`eframe::run_native` tidak dipanggil pada jalur CLI `--self-check` maupun `--version`).
 
 ---
@@ -361,7 +372,7 @@ Apa saja yang diverifikasi oleh `--self-check`:
 
 - Workflow GitHub Actions:
   - `.github/workflows/ci.yml` — berjalan pada push dan pull request, memiliki blok **`concurrency` dengan `cancel-in-progress: true`** (push baru membatalkan build lama pada ref yang sama untuk menghemat menit Actions), menjalankan format check, pemeriksaan repo bersih Rust (`verify_rust_only`), `clippy` (`clippy::all` `-D warnings` ditambah delapan aturan `clippy::pedantic` terukur yang di-set `deny` di `Cargo.toml` root), unit & integration tests, `cargo deny check` lisensi/advisories, kompilasi fitur Windows `word-bridge-win` dan `desktop-ui` pada `windows-latest`, uji CLI `--self-check`, dan mengunggah paket portabel uji sebagai **GitHub Actions Artifacts** (retensi pendek 7–14 hari) — bukan sebagai commit biner di Git.
-  - `.github/workflows/release-windows.yml` — berjalan hanya ketika tag `v*.*.*` didorong, **tanpa** `cancel-in-progress`, membangun biner rilis Windows x86_64 MSVC, memuat `pdfium.dll` dari arsip resmi `bblanchon/pdfium-binaries` yang hash SHA-256-nya diverifikasi, menjalankan smoke test `--self-check` di runner `windows-latest` **sebelum** paket dipublikasikan, mengemas zip portabel ramping beserta `PORTABLE_MODE.txt`, membuat `SHA256SUMS.txt`, dan membuat **GitHub Release** dengan aset tersebut menggunakan `GITHUB_TOKEN` bawaan GitHub Actions (`permissions: contents: write` — tidak memerlukan secret pribadi!).
+  - `.github/workflows/release-windows.yml` — berjalan hanya ketika tag `v*.*.*` didorong, **tanpa** `cancel-in-progress`, membangun biner rilis Windows x86_64 MSVC dengan PDFium yang **tertaut statis** (`pdfium-windows-x64.lib` dari `kernoeb/pdfium-static` tag `chromium/8196` yang ukuran dan hash SHA-256-nya diverifikasi, `PDFIUM_STATIC_LIB_PATH` dan `RUSTFLAGS=-Ctarget-feature=+crt-static -ldylib=gdi32 -ldylib=user32 -ldylib=advapi32`), menjalankan smoke test `--version` dan `--self-check` (termasuk dari folder yang hanya berisi `SitasiRS.exe` tanpa `pdfium.dll` dan mode portabel `./data/`) di runner `windows-latest` **sebelum** paket dipublikasikan, mengemas zip portabel **tepat 6 file** (`SitasiRS.exe`, `PORTABLE_MODE.txt`, `README_PORTABLE.txt`, `THIRD_PARTY_NOTICES.md`, `LICENSE-MIT`, `LICENSE-APACHE` — tanpa `pdfium.dll`, dengan lisensi PDFium tetap disertakan di `THIRD_PARTY_NOTICES.md`), membuat `SHA256SUMS.txt`, dan membuat **GitHub Release** dengan aset tersebut menggunakan `GITHUB_TOKEN` bawaan GitHub Actions (`permissions: contents: write` — tidak memerlukan secret pribadi!).
 - Seluruh job memakai `runs-on: ubuntu-latest` atau `runs-on: windows-latest` (**tanpa runner berbayar, self-hosted, atau SaaS CI berbayar**). Caching dependensi memakai **`Swatinem/rust-cache@v2`**.
 - Lisensi proyek: **`MIT OR Apache-2.0`** — lihat `LICENSE-MIT` dan `LICENSE-APACHE`. Font bundel dan berkas XML `.csl`/locale resmi memiliki lisensinya masing-masing yang ramah distribusi (OFL 1.1 dan CSL lisensi atribusi non-kode) — dibaca rinci di **`THIRD_PARTY_NOTICES.md`**.
 - Desain proyek, skema database lengkap, kontrak `WordDocumentPort`, ADR, dan kontrak server **MCP lokal read-only untuk masa depan (yang memang tidak dibangun di v0.1.0 sesuai §5.7.8)** didokumentasikan di [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) dan [`docs/DECISIONS.md`](docs/DECISIONS.md).
@@ -374,4 +385,4 @@ Kode aplikasi SitasiRS dilisensikan di bawah salah satu dari dua lisensi berikut
 - Lisensi MIT ([`LICENSE-MIT`](LICENSE-MIT))
 - Lisensi Apache, Versi 2.0 ([`LICENSE-APACHE`](LICENSE-APACHE))
 
-Menggunakan perangkat lunak eksternal `pdfium.dll` (lisensi BSD-3-Clause / Apache-2.0 berlaku dari PDFium dan dependensinya — lisensi file biner PDFium tidak disalin ke repositori sebagai kode aplikasi, melainkan diambil dari rilis resmi `bblanchon/pdfium-binaries` saat build rilis di CI) dan SQLite (`rusqlite` bundled — domain publik SQLite). Atribusi data pihak ketiga selengkapnya di [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+Menggunakan PDFium (pustaka C/C++ PDF open source dari `https://pdfium.googlesource.com/pdfium/`, lisensi **BSD-3-Clause** serta komponen `Apache-2.0` terkait; pada build Windows saat ini PDFium tertaut **statis** ke dalam `SitasiRS.exe` dari `pdfium-windows-x64.lib` rilis terpin `kernoeb/pdfium-static` `chromium/8196` tanpa `pdfium.dll` terpisah, sedangkan test Ubuntu CI memuat `libpdfium.so` dinamis dari `bblanchon/pdfium-binaries` `chromium/8206` — tidak disalin ke repositori Git sebagai biner) dan SQLite (`rusqlite` bundled — domain publik SQLite). Teks lisensi PDFium lengkap serta atribusi data pihak ketiga lainnya disertakan utuh di [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) (yang juga disertakan di dalam paket `.zip` baru).

@@ -4,7 +4,7 @@
 
 ## Hukum Teknis
 1. **Kode aplikasi 100% Rust** di `crates/` dan `tools/` — tanpa JS/TS, HTML/CSS UI, Electron/WebView permanen, Python, C#, Java/Kotlin, atau makro VBA `.dotm`.
-   - Pengecualian FFI eksternal yang diizinkan §1: `rusqlite` (`bundled`, SQLite C amalgamation — FTS5 sudah dikompilasi oleh `libsqlite3-sys` pada mode `bundled`) dan `pdfium.dll` melalui `pdfium-render`.
+   - Pengecualian FFI eksternal yang diizinkan §1: `rusqlite` (`bundled`, SQLite C amalgamation — FTS5 sudah dikompilasi oleh `libsqlite3-sys` pada mode `bundled`) dan PDFium melalui `pdfium-render` (pada Windows build pasca-`v0.2.0` PDFium tertaut statis ke dalam `SitasiRS.exe` tanpa `pdfium.dll`; non-Windows CI memuat `libpdfium.so` dinamis; rilis historis `v0.1.0`/`v0.2.0` memakai `pdfium.dll`).
 2. **Portabel dulu:** `PORTABLE_MODE.txt` ada di sebelah `.exe` → root data `<dir_exe>/data/`; `--data-dir <PATH>` menang atas semua; tanpa marker → `%LOCALAPPDATA%\SitasiRS\`.
    - Path PDF di SQLite selalu **relatif terhadap root data** (contoh `pdfs/2024_Masroni_....pdf`).
    - Saat keluar: `PRAGMA wal_checkpoint(TRUNCATE);`.

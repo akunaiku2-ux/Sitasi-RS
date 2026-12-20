@@ -2,8 +2,8 @@
 //!
 //! - Validasi magic 5 byte `%PDF-` (`Stage 0`).
 //! - Perhitungan SHA-256 (`storage::import_pdf` / fungsi lokal `sha256_hex`).
-//! - Pemuatan `pdfium.dll` / `libpdfium.so` di samping executable (`std::env::current_exe()`) dan lewat
-//!   binding path eksplisit (`load_from_explicit_path` / `global_pdfium`).
+//! - Pada Windows PDFium tertaut statis ke `SitasiRS.exe` (`global_pdfium()` lewat `bind_to_statically_linked_library()`),
+//!   sedangkan di Linux/non-Windows `libpdfium.so` dimuat dinamis dari samping executable (`global_pdfium()`).
 //! - Ekstraksi metadata `/Info` (Title, Author, Subject, Keywords), URL DOI dari link URI annotation
 //!   halaman 1–2, teks halaman 1–2 (`clean_pdf_hyphenation`), deteksi PDF hasil *scan*.
 //! - Heuristik konteks Indonesia/OJS (`id-norm::infer_title_from_first_page`, pola `Vol`, `No`, `hal.`,

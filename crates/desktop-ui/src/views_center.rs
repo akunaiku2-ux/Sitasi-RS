@@ -6,6 +6,7 @@ use egui_extras::{Column, TableBuilder};
 use sitasirs_core_model::VerificationStatus;
 
 use crate::app::SitasiRsApp;
+use crate::i18n::tr;
 use crate::icons::{IconKind, paint_icon, paint_sort_marker, paint_status_dot};
 use crate::logic::collection_breadcrumb;
 use crate::state::{
@@ -13,9 +14,10 @@ use crate::state::{
     sort_col_label, status_filter_label,
 };
 use crate::theme::{AppPalette, palette_for};
-use crate::widgets::{ellipsize_text, icon_tool_button, label_tool_button, mix_color};
-
-const ROW_H: f32 = 26.0;
+use crate::widgets::{
+    ellipsize_text, icon_tool_button, label_tool_button, menu_item, menu_item_tip, mix_color,
+    primary_button,
+};
 
 struct RowData {
     id: String,
@@ -278,6 +280,7 @@ impl SitasiRsApp {
     }
 
     fn render_empty_state(&mut self, ui: &mut Ui, pal: &AppPalette) {
+        let lang = self.cfg.language;
         let filtered_or_scope = self.has_active_filters() || !matches!(self.nav, NavSelection::All);
 
         let h = ui.available_height().max(160.0);
@@ -311,8 +314,8 @@ impl SitasiRsApp {
                 ui.add_space(14.0);
 
                 ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 6.0;
-                    if label_tool_button(ui, pal, IconKind::Globe, "DOI/Judul…", true, true).clicked()
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    if primary_button(ui, pal, tr(lang, "Tambah via DOI / Judul…"), true).clicked()
                     {
                         self.open_quick_add_modal(None);
                     }
@@ -435,11 +438,15 @@ impl SitasiRsApp {
         ui.visuals_mut().selection.bg_fill = mix_color(pal.bg_main, pal.accent, 0.11);
         ui.visuals_mut().selection.stroke.color = pal.accent;
 
+        let lang = self.cfg.language;
+        let row_h = if self.cfg.compact_rows { 26.0 } else { 28.0 };
+
         let mut tbuilder = TableBuilder::new(ui)
             .id_salt("sitasi_refs_table")
             .striped(true)
             .resizable(true)
             .sense(Sense::click_and_drag())
+            .cell_layout(Layout::left_to_right(Align::Center).with_main_align(Align::Min))
             .cell_margin(egui::Margin::symmetric(6, 0))
             .auto_shrink([false, false])
             .min_scrolled_height(100.0)
@@ -456,18 +463,21 @@ impl SitasiRsApp {
         tbuilder
             .header(26.0, |mut header| {
                 header.col(|ui| {
-                    ui.label(
-                        RichText::new("Status")
-                            .size(11.5)
-                            .strong()
-                            .color(pal.text_secondary),
+                    ui.add(
+                        Label::new(
+                            RichText::new(tr(lang, "Status"))
+                                .size(11.5)
+                                .strong()
+                                .color(pal.text_secondary),
+                        )
+                        .truncate(),
                     );
                 });
                 for (ck, lbl) in [
-                    (SortCol::Title, "Judul"),
-                    (SortCol::Authors, "Penulis"),
-                    (SortCol::Year, "Tahun"),
-                    (SortCol::Journal, "Jurnal"),
+                    (SortCol::Title, tr(lang, "Judul")),
+                    (SortCol::Authors, tr(lang, "Penulis")),
+                    (SortCol::Year, tr(lang, "Tahun")),
+                    (SortCol::Journal, tr(lang, "Jurnal")),
                 ] {
                     let active = sort_col_now == ck;
                     let fg = if active {
@@ -500,7 +510,7 @@ impl SitasiRsApp {
                 }
             })
             .body(|body| {
-                body.rows(ROW_H, rows_data.len(), |mut row| {
+                body.rows(row_h, rows_data.len(), |mut row| {
                     let idx = row.index();
                     let Some(rd) = rows_data.get(idx) else {
                         return;
@@ -514,8 +524,8 @@ impl SitasiRsApp {
                             let cell_r = ui.max_rect();
                             ui.painter().rect_filled(
                                 Rect::from_min_max(
-                                    Pos2::new(cell_r.left(), cell_r.top()),
-                                    Pos2::new(cell_r.left() + 3.0, cell_r.bottom()),
+                                    Pos2::new(cell_r.left() - 6.0, cell_r.top()),
+                                    Pos2::new(cell_r.left() - 3.0, cell_r.bottom()),
                                 ),
                                 0.0,
                                 pal.accent,
@@ -523,9 +533,6 @@ impl SitasiRsApp {
                         }
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 4.0;
-                            if is_primary {
-                                ui.add_space(3.0);
-                            }
                             paint_status_dot(ui, rd.status_color, 3.5);
                             ui.add(
                                 Label::new(
@@ -617,7 +624,7 @@ impl SitasiRsApp {
 
                     // Menu konteks baris lengkap
                     resp.clone().context_menu(|ui| {
-                        ui.set_min_width(250.0);
+                        ui.set_min_width(270.0);
                         let label_top: String = rd.title.chars().take(44).collect();
                         ui.label(
                             RichText::new(label_top)
@@ -627,79 +634,153 @@ impl SitasiRsApp {
                         );
                         if target_ids.len() > 1 {
                             ui.label(
-                                RichText::new(format!("{} referensi dipilih", target_ids.len()))
-                                    .size(10.5)
-                                    .color(pal.text_secondary),
+                                RichText::new(format!(
+                                    "{} {}",
+                                    target_ids.len(),
+                                    tr(lang, "referensi dipilih")
+                                ))
+                                .size(10.5)
+                                .color(pal.text_secondary),
                             );
                         }
                         ui.separator();
-                        if ui.button("Sisipkan ke Microsoft Word").clicked() {
+                        if menu_item(
+                            ui,
+                            pal,
+                            Some(IconKind::Word),
+                            tr(lang, "Sisipkan ke Microsoft Word"),
+                            "",
+                            true,
+                        ) {
                             cmds.push(RowCmd::WordInsert(target_ids.clone()));
-                            ui.close();
                         }
-                        if ui.button("Salin Sitasi ke Clipboard").clicked() {
+                        if menu_item(
+                            ui,
+                            pal,
+                            Some(IconKind::Quote),
+                            tr(lang, "Salin Sitasi ke Clipboard"),
+                            "",
+                            true,
+                        ) {
                             cmds.push(RowCmd::CopyCitation(target_ids.clone()));
-                            ui.close();
                         }
-                        if ui.button("Salin DOI").clicked() {
+                        if menu_item(
+                            ui,
+                            pal,
+                            Some(IconKind::Copy),
+                            tr(lang, "Salin DOI"),
+                            "",
+                            true,
+                        ) {
                             cmds.push(RowCmd::CopyDoi(target_ids.clone()));
-                            ui.close();
                         }
-                        if ui.button("Buka DOI / URL di Browser").clicked() {
+                        if menu_item(
+                            ui,
+                            pal,
+                            Some(IconKind::OpenExternal),
+                            tr(lang, "Buka DOI / URL di Browser"),
+                            "",
+                            true,
+                        ) {
                             cmds.push(RowCmd::OpenBrowser(target_ids.clone()));
-                            ui.close();
                         }
                         ui.separator();
-                        if ui
-                            .add_enabled(
-                                target_ids.len() == 1 && rd.has_pdf,
-                                egui::Button::new("Buka PDF"),
-                            )
-                            .clicked()
-                        {
+                        let can_open_pdf = target_ids.len() == 1 && rd.has_pdf;
+                        let pdf_tip = if can_open_pdf {
+                            ""
+                        } else if !rd.has_pdf {
+                            tr(lang, "Referensi ini belum memiliki lampiran PDF.")
+                        } else {
+                            tr(lang, "Pilih satu referensi saja untuk membuka PDF.")
+                        };
+                        if menu_item_tip(
+                            ui,
+                            pal,
+                            Some(IconKind::FilePdf),
+                            tr(lang, "Buka PDF"),
+                            "",
+                            can_open_pdf,
+                            pdf_tip,
+                        ) {
                             cmds.push(RowCmd::OpenPdf(rd.id.clone()));
-                            ui.close();
                         }
-                        if ui.button("Edit Metadata (Panel Kanan)").clicked() {
+                        if menu_item(
+                            ui,
+                            pal,
+                            Some(IconKind::Pen),
+                            tr(lang, "Edit Metadata (Panel Kanan)"),
+                            "",
+                            true,
+                        ) {
                             cmds.push(RowCmd::EditOne(rd.id.clone()));
-                            ui.close();
                         }
-                        if ui.button("Verifikasi Metadata Online…").clicked() {
+                        if menu_item(
+                            ui,
+                            pal,
+                            Some(IconKind::ShieldAlert),
+                            tr(lang, "Verifikasi Metadata Online…"),
+                            "",
+                            true,
+                        ) {
                             cmds.push(RowCmd::Verify(target_ids.clone()));
-                            ui.close();
                         }
                         ui.separator();
-                        ui.menu_button("Masukkan ke Koleksi", |ui| {
-                            ui.set_min_width(200.0);
+                        ui.menu_button(tr(lang, "Masukkan ke Koleksi"), |ui| {
+                            ui.set_min_width(220.0);
                             if cols_for_menu.is_empty() {
-                                ui.label("Belum ada koleksi.");
+                                ui.label(tr(lang, "Belum ada koleksi."));
                             }
                             for col in &cols_for_menu {
-                                if ui.button(&col.name).clicked() {
+                                if menu_item(ui, pal, Some(IconKind::Folder), &col.name, "", true) {
                                     cmds.push(RowCmd::AddToCol(col.id.clone(), target_ids.clone()));
-                                    ui.close();
                                 }
                             }
                         });
                         if let Some(acid) = &active_col_id {
-                            if ui.button("Keluarkan dari Koleksi Ini").clicked() {
+                            if menu_item(
+                                ui,
+                                pal,
+                                Some(IconKind::FolderOpen),
+                                tr(lang, "Keluarkan dari Koleksi Ini"),
+                                "",
+                                true,
+                            ) {
                                 cmds.push(RowCmd::RemoveFromCol(acid.clone(), target_ids.clone()));
-                                ui.close();
                             }
                         }
                         ui.separator();
                         if is_trash_nav {
-                            if ui.button("Pulihkan dari Sampah").clicked() {
+                            if menu_item(
+                                ui,
+                                pal,
+                                Some(IconKind::Undo),
+                                tr(lang, "Pulihkan dari Sampah"),
+                                "",
+                                true,
+                            ) {
                                 cmds.push(RowCmd::RestoreTrash(target_ids.clone()));
-                                ui.close();
                             }
-                            if ui.button("Hapus Permanen…").clicked() {
+                            if menu_item(
+                                ui,
+                                pal,
+                                Some(IconKind::Trash),
+                                tr(lang, "Hapus Permanen…"),
+                                "",
+                                true,
+                            ) {
                                 cmds.push(RowCmd::PermDelete(target_ids.clone()));
-                                ui.close();
                             }
-                        } else if ui.button("Pindahkan ke Sampah").clicked() {
-                            cmds.push(RowCmd::MoveTrash(target_ids.clone()));
-                            ui.close();
+                        } else {
+                            if menu_item(
+                                ui,
+                                pal,
+                                Some(IconKind::Trash),
+                                tr(lang, "Pindahkan ke Sampah"),
+                                "",
+                                true,
+                            ) {
+                                cmds.push(RowCmd::MoveTrash(target_ids.clone()));
+                            }
                         }
                     });
 
