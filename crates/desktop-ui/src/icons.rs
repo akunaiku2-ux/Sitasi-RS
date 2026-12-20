@@ -567,7 +567,7 @@ pub(crate) fn paint_icon(p: &Painter, rect: Rect, kind: IconKind, color: Color32
         }
         IconKind::Star => {
             let mut pts = Vec::with_capacity(10);
-            for i in 0..10 {
+            for i in 0..10_u32 {
                 let radius = if i.is_multiple_of(2) { 9.0 } else { 4.2 };
                 let ang = -std::f32::consts::FRAC_PI_2 + ((i as f32) * std::f32::consts::PI) / 5.0;
                 pts.push(pnt(12.0 + radius * ang.cos(), 12.5 + radius * ang.sin()));

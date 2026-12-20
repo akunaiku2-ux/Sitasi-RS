@@ -20,7 +20,7 @@ impl SitasiRsApp {
         let mut do_cancel_qa = false;
 
         egui::Window::new("Tambah Referensi Cepat (Quick Add)")
-            .id(egui::Id::new("win_quick_add_entry"))
+            .id(egui::Id::unique("win_quick_add_entry"))
             .open(&mut is_open)
             .collapsible(false)
             .resizable(true)
@@ -134,7 +134,7 @@ impl SitasiRsApp {
             let mut do_create = false;
             let mut do_cancel_new = false;
             egui::Window::new("Koleksi Baru")
-                .id(egui::Id::new("win_new_collection"))
+                .id(egui::Id::unique("win_new_collection"))
                 .open(&mut is_open)
                 .collapsible(false)
                 .resizable(false)
@@ -198,7 +198,7 @@ impl SitasiRsApp {
             let mut do_ren = false;
             let mut do_cancel_ren = false;
             egui::Window::new("Ganti Nama Koleksi")
-                .id(egui::Id::new("win_rename_collection"))
+                .id(egui::Id::unique("win_rename_collection"))
                 .open(&mut is_open)
                 .collapsible(false)
                 .resizable(false)
@@ -249,7 +249,7 @@ impl SitasiRsApp {
             let mut do_del = false;
             let mut do_cancel = false;
             egui::Window::new("Konfirmasi Hapus Koleksi")
-                .id(egui::Id::new("win_confirm_delete_col"))
+                .id(egui::Id::unique("win_confirm_delete_col"))
                 .collapsible(false)
                 .resizable(false)
                 .default_width(410.0)
@@ -306,7 +306,7 @@ impl SitasiRsApp {
             let mut do_empty = false;
             let mut do_cancel = false;
             egui::Window::new("Konfirmasi Kosongkan Sampah")
-                .id(egui::Id::new("win_empty_trash"))
+                .id(egui::Id::unique("win_empty_trash"))
                 .collapsible(false)
                 .resizable(false)
                 .default_width(410.0)
@@ -360,7 +360,7 @@ impl SitasiRsApp {
             let mut do_del = false;
             let mut do_cancel = false;
             egui::Window::new("Konfirmasi Hapus Permanen")
-                .id(egui::Id::new("win_perm_delete"))
+                .id(egui::Id::unique("win_perm_delete"))
                 .collapsible(false)
                 .resizable(false)
                 .default_width(410.0)
@@ -415,7 +415,7 @@ impl SitasiRsApp {
             let mut is_open = self.about_open;
             let mut close_btn = false;
             egui::Window::new("Tentang SitasiRS")
-                .id(egui::Id::new("win_about_sitasirs"))
+                .id(egui::Id::unique("win_about_sitasirs"))
                 .open(&mut is_open)
                 .collapsible(false)
                 .resizable(true)
@@ -488,7 +488,7 @@ impl SitasiRsApp {
             let mut is_open = self.shortcuts_open;
             let mut close_btn = false;
             egui::Window::new("Pintasan Keyboard & Tips")
-                .id(egui::Id::new("win_shortcuts_list"))
+                .id(egui::Id::unique("win_shortcuts_list"))
                 .open(&mut is_open)
                 .collapsible(false)
                 .resizable(true)

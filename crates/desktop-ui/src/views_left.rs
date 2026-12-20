@@ -397,7 +397,7 @@ impl SitasiRsApp {
         );
         let btn_resp = ui.interact(
             btn_rect,
-            ui.id().with("footer_quick_picker"),
+            ui.scope_id().with("footer_quick_picker"),
             Sense::click(),
         );
         let bg = if btn_resp.hovered() {

@@ -259,7 +259,7 @@ impl SitasiRsApp {
                                 if r.retraction_note.trim().is_empty() {
                                     "Artikel ini memiliki status retraksi/pernyataan kekhawatiran."
                                 } else {
-                                    r.retraction_note.clone()
+                                    r.retraction_note.as_str()
                                 }
                             ))
                             .size(11.5)

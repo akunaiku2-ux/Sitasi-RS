@@ -578,7 +578,7 @@ impl SitasiRsApp {
             let mut tint = egui::Color32::from_rgba_unmultiplied(bg.r(), bg.g(), bg.b(), 222);
             tint = crate::widgets::mix_color(tint, pal.accent, 0.07);
             let screen = ctx.content_rect();
-            egui::Area::new(egui::Id::new("sitasi_drop_overlay"))
+            egui::Area::new(egui::Id::unique("sitasi_drop_overlay"))
                 .order(egui::Order::Foreground)
                 .interactable(false)
                 .show(ctx, |ui| {
@@ -794,7 +794,7 @@ impl SitasiRsApp {
     }
 
     pub(crate) fn persist_cfg(&mut self) {
-        if let Err(e) = save_config(&self.layout, &self.cfg) {
+        if let Err(e) = save_config(&self.data_root, &self.cfg) {
             self.status_message = format!("Gagal menyimpan file pengaturan: {e}");
         }
     }
