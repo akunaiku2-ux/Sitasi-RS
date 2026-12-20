@@ -181,7 +181,10 @@ impl<'a> Cursor<'a> {
     ) -> Result<String, FormatError> {
         self.skip_ws();
         match self.peek() {
-            Some('{') => Ok(self.read_braced_inner()?),
+            Some('{') => {
+                let inner = self.read_braced_inner()?;
+                Ok(inner.trim_matches('"').to_string())
+            }
             Some('"') => Ok(self.read_quoted()?),
             Some('}') | Some(')') | None => Ok(String::new()),
             Some(_) => {

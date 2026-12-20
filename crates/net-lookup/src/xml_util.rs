@@ -223,7 +223,7 @@ pub fn parse_ymd_string(raw: &str) -> (Option<i32>, Option<u32>, Option<u32>) {
     if s.is_empty() {
         return (None, None, None);
     }
-    let clean = s.replace('/', "-").replace('.', "-");
+    let clean = s.replace(['/', '.'], "-");
     let parts: Vec<&str> = clean
         .split('-')
         .map(str::trim)

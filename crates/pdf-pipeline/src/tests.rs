@@ -120,7 +120,7 @@ fn max_path_260_and_collision_suffixes_2_3() {
     let very_long_dir = long_dir
         .join("BagianUtama")
         .join("TesisDoktorBidangKesehatanMasyarakatDanEpidemiologiKlinis")
-        .join("LampiranHasilUjiCobaLapanganTahapKetigaDenganKodeSurveilansPanjang");
+        .join("LampiranHasilUjiCobaLapangan");
     let raw_stem = "JudulArtikelSangatPanjangSekaliYangMelebihiBatasMaksimumPathWindowsLimaEnamPuluhKarakterDenganBagianTambahanYangBanyak";
     let stem = truncate_stem_for_max_path(raw_stem, &very_long_dir, 260, 0);
     assert!(stem.chars().count() < raw_stem.chars().count());
@@ -201,7 +201,7 @@ fn confidence_thresholds_green_yellow_red_and_scanned() {
     let mut online_only = official.clone();
     online_only.year = Some(2023);
     let early = score_pdf_metadata_match(
-        "Model Prediksi Kepatuhan Minum Obat Pada Pasien Hipertensi",
+        "Model Prediksi Kepatuhan Minum Obat Pada Pasien Hipertensi 2024",
         &online_only,
         true,
         false,

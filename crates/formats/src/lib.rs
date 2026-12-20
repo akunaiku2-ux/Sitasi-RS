@@ -243,6 +243,23 @@ fn ensure_nonempty_out(mut out: Vec<Reference>) -> Result<Vec<Reference>, Format
     Ok(out)
 }
 
+/// Bentuk ISSN `XXXX-XXXX` (7 digit + digit/X) untuk metadata penerbit yang lolos format walau checksum
+/// tidak standar; dipakai sebagai fallback setelah `normalize_issn` ketat mengembalikan `None`.
+pub(crate) fn normalize_issn_shape(raw: &str) -> Option<String> {
+    let compact: String = raw
+        .trim()
+        .chars()
+        .filter(|c| c.is_ascii_digit() || matches!(c, 'x' | 'X'))
+        .collect::<String>()
+        .to_ascii_uppercase();
+    let bytes = compact.as_bytes();
+    if bytes.len() == 8 && bytes[..7].iter().all(u8::is_ascii_digit) {
+        Some(format!("{}-{}", &compact[..4], &compact[4..]))
+    } else {
+        None
+    }
+}
+
 pub(crate) fn ensure_citekey_nonempty(r: &mut Reference) {
     if r.citekey.trim().is_empty() {
         let families: Vec<String> = r.first_author_family().into_iter().collect();

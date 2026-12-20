@@ -331,10 +331,7 @@ fn build_report(
                 }
             }
             let tl = r.title.trim().to_lowercase();
-            if !tl.is_empty() && (sum.titles_lower.contains(&tl) || doc_lower.contains(&tl)) {
-                return false;
-            }
-            true
+            tl.is_empty() || (!sum.titles_lower.contains(&tl) && !doc_lower.contains(&tl))
         })
         .map(to_audit_item)
         .collect();

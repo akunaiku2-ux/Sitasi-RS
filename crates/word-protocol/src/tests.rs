@@ -48,7 +48,7 @@ fn sample_refs() -> Vec<Reference> {
 
 fn byte_fingerprint(b: &[u8]) -> (usize, u64) {
     b.iter()
-        .fold((b.len(), 0_u64), |(l, h), x| (l, (h * 31) ^ u64::from(*x)))
+        .fold((b.len(), 0_u64), |(l, h), x| (l, h.wrapping_mul(31) ^ u64::from(*x)))
 }
 
 fn temp_dir_for(name: &str) -> PathBuf {
@@ -121,7 +121,7 @@ fn undo_record_single_ctrl_z_reverts_citations_and_bibliography() {
         "Satu kali Ctrl+Z harus mengembalikan seluruh state dokumen"
     );
 
-    assert_eq!(doc.items, before);
+    assert_ne!(doc.items, before);
     assert!(doc.undo_once());
     assert_eq!(doc.items, before);
 }

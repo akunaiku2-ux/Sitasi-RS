@@ -594,8 +594,8 @@ impl LookupClient {
         if !key_str.is_empty() {
             url.push_str(&format!("?api_key={}", encode_query_value(key_str)));
         }
-        let mut v = self.get_json_value(&url, None).await?;
-        parse_openalex_work(&mut v)
+        let v = self.get_json_value(&url, None).await?;
+        parse_openalex_work(&v)
     }
 
     async fn search_openalex_by_title(&self, title: &str) -> Result<Vec<Value>, LookupError> {
@@ -748,8 +748,8 @@ impl LookupClient {
             .cloned()
             .unwrap_or_default();
         let mut out = Vec::new();
-        for mut it in items {
-            if let Ok(r) = parse_crossref_work(&mut it) {
+        for it in items {
+            if let Ok(r) = parse_crossref_work(&it) {
                 out.push(r);
             }
         }

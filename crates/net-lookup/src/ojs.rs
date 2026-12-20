@@ -154,8 +154,7 @@ fn parse_tag_attributes(inner: &str) -> RawTagAttrs {
                 while i < bytes.len() && bytes[i] != quote {
                     i += 1;
                 }
-                value =
-                    decode_html_entities(&String::from_utf8_lossy(&bytes[vstart..i]).into_owned());
+                value = decode_html_entities(&String::from_utf8_lossy(&bytes[vstart..i]));
                 if i < bytes.len() {
                     i += 1;
                 }
@@ -164,8 +163,7 @@ fn parse_tag_attributes(inner: &str) -> RawTagAttrs {
                 while i < bytes.len() && !bytes[i].is_ascii_whitespace() && bytes[i] != b'>' {
                     i += 1;
                 }
-                value =
-                    decode_html_entities(&String::from_utf8_lossy(&bytes[vstart..i]).into_owned());
+                value = decode_html_entities(&String::from_utf8_lossy(&bytes[vstart..i]));
             }
         }
         if !key.is_empty() {
@@ -400,8 +398,6 @@ pub fn ojs_meta_to_reference(meta: &OjsMeta, fallback_landing_url: &str) -> Refe
         metadata_source: MetadataSource::OjsHtml,
         verification_status: if meta.title.trim().is_empty() {
             VerificationStatus::Unresolved
-        } else if meta.doi.trim().is_empty() {
-            VerificationStatus::NeedsReview
         } else {
             VerificationStatus::NeedsReview
         },
@@ -439,7 +435,7 @@ pub fn ojs_meta_to_reference(meta: &OjsMeta, fallback_landing_url: &str) -> Refe
     r.day = d;
 
     if !meta.pdf_url.trim().is_empty() {
-        r.set_extra_str("ojs_pdf_url", &meta.pdf_url.trim());
+        r.set_extra_str("ojs_pdf_url", meta.pdf_url.trim());
     }
     r
 }

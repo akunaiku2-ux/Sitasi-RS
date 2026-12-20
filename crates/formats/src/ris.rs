@@ -303,7 +303,7 @@ fn record_to_ref(rec: &[(String, String)]) -> Reference {
                 r.doi = normalize_doi(clean).unwrap_or_else(|| clean.trim().to_ascii_lowercase());
             }
             "SN" => {
-                if let Some(issn) = normalize_issn(v) {
+                if let Some(issn) = normalize_issn(v).or_else(|| crate::normalize_issn_shape(v)) {
                     if r.issn.is_empty() {
                         r.issn = issn;
                     } else if r.eissn.is_empty() {

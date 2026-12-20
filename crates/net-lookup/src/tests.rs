@@ -397,11 +397,11 @@ async fn openalex_parse_and_unpaywall_order_oa_chain_and_pdf_download_verificati
     assert!(source.contains("OpenAlex"));
 
     // Uji parser abstrak inverted-index OpenAlex secara langsung juga.
-    let mut oa_val = json!({
+    let oa_val = json!({
         "title": "Judul Uji",
         "abstract_inverted_index": {"kedua": [1], "pertama": [0], "ketiga": [2]}
     });
-    let oar = parse_openalex_work(&mut oa_val).expect("openalex parse");
+    let oar = parse_openalex_work(&oa_val).expect("openalex parse");
     assert_eq!(oar.abstract_text, "pertama kedua ketiga");
 
     let _ = std::fs::remove_dir_all(&tmp_dir);

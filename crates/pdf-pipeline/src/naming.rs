@@ -149,7 +149,7 @@ pub fn truncate_stem_for_max_path(
     let budget = max_path
         .saturating_sub(dir_chars)
         .saturating_sub(1 + 4 + reserve_for_suffix)
-        .clamp(12, 220);
+        .min(220);
     let count = stem.chars().count();
     if count <= budget {
         let trimmed = stem.trim_end_matches([' ', '.', '_']).to_string();
@@ -168,7 +168,7 @@ pub fn truncate_stem_for_max_path(
     }
     let cleaned = taken.trim_end_matches([' ', '.', '_']).to_string();
     if cleaned.is_empty() {
-        stem.chars().take(budget.max(4)).collect()
+        stem.chars().take(budget).collect()
     } else {
         cleaned
     }

@@ -126,7 +126,7 @@ fn record_to_ref(rec: &[(String, String)]) -> Reference {
                 }
             }
             "IS" => {
-                if let Some(issn) = normalize_issn(v) {
+                if let Some(issn) = normalize_issn(v).or_else(|| crate::normalize_issn_shape(v)) {
                     if r.issn.is_empty() {
                         r.issn = issn;
                     }

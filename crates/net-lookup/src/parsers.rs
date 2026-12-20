@@ -1041,10 +1041,9 @@ fn expand_medline_pages(raw: &str) -> String {
         && last.chars().all(|c| c.is_ascii_digit())
         && !first.is_empty()
     {
-        if first.len() > last.len() {
-            let need = first.len() - last.len();
-            let prefix = &first[..first.len() - need];
-            let candidate = format!("{prefix}{last}");
+        if !last.is_empty() && first.len() > last.len() {
+            let keep = first.len() - last.len();
+            let candidate = format!("{}{last}", &first[..keep]);
             return format!("{first}-{candidate}");
         }
     }

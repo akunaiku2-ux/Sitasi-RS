@@ -81,7 +81,7 @@ pub fn parse_enw(text: &str) -> Result<Vec<Reference>, FormatError> {
         let bytes = trimmed.as_bytes();
         if bytes.len() >= 2 && bytes[0] == b'%' && bytes[1].is_ascii() {
             let ch = bytes[1] as char;
-            if ch.is_ascii_alphanumeric() || ch == '_' {
+            if ch.is_ascii_alphanumeric() || ch == '_' || ch == '@' {
                 if ch == '0' {
                     if !cur.is_empty() {
                         groups.push(std::mem::take(&mut cur));
@@ -209,7 +209,7 @@ fn group_to_ref(g: &[(char, String)]) -> Reference {
                 }
             }
             '@' => {
-                if let Some(issn) = normalize_issn(v) {
+                if let Some(issn) = normalize_issn(v).or_else(|| crate::normalize_issn_shape(v)) {
                     if r.issn.is_empty() {
                         r.issn = issn;
                     } else if r.eissn.is_empty() {

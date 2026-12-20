@@ -471,11 +471,8 @@ impl ComSession {
             as_dispatch(&f1)?
         };
 
-        write_field_result(
-            &field,
-            &[spec.display_spans.clone()],
-            &spec.paragraph_format,
-        )?;
+        let para_fmt = spec.paragraph_format.unwrap_or(ParagraphFormatSpec::plain());
+        write_field_result(&field, &[spec.display_spans.clone()], &para_fmt)?;
         Ok(())
     }
 
@@ -532,9 +529,9 @@ impl ComSession {
                 Some(s) => s,
                 None => continue,
             };
-            let mut chain: Vec<IDispatch> = vec![first_sr];
             // `NextStoryRange` menghubungkan beberapa story (mis. beberapa bagian footnote) bila ada.
             let mut cur = first_sr.clone();
+            let mut chain: Vec<IDispatch> = vec![first_sr];
             for _ in 0..16 {
                 let next = get_prop(&cur, "NextStoryRange")
                     .ok()

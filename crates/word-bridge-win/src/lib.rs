@@ -215,7 +215,7 @@ impl WordDocumentPort for WordBridge {
         #[cfg(windows)]
         {
             self.inner
-                .run_sync(|s| s.document_name())
+                .run_sync(|s| Ok(s.document_name()))
                 .unwrap_or_else(|_| "Dokumen Word (tidak terhubung)".to_string())
         }
         #[cfg(not(windows))]
@@ -239,7 +239,7 @@ impl WordDocumentPort for WordBridge {
         #[cfg(windows)]
         {
             let n = name.to_string();
-            self.inner.run_sync(move |s| s.start_undo_record(&n))?
+            self.inner.run_sync(move |s| s.start_undo_record(&n))
         }
         #[cfg(not(windows))]
         {
@@ -251,7 +251,7 @@ impl WordDocumentPort for WordBridge {
     fn end_undo_record(&mut self) -> Result<(), WordPortError> {
         #[cfg(windows)]
         {
-            self.inner.run_sync(|s| s.end_undo_record())?
+            self.inner.run_sync(|s| s.end_undo_record())
         }
         #[cfg(not(windows))]
         {
@@ -264,7 +264,7 @@ impl WordDocumentPort for WordBridge {
         {
             let t = text.to_string();
             self.inner
-                .run_sync(move |s| s.insert_text_at_selection(&t))?
+                .run_sync(move |s| s.insert_text_at_selection(&t))
         }
         #[cfg(not(windows))]
         {
@@ -277,7 +277,7 @@ impl WordDocumentPort for WordBridge {
         #[cfg(windows)]
         {
             let spec_c = spec.clone();
-            self.inner.run_sync(move |s| s.insert_field(&spec_c))?
+            self.inner.run_sync(move |s| s.insert_field(&spec_c))
         }
         #[cfg(not(windows))]
         {
@@ -289,7 +289,7 @@ impl WordDocumentPort for WordBridge {
     fn list_fields(&self) -> Result<Vec<WordFieldInfo>, WordPortError> {
         #[cfg(windows)]
         {
-            self.inner.run_sync(|s| s.list_fields())?
+            self.inner.run_sync(|s| s.list_fields())
         }
         #[cfg(not(windows))]
         {
@@ -308,7 +308,7 @@ impl WordDocumentPort for WordBridge {
             let code = new_code.to_string();
             let spans = new_spans.to_vec();
             self.inner
-                .run_sync(move |s| s.update_field(index, &code, &spans))?
+                .run_sync(move |s| s.update_field(index, &code, &spans))
         }
         #[cfg(not(windows))]
         {
@@ -320,7 +320,7 @@ impl WordDocumentPort for WordBridge {
     fn unlink_field(&mut self, index: usize) -> Result<(), WordPortError> {
         #[cfg(windows)]
         {
-            self.inner.run_sync(move |s| s.unlink_field(index))?
+            self.inner.run_sync(move |s| s.unlink_field(index))
         }
         #[cfg(not(windows))]
         {
@@ -341,7 +341,7 @@ impl WordDocumentPort for WordBridge {
             let p = paragraphs.to_vec();
             let fmt = *paragraph_format;
             self.inner
-                .run_sync(move |s| s.set_bibliography_paragraphs(&c, &p, &fmt))?
+                .run_sync(move |s| s.set_bibliography_paragraphs(&c, &p, &fmt))
         }
         #[cfg(not(windows))]
         {
@@ -353,7 +353,7 @@ impl WordDocumentPort for WordBridge {
     fn bibliography_texts(&self) -> Result<Vec<String>, WordPortError> {
         #[cfg(windows)]
         {
-            self.inner.run_sync(|s| s.bibliography_texts())?
+            self.inner.run_sync(|s| s.bibliography_texts())
         }
         #[cfg(not(windows))]
         {
@@ -364,7 +364,7 @@ impl WordDocumentPort for WordBridge {
     fn unlink_all_addin_fields(&mut self) -> Result<usize, WordPortError> {
         #[cfg(windows)]
         {
-            self.inner.run_sync(|s| s.unlink_all_addin_fields())?
+            self.inner.run_sync(|s| s.unlink_all_addin_fields())
         }
         #[cfg(not(windows))]
         {
@@ -376,7 +376,7 @@ impl WordDocumentPort for WordBridge {
         #[cfg(windows)]
         {
             let p = dest_path.to_path_buf();
-            self.inner.run_sync(move |s| s.save_snapshot_docx(&p))?
+            self.inner.run_sync(move |s| s.save_snapshot_docx(&p))
         }
         #[cfg(not(windows))]
         {
@@ -389,7 +389,7 @@ impl WordDocumentPort for WordBridge {
         #[cfg(windows)]
         {
             let p = dest_path.to_path_buf();
-            self.inner.run_sync(move |s| s.export_clean_docx_to(&p))?
+            self.inner.run_sync(move |s| s.export_clean_docx_to(&p))
         }
         #[cfg(not(windows))]
         {
