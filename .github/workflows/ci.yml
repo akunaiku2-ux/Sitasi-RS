@@ -84,7 +84,7 @@ jobs:
 
       - name: Clippy all core crates keep-going (diagnostic discovery; clippy_core gate remains exact)
         id: clippy_core_keepgoing
-        if: ${ !cancelled() }
+        if: ${{ !cancelled() }}
         continue-on-error: true
         shell: bash
         run: |
@@ -254,7 +254,7 @@ jobs:
 
       - name: Run all core tests without fail-fast or build abort (diagnostic discovery)
         id: test_core_keepgoing
-        if: ${ !cancelled() }
+        if: ${{ !cancelled() }}
         continue-on-error: true
         shell: bash
         run: |
@@ -265,7 +265,7 @@ jobs:
 
       - name: Clippy core crates keep-going (diagnostic discovery)
         id: clippy_core_kg2
-        if: ${ !cancelled() }
+        if: ${{ !cancelled() }}
         continue-on-error: true
         shell: bash
         run: |
@@ -445,7 +445,7 @@ jobs:
 
       - name: Clippy entire workspace keep-going on Windows MSVC (diagnostic discovery)
         id: clippy_win_keepgoing
-        if: ${ !cancelled() }
+        if: ${{ !cancelled() }}
         continue-on-error: true
         shell: bash
         run: |
