@@ -448,6 +448,7 @@ impl MockDocument {
     /// Helper memformat teks paragraf daftar pustaka dari jenis gaya.
     pub fn paragraph_format_for_style_is_hanging(&self) -> bool {
         self.bib_paragraphs_iter()
+            .iter()
             .all(|f| (f.paragraph_format.left_indent_pt - 36.0).abs() < 0.01)
     }
 

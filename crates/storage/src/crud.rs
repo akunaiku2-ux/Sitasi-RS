@@ -168,7 +168,7 @@ impl LibraryDb {
 
     /// Menyimpan satu referensi (INSERT atau UPDATE) dalam satu transaksi beserta penulis, tag, dan sinkronisasi FTS5.
     pub fn save_reference(&mut self, reference: &mut Reference) -> Result<(), StorageError> {
-        self.record_undo("Simpan referensi", &[reference.id.clone()])?;
+        self.record_undo("Simpan referensi", std::slice::from_ref(&reference.id))?;
         let mut used_citekeys = self.current_citekey_set()?;
         reserve_unique_citekey(&mut used_citekeys, reference);
         reference.updated_at = now_iso8601();
@@ -184,7 +184,10 @@ impl LibraryDb {
         reference: &mut Reference,
         collection_ids: &[String],
     ) -> Result<(), StorageError> {
-        self.record_undo("Simpan referensi dan koleksi", &[reference.id.clone()])?;
+        self.record_undo(
+            "Simpan referensi dan koleksi",
+            std::slice::from_ref(&reference.id),
+        )?;
         let mut used_citekeys = self.current_citekey_set()?;
         reserve_unique_citekey(&mut used_citekeys, reference);
         reference.updated_at = now_iso8601();

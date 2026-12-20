@@ -149,7 +149,10 @@ fn local_tag_name(raw: &[u8]) -> String {
 fn attr_value(e: &quick_xml::events::BytesStart<'_>, local_want: &str) -> Option<String> {
     for a in e.attributes().flatten() {
         if local_tag_name(a.key.as_ref()) == local_want {
-            return a.unescape_value().ok().map(|c| c.into_owned());
+            return a
+                .normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                .ok()
+                .map(|c| c.into_owned());
         }
     }
     None
@@ -963,7 +966,7 @@ pub fn export_clean_docx_file(input: &Path, dest: &Path) -> Result<usize, WordPo
         let n_entries = archive.len();
         for i in 0..n_entries {
             let mut entry = archive.by_index(i)?;
-            let name = entry.name().to_string();
+            let name = entry.name()?.into_owned();
             if entry.is_dir() || name.ends_with('/') {
                 continue;
             }

@@ -43,9 +43,8 @@ pub use workflow::{
 
 use sitasirs_csl_engine::ParagraphFormatSpec;
 
-/// Konstanta VBA Word `WdFieldType.wdFieldAddin` (`§9.1`: nilai `81`).
+/// Konstanta VBA Word `WdFieldType.wdFieldAddin` (`§9.1`: nilai `81`) — gunakan `81` untuk semua field SitasiRS.
 pub const WD_FIELD_ADDIN: i32 = 81;
-/// Konstanta `WdFieldType.wdFieldAddin` kedua tidak ada — gunakan `wdFieldAddin = 81` untuk semua field SitasiRS.
 
 /// Kode field Word harus dibungkus spasi depan & belakang saat ditulis via `Fields.Add` pada Word COM
 /// (`" ADDIN CSL_CITATION {...} "`). Fungsi pembaca (`trim()`) juga menoleransi tanpa spasi.

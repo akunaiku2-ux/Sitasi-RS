@@ -99,7 +99,7 @@ fn undo_record_single_ctrl_z_reverts_citations_and_bibliography() {
             UndoRecordGuard::start(&mut doc, "SitasiRS: Sisip Sitasi").expect("start undo");
         insert_citation_field_only(
             &mut *guard,
-            "ADDIN CSL_CITATION {\"citationItems\":[]}",
+            "ADDIN CSL_CITATION {\"citationItems\":[]}".to_string(),
             &[RichSpan::plain("(dummy)")],
         )
         .expect("insert dummy");

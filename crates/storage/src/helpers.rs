@@ -176,9 +176,9 @@ pub(crate) fn hydrate_references(
         }
     }
     for r in refs.iter_mut() {
-        if let Some(mut list) = authors_map.remove(&r.id) {
+        if let Some(list) = authors_map.remove(&r.id) {
             // Pertahankan urutan posisi per role (query sudah terurut position).
-            r.authors = list.drain(..).collect();
+            r.authors = list;
         }
         if let Some(tags) = tags_map.remove(&r.id) {
             r.tags = tags;
