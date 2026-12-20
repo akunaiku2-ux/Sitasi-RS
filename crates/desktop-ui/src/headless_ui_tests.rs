@@ -53,7 +53,7 @@ impl TempDataRoot {
             "sitasirs-headless-{label}-{}-{}",
             std::process::id(),
             sitasirs_core_model::generate_short_id()
-        ),);
+        ));
         std::fs::create_dir_all(&root).expect("buat folder data temporer uji");
         Self { root }
     }
@@ -109,7 +109,7 @@ impl Harness {
 
         let mut out = self.ctx.run_ui(input, |ui| {
             app.ui_contents(ui);
-        },);
+        });
         let shapes = std::mem::take(&mut out.shapes);
         let prims = self.ctx.tessellate(shapes, out.pixels_per_point);
         let count = prims.len();
@@ -210,10 +210,7 @@ fn build_valid_test_pdf(page1_text: &str, page2_text: &str) -> Vec<u8> {
         pdf_escape("Jurnal Kesehatan Indonesia Vol. 12 No. 3"),
         pdf_escape(page1_text)
     );
-    let stream2 = format!(
-        "BT /F1 12 Tf 50 750 Td ({}) Tj ET",
-        pdf_escape(page2_text)
-    );
+    let stream2 = format!("BT /F1 12 Tf 50 750 Td ({}) Tj ET", pdf_escape(page2_text));
     let objs = [
         "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
         "<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>".to_string(),
@@ -349,10 +346,17 @@ fn main_window_full_frames_render_in_id_and_en_across_all_themes() {
             app.cfg.theme = theme;
             app.applied_theme = None;
             let n = h.idle_frames(&mut app, 3);
-            assert!(n > 50, "frame utama dwibahasa {lang:?} {theme:?} menggambar penuh");
+            assert!(
+                n > 50,
+                "frame utama dwibahasa {lang:?} {theme:?} menggambar penuh"
+            );
             assert!((h.ctx.viewport_rect().width() - 1440.0).abs() < 2.0);
             assert!((h.ctx.viewport_rect().height() - 900.0).abs() < 2.0);
-            assert_eq!(app.applied_theme, Some(theme), "tema benar-benar diterapkan");
+            assert_eq!(
+                app.applied_theme,
+                Some(theme),
+                "tema benar-benar diterapkan"
+            );
         }
     }
 
@@ -372,7 +376,10 @@ fn sidebar_navigation_status_filters_and_sort_columns_drive_center_table() {
     let mut h = Harness::new();
     let mut app = open_test_app(&ws, &h);
 
-    let col = app.db.create_collection("Koleksi Epidemiologi", None).unwrap();
+    let col = app
+        .db
+        .create_collection("Koleksi Epidemiologi", None)
+        .unwrap();
     let mut r1 = make_ref(
         "Epidemiologi Malaria di Perdesaan",
         2020,
@@ -400,7 +407,10 @@ fn sidebar_navigation_status_filters_and_sort_columns_drive_center_table() {
         ),
     );
     app.db
-        .add_to_collections(&[id_normal_a.clone(), id_normal_b.clone()], &[col.id.clone()])
+        .add_to_collections(
+            &[id_normal_a.clone(), id_normal_b.clone()],
+            &[col.id.clone()],
+        )
         .unwrap();
     app.db
         .set_reference_tags(&id_normal_a, &["gizi".to_string(), "aceh".to_string()])
@@ -409,7 +419,11 @@ fn sidebar_navigation_status_filters_and_sort_columns_drive_center_table() {
         .set_reference_tags(&id_normal_b, &["gizi".to_string()])
         .unwrap();
     app.db
-        .set_retraction_status(&id_retracted, RetractionStatus::Retracted, "Retracted di jurnal")
+        .set_retraction_status(
+            &id_retracted,
+            RetractionStatus::Retracted,
+            "Retracted di jurnal",
+        )
         .unwrap();
     app.db.trash_reference(&id_normal_b).unwrap();
     app.refresh_library_view();
@@ -448,7 +462,11 @@ fn sidebar_navigation_status_filters_and_sort_columns_drive_center_table() {
             NavSelection::Collection(cid) => {
                 assert_eq!(cid, &col.id);
                 assert!(app.visible_refs.iter().all(|r| !r.is_trashed));
-                assert_eq!(app.visible_refs.len(), 1, "1 anggota koleksi aktif (1 di trash)");
+                assert_eq!(
+                    app.visible_refs.len(),
+                    1,
+                    "1 anggota koleksi aktif (1 di trash)"
+                );
             }
             NavSelection::Trash => {
                 assert_eq!(app.visible_refs.len(), 1);
@@ -459,7 +477,11 @@ fn sidebar_navigation_status_filters_and_sort_columns_drive_center_table() {
             }
             NavSelection::Tag(tag) => {
                 assert_eq!(tag, "gizi");
-                assert_eq!(app.visible_refs.len(), 1, "hanya ref aktif bertag gizi yang tampil");
+                assert_eq!(
+                    app.visible_refs.len(),
+                    1,
+                    "hanya ref aktif bertag gizi yang tampil"
+                );
                 assert!(!app.visible_refs[0].is_trashed);
             }
             _ => {}
@@ -501,7 +523,10 @@ fn sidebar_navigation_status_filters_and_sort_columns_drive_center_table() {
         h.idle_frames(&mut app, 1);
         let mut expected_desc = ascending;
         expected_desc.reverse();
-        assert_eq!(app.visible_refs, expected_desc, "sort {col_sort:?} asc/desc konsisten");
+        assert_eq!(
+            app.visible_refs, expected_desc,
+            "sort {col_sort:?} asc/desc konsisten"
+        );
     }
 
     // Smart folder kustom dari filter `WithoutPdf`.
@@ -529,9 +554,15 @@ fn sidebar_navigation_status_filters_and_sort_columns_drive_center_table() {
     app.search_query = "Toksikologi".to_string();
     app.filter_dirty = true;
     h.idle_frames(&mut app, 1);
-    assert!(app.visible_refs.is_empty(), "query tanpa kecocokan mengosongkan tabel");
+    assert!(
+        app.visible_refs.is_empty(),
+        "query tanpa kecocokan mengosongkan tabel"
+    );
     h.key(&mut app, Key::Escape, Modifiers::default());
-    assert!(app.search_query.is_empty(), "Escape mereset query pencarian");
+    assert!(
+        app.search_query.is_empty(),
+        "Escape mereset query pencarian"
+    );
 }
 
 #[test]
@@ -579,11 +610,7 @@ fn keyboard_shortcuts_navigate_select_trash_undo_and_open_egui_dialogs() {
         1,
         "Delete memindahkan referensi terpilih ke Sampah"
     );
-    h.key(
-        &mut app,
-        Key::Z,
-        Modifiers::CTRL | Modifiers::COMMAND,
-    );
+    h.key(&mut app, Key::Z, Modifiers::CTRL | Modifiers::COMMAND);
     assert!(
         app.db.list_references(ListScope::Trash).unwrap().is_empty(),
         "Ctrl+Z mengembalikan item yang baru dipindah ke Sampah"
@@ -594,7 +621,10 @@ fn keyboard_shortcuts_navigate_select_trash_undo_and_open_egui_dialogs() {
         Key::M,
         Modifiers::CTRL | Modifiers::COMMAND | Modifiers::SHIFT,
     );
-    assert!(app.manual_add_open, "Ctrl+Shift+M membuka jendela Manual Add");
+    assert!(
+        app.manual_add_open,
+        "Ctrl+Shift+M membuka jendela Manual Add"
+    );
     h.idle_frames(&mut app, 2);
     app.manual_add_open = false;
     h.idle_frames(&mut app, 1);
@@ -647,7 +677,7 @@ fn manual_add_form_saves_to_db_and_auxiliary_dialogs_render() {
         .list_references(ListScope::Collection {
             collection_id: col.id.clone(),
             include_subfolders: false,
-        },)
+        })
         .unwrap();
     let saved = saved_list
         .iter()
@@ -729,7 +759,10 @@ fn manual_add_form_saves_to_db_and_auxiliary_dialogs_render() {
     let cfg_path = ws.root.join("config.toml");
     assert!(cfg_path.is_file(), "config.toml dibuat di data_root");
     let cfg_text = std::fs::read_to_string(&cfg_path).unwrap_or_default();
-    assert!(cfg_text.contains("theme"), "isi config.toml valid: {cfg_text}");
+    assert!(
+        cfg_text.contains("theme"),
+        "isi config.toml valid: {cfg_text}"
+    );
 }
 
 #[test]
@@ -746,7 +779,8 @@ fn right_panel_preview_notes_and_details_edit_form_roundtrip() {
         VerificationStatus::Verified,
     );
     base.abstract_text =
-        "Abstrak panjang penelitian biodiversitas pesisir untuk diuji tampil di detail.".to_string();
+        "Abstrak panjang penelitian biodiversitas pesisir untuk diuji tampil di detail."
+            .to_string();
     base.url = "https://jurnal.example.id/article/99".to_string();
     let rid = insert_ref(&mut app, &base);
     app.db
@@ -808,10 +842,19 @@ fn right_panel_preview_notes_and_details_edit_form_roundtrip() {
     h.idle_frames(&mut app, 2);
 
     let stored = app.db.get_reference(&rid).unwrap().expect("ada di DB");
-    assert_eq!(stored.title, "Survei Biodiversiti Pesisir Versi Kurasi Final");
+    assert_eq!(
+        stored.title,
+        "Survei Biodiversiti Pesisir Versi Kurasi Final"
+    );
     assert_eq!(stored.authors.len(), 2);
     assert_eq!(stored.year, Some(2025));
-    assert!(app.db.list_by_tag("kurasi2025").unwrap().iter().any(|r| r.id == rid));
+    assert!(
+        app.db
+            .list_by_tag("kurasi2025")
+            .unwrap()
+            .iter()
+            .any(|r| r.id == rid)
+    );
 }
 
 #[test]
@@ -844,16 +887,26 @@ fn pdf_reader_and_verify_dialog_render_real_pdfium_textures_and_save_merge() {
         app.db.attachments_for(&rid).unwrap().len() == 1,
         "PDF tersimpan sebagai lampiran referensi"
     );
-    assert!(app.pdf_reader.open, "attach_pdf_to_selected ikut membuka pembaca PDF");
+    assert!(
+        app.pdf_reader.open,
+        "attach_pdf_to_selected ikut membuka pembaca PDF"
+    );
 
     // Pastikan lampiran dibuka via jalur tombol `open_pdf_for_selected` juga.
     app.pdf_reader.open = false;
     app.open_pdf_for_selected();
     assert!(app.pdf_reader.open);
-    assert_eq!(app.pdf_reader.page_count, 2, "PDFium mendeteksi 2 halaman PDF uji");
+    assert_eq!(
+        app.pdf_reader.page_count, 2,
+        "PDFium mendeteksi 2 halaman PDF uji"
+    );
 
     h.idle_frames(&mut app, 3);
-    assert!(app.pdf_reader.error.is_none(), "PDF reader tanpa error: {:?}", app.pdf_reader.error);
+    assert!(
+        app.pdf_reader.error.is_none(),
+        "PDF reader tanpa error: {:?}",
+        app.pdf_reader.error
+    );
     assert_eq!(
         app.pdf_reader.texture.as_ref().map(|t| t.0),
         Some(1),
@@ -938,13 +991,15 @@ fn pdf_import_queue_and_worker_open_verify_dialog_with_pdf_preview() {
     std::fs::write(&pdf_path, &pdf_bytes).unwrap();
 
     app.enqueue_pdf_paths(std::slice::from_ref(&pdf_path));
-    assert_eq!(app.pdf_import_queue.len(), 0, "antrean langsung dipompa ke worker");
-
-    let opened = h.pump_until(
-        &mut app,
-        30_000,
-        |a| a.verify.open && !a.pdf_analyze_in_flight,
+    assert_eq!(
+        app.pdf_import_queue.len(),
+        0,
+        "antrean langsung dipompa ke worker"
     );
+
+    let opened = h.pump_until(&mut app, 30_000, |a| {
+        a.verify.open && !a.pdf_analyze_in_flight
+    });
     assert!(
         opened,
         "worker AnalyzePdf harus menyelesaikan ekstraksi PDF lokal dan membuka Verify; status={}",
@@ -956,7 +1011,10 @@ fn pdf_import_queue_and_worker_open_verify_dialog_with_pdf_preview() {
 
     // `show_verify_window` ikut merender halaman 1 PDF sumber karena `tex_attempted` disetel false oleh event.
     h.idle_frames(&mut app, 3);
-    assert!(app.verify.pdf_tex.is_some(), "texture PDF di dialog Verify terbuat");
+    assert!(
+        app.verify.pdf_tex.is_some(),
+        "texture PDF di dialog Verify terbuat"
+    );
 
     app.verify.right_cand.title =
         "Kajian Lingkungan Hidup Rawa Aceh Jaya (Hasil Kurasi)".to_string();
@@ -965,9 +1023,16 @@ fn pdf_import_queue_and_worker_open_verify_dialog_with_pdf_preview() {
 
     let all = app.db.list_references(ListScope::All).unwrap();
     let found = all.iter().find(|r| r.title == title_expected);
-    assert!(found.is_some(), "referensi hasil kurasi PDF tersimpan di DB");
+    assert!(
+        found.is_some(),
+        "referensi hasil kurasi PDF tersimpan di DB"
+    );
     if let Some(r) = found {
-        assert_eq!(app.db.attachments_for(&r.id).unwrap().len(), 1, "PDF ikut dilampirkan");
+        assert_eq!(
+            app.db.attachments_for(&r.id).unwrap().len(),
+            1,
+            "PDF ikut dilampirkan"
+        );
     }
 }
 
@@ -1004,8 +1069,8 @@ fn drag_drop_overlay_bibtex_import_worker_and_all_tools_tabs_end_to_end() {
         raw.hovered_files.push(egui::HoveredFile {
             path: Some(bib_path.clone()),
             mime: String::new(),
-        },);
-    },);
+        });
+    });
     assert!(hover_prims > 10);
     assert!(
         app.db.list_references(ListScope::All).unwrap().is_empty(),
@@ -1014,16 +1079,16 @@ fn drag_drop_overlay_bibtex_import_worker_and_all_tools_tabs_end_to_end() {
 
     // 2) Drop `.bib` valid + `.txt` tidak dikenal via `RawInput.dropped_files` -> `route_dropped_paths` -> worker.
     h.run_with(&mut app, |raw| {
-        raw.dropped_files
-            .push(Arc::new(LocalDroppedFile { path: bib_path.clone() }) as egui::DroppedFileHandle);
-        raw.dropped_files
-            .push(Arc::new(LocalDroppedFile { path: txt_path.clone() }) as egui::DroppedFileHandle);
-    },);
-    let imported = h.pump_until(
-        &mut app,
-        20_000,
-        |a| !a.tools.import_status.is_empty() && !a.tools.import_status.contains("latar belakang"),
-    );
+        raw.dropped_files.push(Arc::new(LocalDroppedFile {
+            path: bib_path.clone(),
+        }) as egui::DroppedFileHandle);
+        raw.dropped_files.push(Arc::new(LocalDroppedFile {
+            path: txt_path.clone(),
+        }) as egui::DroppedFileHandle);
+    });
+    let imported = h.pump_until(&mut app, 20_000, |a| {
+        !a.tools.import_status.is_empty() && !a.tools.import_status.contains("latar belakang")
+    });
     assert!(
         imported,
         "worker ImportFile menyelesaikan impor .bib; status={}",
@@ -1053,7 +1118,10 @@ fn drag_drop_overlay_bibtex_import_worker_and_all_tools_tabs_end_to_end() {
     let lib_refs = app.db.list_references(ListScope::All).unwrap_or_default();
     let rep = sitasirs_auditor::audit_docx_file(&zotero_path, &lib_refs, None)
         .expect("audit file fixture Zotero berjalan");
-    assert!(rep.total_citations_found > 0, "fixture Zotero punya field sitasi");
+    assert!(
+        rep.total_citations_found > 0,
+        "fixture Zotero punya field sitasi"
+    );
     app.tools.audit_report = Some(rep);
     app.status_message = "Audit fixture Zotero selesai di test headless.".to_string();
     h.idle_frames(&mut app, 3);
@@ -1085,7 +1153,10 @@ fn drag_drop_overlay_bibtex_import_worker_and_all_tools_tabs_end_to_end() {
         .import_references_batch(&imp.new_references, None)
         .expect("simpan referensi traveling library");
     let after_tl = app.db.list_references(ListScope::All).unwrap().len();
-    assert!(after_tl > before_tl, "Traveling Library menambah referensi DB");
+    assert!(
+        after_tl > before_tl,
+        "Traveling Library menambah referensi DB"
+    );
     app.tools.travel_status = format!(
         "Traveling Library berhasil: {} baru, {} duplikat.",
         summary.inserted, imp.duplicates_skipped
@@ -1196,7 +1267,11 @@ fn quick_picker_search_modes_and_selection_populate_results() {
     app.picker_prefix = "lihat ".to_string();
     app.picker_suffix = ".".to_string();
 
-    for mode in [PickerMode::Normal, PickerMode::Narrative, PickerMode::SuppressAuthor] {
+    for mode in [
+        PickerMode::Normal,
+        PickerMode::Narrative,
+        PickerMode::SuppressAuthor,
+    ] {
         app.picker_mode = mode;
         h.idle_frames(&mut app, 3);
         assert!(
@@ -1215,7 +1290,9 @@ fn quick_picker_search_modes_and_selection_populate_results() {
     app.picker_query_key.clear();
     h.idle_frames(&mut app, 2);
     assert!(
-        app.picker_results.iter().all(|r| r.title.contains("Farmasi")),
+        app.picker_results
+            .iter()
+            .all(|r| r.title.contains("Farmasi")),
         "query berubah memperbarui daftar hasil picker"
     );
 
