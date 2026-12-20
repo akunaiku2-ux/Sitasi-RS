@@ -24,15 +24,19 @@ fn main() {
                 println!("cargo:rustc-link-search=native={dir}");
             }
         }
-        for lib_name in [
-            "libcpmt.lib",
-            "oldnames.lib",
-            "legacy_stdio_definitions.lib",
-            "legacy_stdio_wide_specifiers.lib",
+        // Dikirim sebagai `rustc-link-lib` (kind default import/static lib `.lib` MSVC), bukan `kind=static`,
+        // karena `kind=static` memaksa rustc mencari file di `-L` (tanpa jalur LIB MSVC/Windows SDK).
+        // Di sini link.exe yang menemukan `.lib` tersebut melalui environment `LIB` Visual Studio & Windows SDK,
+        // dan seluruhnya ditautkan statis ke dalam `SitasiRS.exe` (tanpa DLL tambahan).
+        for sys_lib in [
+            "libcpmt",
+            "oldnames",
+            "legacy_stdio_definitions",
+            "legacy_stdio_wide_specifiers",
+            "user32",
+            "gdi32",
+            "advapi32",
         ] {
-            println!("cargo:rustc-link-lib=static:+verbatim={lib_name}");
-        }
-        for sys_lib in ["user32", "gdi32", "advapi32"] {
             println!("cargo:rustc-link-lib={sys_lib}");
         }
     }
