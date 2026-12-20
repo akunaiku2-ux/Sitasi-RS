@@ -323,7 +323,8 @@ pub(crate) fn matching_pages_from_texts(texts: &[String], query: &str) -> Vec<u3
 /// Mencari kata/frasa di seluruh halaman PDF memakai runtime PDFium global (luring, tanpa jaringan).
 /// Hasilnya adalah nomor halaman 1-based yang dapat langsung dipakai tombol loncat di PDF Reader.
 pub fn search_text_in_pdf_bytes(bytes: &[u8], query: &str) -> Result<Vec<u32>, PdfError> {
-    search_text_with_pdfium(&global_pdfium()?, bytes, query)
+    let p = global_pdfium()?;
+    search_text_with_pdfium(&p, bytes, query)
 }
 
 /// Versi `search_text_in_pdf_bytes` dengan instance `Pdfium` eksplisit (dipakai test dan pemanggil terkontrol).

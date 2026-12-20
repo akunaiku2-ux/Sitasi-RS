@@ -327,12 +327,19 @@ pub(crate) fn normalize_local_candidate_path(
     if s.is_empty() {
         return None;
     }
-    if let Some(rest) = s
-        .strip_prefix("file://localhost/")
-        .or_else(|| s.strip_prefix("file://"))
-    {
-        let cleaned = rest.to_string();
-        s = cleaned;
+    let file_body = s.strip_prefix("file://").map(str::to_string);
+    if let Some(rest) = file_body {
+        s = if let Some(local) = rest.strip_prefix("localhost/") {
+            format!("/{local}")
+        } else if let Some(rest3) = rest.strip_prefix('/') {
+            if rest3.len() >= 2 && rest3.as_bytes()[1] == b':' {
+                rest3.to_string()
+            } else {
+                format!("/{rest3}")
+            }
+        } else {
+            rest
+        };
     }
     // Decode URL percent-encoding dasar (%20 -> spasi).
     if s.contains('%') {

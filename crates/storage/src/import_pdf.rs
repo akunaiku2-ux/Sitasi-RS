@@ -211,7 +211,7 @@ impl LibraryDb {
     fn query_attachments(
         &self,
         where_sql: &str,
-        params: impl rusqlite::types::Params,
+        params: impl rusqlite::Params,
     ) -> Result<Vec<Attachment>, StorageError> {
         let sql = format!(
             "SELECT id, reference_id, kind, relative_path, original_filename, sha256, file_size, page_count, is_scanned, extracted_text_indexed, added_at FROM attachments {where_sql}"

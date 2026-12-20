@@ -94,7 +94,7 @@ pub fn parse_hayagriva_yaml(text: &str) -> Result<Vec<Reference>, FormatError> {
             for e in lib.iter() {
                 let key = e.key().to_string();
                 let side = side_map
-                    .get(&YValue::String(key.clone()))
+                    .get(YValue::String(key.clone()))
                     .and_then(YValue::as_mapping)
                     .cloned()
                     .unwrap_or_default();
@@ -173,7 +173,7 @@ fn extract_side_map(v: &YValue) -> Mapping {
             .filter_map(|(i, val)| {
                 val.as_mapping().map(|m| {
                     let k = m
-                        .get(&YValue::String("key".to_string()))
+                        .get(YValue::String("key".to_string()))
                         .and_then(YValue::as_str)
                         .map(str::to_string)
                         .unwrap_or_else(|| format!("entry{}", i + 1));
@@ -186,7 +186,7 @@ fn extract_side_map(v: &YValue) -> Mapping {
 }
 
 fn map_get<'a>(m: &'a Mapping, key: &str) -> Option<&'a YValue> {
-    m.get(&YValue::String(key.to_string()))
+    m.get(YValue::String(key.to_string()))
 }
 
 fn mstr(m: &Mapping, key: &str) -> Option<String> {
@@ -435,14 +435,14 @@ fn ref_from_loose_yaml(key: &str, val: &YValue) -> Result<Reference, FormatError
         ..Reference::default()
     };
     r.title = mstr(map, "title").unwrap_or_default();
-    if let Some(auth_val) = map.get(&YValue::String("author".to_string())) {
+    if let Some(auth_val) = map.get(YValue::String("author".to_string())) {
         push_loose_persons(auth_val, &mut r.authors, AuthorRole::Author);
     }
-    if let Some(ed_val) = map.get(&YValue::String("editor".to_string())) {
+    if let Some(ed_val) = map.get(YValue::String("editor".to_string())) {
         push_loose_persons(ed_val, &mut r.authors, AuthorRole::Editor);
     }
     let date_str = map
-        .get(&YValue::String("date".to_string()))
+        .get(YValue::String("date".to_string()))
         .map(yaml_scalar_text)
         .unwrap_or_default();
     let (yr, mon, dy) = parse_loose_date_str(&date_str);
@@ -484,7 +484,7 @@ fn ref_from_loose_yaml(key: &str, val: &YValue) -> Result<Reference, FormatError
         .or_else(|| mstr(map, "language"))
         .unwrap_or_default();
 
-    if let Some(url_v) = map.get(&YValue::String("url".to_string())) {
+    if let Some(url_v) = map.get(YValue::String("url".to_string())) {
         match url_v {
             YValue::Mapping(um) => r.url = mstr(um, "value").unwrap_or_default(),
             other => r.url = yaml_scalar_text(other),
@@ -519,7 +519,7 @@ fn ref_from_loose_yaml(key: &str, val: &YValue) -> Result<Reference, FormatError
         r.publisher_place = mstr(map, "location").unwrap_or_default();
     }
     if let Some(tags) = map
-        .get(&YValue::String("tags".to_string()))
+        .get(YValue::String("tags".to_string()))
         .and_then(YValue::as_sequence)
     {
         for t in tags.iter().filter_map(YValue::as_str) {
@@ -824,7 +824,7 @@ pub fn export_hayagriva_yaml(refs: &[Reference]) -> Result<String, FormatError> 
 
     if let YValue::Mapping(root_map) = &mut root {
         for (k, sm) in side_extras {
-            if let Some(entry_v) = root_map.get_mut(&YValue::String(k)) {
+            if let Some(entry_v) = root_map.get_mut(YValue::String(k)) {
                 if let YValue::Mapping(em) = entry_v {
                     for (sk, sv) in sm {
                         if sk == YValue::String("eissn".to_string()) {

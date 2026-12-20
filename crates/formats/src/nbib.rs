@@ -317,7 +317,7 @@ pub fn export_nbib(refs: &[Reference]) -> String {
                 push_nbib_line(
                     &mut out,
                     "AU",
-                    &format!("{} {}", a.family_name, giv_initials).trim(),
+                    format!("{} {}", a.family_name, giv_initials).trim(),
                 );
                 let full = if a.given_name.trim().is_empty() {
                     a.family_name.clone()

@@ -312,7 +312,7 @@ mod tests {
             res.is_err(),
             "root yang merupakan file biasa harus gagal ramah"
         );
-        let err = res.err().expect("ada error");
+        let err = res.expect_err("ada error");
         assert!(!err.friendly_user_message().is_empty());
 
         #[cfg(unix)]

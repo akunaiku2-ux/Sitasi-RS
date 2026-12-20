@@ -310,10 +310,10 @@ pub fn export_enw(refs: &[Reference]) -> String {
     for r in refs {
         out.push_str(&format!("%0 {}\n", item_type_to_enw(r.item_type, r)));
         for a in r.authors_only() {
-            push_enw_author_line(&mut out, 'A', &a);
+            push_enw_author_line(&mut out, 'A', a);
         }
         for e in r.editors_only() {
-            push_enw_author_line(&mut out, 'E', &e);
+            push_enw_author_line(&mut out, 'E', e);
         }
         if !r.title.trim().is_empty() {
             out.push_str(&format!("%T {}\n", clean_line(&r.title)));
@@ -362,6 +362,11 @@ pub fn export_enw(refs: &[Reference]) -> String {
         }
         if !r.publisher_place.trim().is_empty() {
             out.push_str(&format!("%C {}\n", clean_line(&r.publisher_place)));
+        }
+        if let Some(cn) = r.extra_str("call_number") {
+            if !cn.trim().is_empty() {
+                out.push_str(&format!("%L {}\n", clean_line(&cn)));
+            }
         }
         out.push('\n');
     }

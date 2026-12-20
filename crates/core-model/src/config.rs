@@ -265,11 +265,13 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("sitasirs-cfg-{}", crate::generate_short_id()));
         let layout = DataLayout::new(&dir);
         layout.ensure_initialized().expect("init data dir");
-        let mut cfg = AppConfig::default();
-        cfg.polite_pool_email = "researcher@example.com".to_string();
-        cfg.openalex_api_key = "kunci-uji-lokal-sah".to_string();
-        cfg.theme = Theme::Sepia;
-        cfg.language = UiLanguage::English;
+        let cfg = AppConfig {
+            polite_pool_email: "researcher@example.com".to_string(),
+            openalex_api_key: "kunci-uji-lokal-sah".to_string(),
+            theme: Theme::Sepia,
+            language: UiLanguage::English,
+            ..AppConfig::default()
+        };
         save_config(&dir, &cfg).expect("simpan config");
         let (loaded, warn) = load_config(&dir);
         assert!(warn.is_none());

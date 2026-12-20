@@ -441,10 +441,10 @@ pub fn export_ris(refs: &[Reference]) -> String {
     for r in refs {
         out.push_str(&format!("TY  - {}\n", item_type_to_ris(r.item_type, r)));
         for a in r.authors_only() {
-            push_ris_author_line(&mut out, "AU", &a);
+            push_ris_author_line(&mut out, "AU", a);
         }
         for e in r.editors_only() {
-            push_ris_author_line(&mut out, "A2", &e);
+            push_ris_author_line(&mut out, "A2", e);
         }
         if !r.title.trim().is_empty() {
             push_wrapped_ris(&mut out, "TI", &r.title);
@@ -508,6 +508,11 @@ pub fn export_ris(refs: &[Reference]) -> String {
         if !r.abstract_text.trim().is_empty() {
             push_wrapped_ris(&mut out, "AB", &r.abstract_text);
         }
+        if let Some(cn) = r.extra_str("call_number") {
+            if !cn.trim().is_empty() {
+                out.push_str(&format!("CN  - {}\n", clean_oneline(&cn)));
+            }
+        }
         out.push_str("ER  - \n\n");
     }
     out
@@ -545,7 +550,7 @@ fn push_ris_author_line(out: &mut String, tag: &str, a: &Author) {
 
 fn push_wrapped_ris(out: &mut String, tag: &str, val: &str) {
     // RIS memungkinkan wrap multi-baris dengan indentasi 6 spasi untuk baris lanjutan.
-    let clean = val.replace('\r', " ").replace('\n', " ");
+    let clean = val.replace(['\r', '\n'], " ");
     let clean = clean.split_whitespace().collect::<Vec<_>>().join(" ");
     out.push_str(&format!("{tag}  - {clean}\n"));
 }

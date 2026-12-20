@@ -260,7 +260,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo test --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --no-fail-fast --keep-going 2>&1 | tee "${LOG_DIR}/test_core_keepgoing.log"
+          cargo test --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --no-fail-fast 2>&1 | tee "${LOG_DIR}/test_core_keepgoing.log"
 
 
       - name: Clippy core crates keep-going (diagnostic discovery)
