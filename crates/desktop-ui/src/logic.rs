@@ -352,6 +352,18 @@ pub(crate) fn is_biblio_path(p: &Path) -> bool {
     })
 }
 
+/// Menyesuaikan penampilan DOI pada teks pratinjau sitasi/daftar pustaka sesuai `AppConfig::doi_as_url`.
+/// Saat `doi_as_url` = false, prefix URL `https://doi.org/` diganti menjadi `doi:` (tanpa mengubah
+/// bentuk ` doi: ` milik gaya IEEE yang sudah tidak berbentuk URL).
+pub(crate) fn format_doi_display(text: &str, doi_as_url: bool) -> String {
+    if doi_as_url {
+        text.to_string()
+    } else {
+        text.replace("https://doi.org/", "doi:")
+            .replace("http://doi.org/", "doi:")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -551,5 +563,17 @@ mod tests {
         assert!(is_biblio_path(Path::new("/tmp/ris/RIS.RIS")));
         assert!(is_biblio_path(Path::new("pustaka.bib")));
         assert!(!is_biblio_path(Path::new("dokumen.docx")));
+    }
+
+    #[test]
+    fn doi_as_url_display_toggles_only_url_prefix() {
+        let apa = "Masroni (2024). Manajemen mutu. https://doi.org/10.1234/mutu.123";
+        assert_eq!(format_doi_display(apa, true), apa);
+        assert_eq!(
+            format_doi_display(apa, false),
+            "Masroni (2024). Manajemen mutu. doi:10.1234/mutu.123"
+        );
+        let ieee = "P. Penulis, \"Judul,\" Jurnal, vol. 1, 2024, doi: 10.5555/abc.";
+        assert_eq!(format_doi_display(ieee, false), ieee);
     }
 }

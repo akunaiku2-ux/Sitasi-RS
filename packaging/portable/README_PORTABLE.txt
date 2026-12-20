@@ -2,7 +2,10 @@ SITASIRS PORTABLE — PANDUAN CEPAT
 ================================
 
 1. Ekstrak SELURUH isi file .zip ini ke satu folder (mis. D:\SitasiRS atau flashdisk USB).
-   Jangan hanya mengambil SitasiRS.exe — file pdfium.dll HARUS berada di folder yang sama.
+   PDFium sudah tertaut statis DI DALAM SitasiRS.exe pada Windows — paket ini TIDAK memuat dan
+   TIDAK memerlukan file pdfium.dll terpisah (karena itu SitasiRS.exe juga dapat disalin sendiri).
+   Paket ini berisi tepat 6 berkas: SitasiRS.exe, PORTABLE_MODE.txt, README_PORTABLE.txt,
+   THIRD_PARTY_NOTICES.md, LICENSE-MIT, dan LICENSE-APACHE.
 2. Klik dua kali SitasiRS.exe.
    - Tanpa instalasi. Tanpa Administrator. Tanpa menulis Registry Windows.
    - Data otomatis dibuat di folder .\data\ di sebelah SitasiRS.exe.
@@ -21,8 +24,15 @@ ATRIBUSI DAN LISENSI ASET BAWAAN DI DALAM SitasiRS.exe
 ==============================================================
 Aplikasi SitasiRS dan kodenya: MIT OR Apache-2.0 (lihat LICENSE-MIT dan LICENSE-APACHE).
 Pustaka SQLite (libsqlite3): public domain, melalui rusqlite (MIT).
-pdfium.dll: PDFium (https://pdfium.googlesource.com/pdfium/) - Lisensi BSD-3-Clause (dikemas dari
-bblanchon/pdfium-binaries tag chromium/8206).
+PDFium (tertaut statis di dalam SitasiRS.exe pada Windows; tidak ada pdfium.dll terpisah):
+Sumber PDFium: https://pdfium.googlesource.com/pdfium/ (https://github.com/chromium/pdfium)
+Pustaka statis build terpin dari https://github.com/kernoeb/pdfium-static tag chromium/8196
+(pdfium-windows-x64.lib, SHA-256 diverifikasi di CI; non-Windows CI memakai libpdfium.so dinamis).
+Lisensi: BSD-3-Clause (dan Apache-2.0 untuk komponen terkait di LICENSE PDFium).
+Teks lisensi dan pemberitahuan hak cipta PDFium disertakan UTUH di dalam file
+THIRD_PARTY_NOTICES.md yang berada satu folder di dalam paket zip ini.
+Catatan sejarah: paket rilis v0.1.0 dan v0.2.0 yang sudah terbit dahulu memang berisi pdfium.dll
+dari bblanchon/pdfium-binaries chromium/8206; itu adalah fakta arsip rilis lama tersebut.
 
 Font monospace bundel: JetBrains Mono Regular
 Sumber: https://github.com/JetBrains/JetBrainsMono

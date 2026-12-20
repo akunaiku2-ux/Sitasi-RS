@@ -16,15 +16,14 @@ use crate::icons::{IconKind, icon_for_item_type, paint_icon, paint_status_dot};
 use crate::logic::parse_hex_color;
 use crate::state::{EditForm, NavSelection, PICKABLE_ITEM_TYPES, PreviewKind, RightTab};
 use crate::theme::{AppPalette, palette_for, verification_color, verification_status_label};
-use crate::widgets::{label_tool_button, tab_button};
+use crate::widgets::{label_tool_button, primary_button, tab_button};
 use crate::worker::WorkerJob;
 
-fn form_label(ui: &mut Ui, text: &str) {
-    ui.add_space(4.0);
-    ui.label(RichText::new(text).size(11.5));
+pub(crate) fn form_label(ui: &mut Ui, text: &str) {
+    ui.label(RichText::new(text).size(11.5).strong());
 }
 
-fn form_field(ui: &mut Ui, label: &str, val: &mut String) {
+pub(crate) fn form_field(ui: &mut Ui, label: &str, val: &mut String) {
     form_label(ui, label);
     ui.add(egui::TextEdit::singleline(val).desired_width(ui.available_width()));
 }
@@ -245,6 +244,7 @@ impl SitasiRsApp {
         pal: &AppPalette,
         r: &sitasirs_core_model::Reference,
     ) {
+        let lang = self.cfg.language;
         if r.retraction_status != RetractionStatus::None {
             Frame::NONE
                 .fill(pal.bg_main)
@@ -279,10 +279,12 @@ impl SitasiRsApp {
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 5.0;
 
+                self.rebuild_preview_cache(r);
+
                 ui.horizontal(|ui| {
                     egui::ComboBox::from_id_salt("preview_kind_cb")
                         .width(146.0)
-                        .selected_text(RichText::new(self.preview_kind_label()).size(12.0))
+                        .selected_text(RichText::new(tr(lang, self.preview_kind_label())).size(12.0))
                         .show_ui(ui, |ui| {
                             for (k, lbl) in [
                                 (PreviewKind::Citation, "Sitasi (in-text)"),
@@ -290,16 +292,15 @@ impl SitasiRsApp {
                                 (PreviewKind::BibTeX, "BibTeX"),
                                 (PreviewKind::Ris, "RIS"),
                             ] {
-                                ui.selectable_value(&mut self.preview_kind, k, lbl);
+                                ui.selectable_value(&mut self.preview_kind, k, tr(lang, lbl));
                             }
                         });
-                    if ui.small_button("Salin").clicked() {
-                        ui.ctx().copy_text(self.preview_text.clone());
-                        self.status_message = "Teks pratinjau disalin ke papan klip.".to_string();
+                    if ui.small_button(tr(lang, "Salin")).clicked() {
+                        let txt_to_copy = self.preview_text.clone();
+                        ui.ctx().copy_text(txt_to_copy);
+                        self.show_toast(tr(lang, "Teks pratinjau disalin ke papan klip.").to_string());
                     }
                 });
-
-                self.rebuild_preview_cache(r);
 
                 let prev_kind = self.preview_kind;
                 let body_rt = if matches!(prev_kind, PreviewKind::BibTeX | PreviewKind::Ris) {
@@ -327,9 +328,10 @@ impl SitasiRsApp {
                         );
                     });
                 ui.label(
-                    RichText::new(
+                    RichText::new(tr(
+                        lang,
                         "Pratinjau hanya-baca (tidak berupa kotak edit). Klik Salin untuk menyalin ke Word/dokumen.",
-                    )
+                    ))
                     .size(10.5)
                     .color(pal.text_secondary),
                 );
@@ -344,7 +346,7 @@ impl SitasiRsApp {
 
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
-                    if label_tool_button(ui, pal, IconKind::Pen, "Edit Metadata", true, true)
+                    if label_tool_button(ui, pal, IconKind::Pen, tr(lang, "Edit Metadata"), true, true)
                         .clicked()
                     {
                         self.right_tab = RightTab::Details;
@@ -354,7 +356,7 @@ impl SitasiRsApp {
                         ui,
                         pal,
                         IconKind::FilePdf,
-                        "Buka PDF",
+                        tr(lang, "Buka PDF"),
                         has_pdf,
                         false,
                     )
@@ -371,11 +373,11 @@ impl SitasiRsApp {
 
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
-                    if ui.button("Verifikasi Metadata Online…").clicked() {
+                    if ui.button(tr(lang, "Verifikasi Metadata Online…")).clicked() {
                         self.open_verify_for_selected();
                     }
                     let has_url = !r.doi.trim().is_empty() || !r.url.trim().is_empty();
-                    if label_tool_button(ui, pal, IconKind::Link, "Buka Artikel", has_url, false)
+                    if label_tool_button(ui, pal, IconKind::Link, tr(lang, "Buka Artikel"), has_url, false)
                         .on_hover_text("Membuka DOI atau URL artikel di peramban default")
                         .clicked()
                     {
@@ -384,7 +386,7 @@ impl SitasiRsApp {
                 });
 
                 if ui
-                    .button("Unduh PDF Open Access (Legal)")
+                    .button(tr(lang, "Unduh PDF Open Access (Legal)"))
                     .on_hover_text("Mencari PDF akses terbuka via Unpaywall / OpenAlex tanpa pembajakan")
                     .clicked()
                 {
@@ -409,13 +411,15 @@ impl SitasiRsApp {
                             creds: self.lookup_creds(),
                             max_pdf_mb: self.cfg.max_pdf_download_mb,
                             dest_pdf,
+                            max_http_response_mb: self.cfg.max_http_response_mb,
+                            http_timeout_seconds: self.cfg.http_timeout_seconds,
                         });
                     }
                 }
 
                 // Bagian Koleksi: hanya anggota ditampilkan sebagai chip/baris dengan aksi Keluarkan,
                 // ditambah satu ComboBox yang hanya menawarkan koleksi non-anggota!
-                section_title(ui, "Koleksi", pal);
+                section_title(ui, tr(lang, "Koleksi"), pal);
                 let member_ids = self.db.reference_collection_ids(&r.id).unwrap_or_default();
                 let mut members: Vec<_> = self
                     .collections
@@ -462,7 +466,7 @@ impl SitasiRsApp {
                                     open_cid = Some(col.id.clone());
                                 }
                                 if ui
-                                    .small_button("Keluarkan")
+                                    .small_button(tr(lang, "Keluarkan"))
                                     .on_hover_text(
                                         "Keluarkan referensi dari koleksi ini. Item tetap ada di Semua Referensi.",
                                     )
@@ -566,15 +570,19 @@ impl SitasiRsApp {
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button("Buka PDF").clicked() {
+                    if ui.button(tr(lang, "Buka PDF")).clicked() {
                         self.open_pdf_for_selected();
                     }
                     if self.pdf_reader.open {
                         ui.colored_label(
                             pal.accent,
-                            format!("PDF terbuka: hal. {}", self.pdf_reader.current_page_1),
+                            format!(
+                                "{} {}",
+                                tr(lang, "PDF terbuka: hal."),
+                                self.pdf_reader.current_page_1
+                            ),
                         );
-                        if ui.button("Pakai halaman PDF aktif").clicked() {
+                        if ui.button(tr(lang, "Pakai halaman PDF aktif")).clicked() {
                             self.note_page_input = self.pdf_reader.current_page_1;
                         }
                     }
@@ -583,18 +591,18 @@ impl SitasiRsApp {
                     ui.label(tr(lang, "Halaman PDF"));
                     ui.add(egui::DragValue::new(&mut self.note_page_input).range(0..=1_000_000));
                     ui.label(
-                        RichText::new("(0 = tanpa halaman)")
+                        RichText::new(tr(lang, "(0 = tanpa halaman)"))
                             .size(11.0)
                             .color(pal.text_secondary),
                     );
                 });
-                ui.label(RichText::new("Kutipan teks dari PDF (opsional)").size(11.5));
+                ui.label(RichText::new(tr(lang, "Kutipan teks dari PDF (opsional)")).size(11.5));
                 ui.add(
                     egui::TextEdit::multiline(&mut self.note_quote_input)
                         .desired_rows(2)
                         .desired_width(ui.available_width()),
                 );
-                ui.label(RichText::new("Catatan Anda").size(11.5));
+                ui.label(RichText::new(tr(lang, "Catatan Anda")).size(11.5));
                 ui.add(
                     egui::TextEdit::multiline(&mut self.note_text_input)
                         .desired_rows(4)
@@ -602,7 +610,7 @@ impl SitasiRsApp {
                 );
                 ui.horizontal(|ui| {
                     let lbl = if self.note_edit_id.is_some() {
-                        "Simpan Edit Catatan"
+                        tr(lang, "Simpan Edit Catatan")
                     } else {
                         tr(lang, "Simpan Catatan")
                     };
@@ -700,94 +708,278 @@ impl SitasiRsApp {
             self.edit_form_for = sel_id_now;
         }
 
+        // Bar tombol aksi tetap (sticky) di luar area scroll: sisakan ruang tetap 58 px di bagian bawah.
+        let scroll_h = (ui.available_height() - 58.0).max(120.0);
         egui::ScrollArea::vertical()
             .id_salt("right_details_main_scroll")
+            .max_height(scroll_h)
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 ui.label(
-                    RichText::new("Metadata referensi disimpan lokal di SQLite dan bisa di-Undo.")
+                    RichText::new(tr(lang, "Metadata referensi disimpan lokal di SQLite dan bisa di-Undo."))
                         .size(11.0)
                         .color(pal.text_secondary),
                 );
-                render_edit_form_fields(ui, &mut self.edit_form, "details_form", lang);
-                ui.add_space(10.0);
-                ui.horizontal(|ui| {
-                    if label_tool_button(
-                        ui,
-                        pal,
-                        IconKind::Check,
-                        tr(lang, "Simpan Perubahan"),
-                        true,
-                        true,
-                    )
-                    .clicked()
-                    {
-                        self.save_edit_form_for_selected();
-                        self.preview_cache_key.clear();
-                    }
-                    if ui.button("Batalkan Perubahan").clicked() {
-                        self.edit_form = EditForm::from_reference(r);
-                        self.status_message = "Formulir dikembalikan ke metadata tersimpan.".to_string();
-                    }
-                });
 
-                section_title(ui, "Lampiran PDF", pal);
-                let atts = self.db.attachments_for(&r.id).unwrap_or_default();
-                if atts.is_empty() {
-                    ui.label(
-                        RichText::new("Belum ada lampiran PDF pada referensi ini.")
-                            .size(11.5)
-                            .color(pal.text_secondary),
-                    );
-                } else {
-                    for att in &atts {
-                        ui.horizontal_wrapped(|ui| {
-                            let (fr, _) =
-                                ui.allocate_exact_size(Vec2::new(16.0, 20.0), Sense::hover());
-                            paint_icon(
-                                ui.painter(),
-                                Rect::from_center_size(
-                                    Pos2::new(fr.center().x, fr.center().y),
-                                    Vec2::new(14.0, 14.0),
-                                ),
-                                IconKind::FilePdf,
-                                pal.accent,
-                            );
-                            ui.label(RichText::new(&att.original_filename).size(11.5));
+                egui::CollapsingHeader::new(tr(lang, "Informasi Utama"))
+                    .id_salt(("details_grp_main", r.id.clone()))
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        form_label(ui, tr(lang, "Judul"));
+                        ui.add(
+                            egui::TextEdit::multiline(&mut self.edit_form.title)
+                                .desired_rows(3)
+                                .desired_width(ui.available_width()),
+                        );
+
+                        form_label(
+                            ui,
+                            tr(
+                                lang,
+                                "Penulis (1 per baris: 'Keluarga, Depan' atau satu nama seperti 'Masroni')",
+                            ),
+                        );
+                        ui.add(
+                            egui::TextEdit::multiline(&mut self.edit_form.authors_text)
+                                .desired_rows(3)
+                                .desired_width(ui.available_width()),
+                        );
+
+                        form_label(ui, tr(lang, "Jenis Referensi"));
+                        egui::ComboBox::from_id_salt(("details_item_type", r.id.clone()))
+                            .width(ui.available_width().max(120.0))
+                            .selected_text(self.edit_form.item_type.as_str())
+                            .show_ui(ui, |ui| {
+                                ui.set_min_width(180.0);
+                                for it in PICKABLE_ITEM_TYPES {
+                                    ui.selectable_value(
+                                        &mut self.edit_form.item_type,
+                                        *it,
+                                        it.as_str(),
+                                    );
+                                }
+                            });
+                    });
+
+                egui::CollapsingHeader::new(tr(lang, "Detail Publikasi"))
+                    .id_salt(("details_grp_pub", r.id.clone()))
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.columns(2, |cols| {
+                            form_field(&mut cols[0], tr(lang, "Tahun"), &mut self.edit_form.year_text);
+                            form_field(&mut cols[1], tr(lang, "Volume"), &mut self.edit_form.volume);
                         });
-                    }
-                    if ui.small_button("Buka Lampiran PDF").clicked() {
-                        self.open_pdf_for_selected();
-                    }
-                }
+                        ui.columns(2, |cols| {
+                            form_field(
+                                &mut cols[0],
+                                tr(lang, "Nomor (Issue)"),
+                                &mut self.edit_form.issue,
+                            );
+                            form_field(
+                                &mut cols[1],
+                                tr(lang, "Halaman"),
+                                &mut self.edit_form.pages,
+                            );
+                        });
+                        form_field(
+                            ui,
+                            tr(lang, "Jurnal / Buku / Konferensi"),
+                            &mut self.edit_form.container_title,
+                        );
+                        form_field(ui, tr(lang, "Penerbit"), &mut self.edit_form.publisher);
+                        form_field(
+                            ui,
+                            tr(lang, "Bahasa (mis. id / en)"),
+                            &mut self.edit_form.language,
+                        );
+                    });
 
-                ui.add_space(6.0);
-                ui.label(
-                    RichText::new("Lampirkan file PDF baru dari disk (file disalin ke folder pdfs/ SitasiRS):")
-                        .size(11.5),
-                );
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.attach_pdf_path_input)
-                        .hint_text("Path lengkap file .pdf")
-                        .desired_width(ui.available_width()),
-                );
-                ui.horizontal_wrapped(|ui| {
-                    if supports_native_dialog() && ui.button("Browse...").clicked() {
-                        if let Some(p) = pick_file("Pilih PDF", "PDF", &["pdf"]) {
-                            self.attach_pdf_path_input = p.display().to_string();
-                        }
-                    }
-                    if ui.button("Lampirkan PDF").clicked() {
-                        if self.attach_pdf_path_input.trim().is_empty() {
-                            self.status_message =
-                                "Isi path file PDF terlebih dahulu atau klik Browse.".to_string();
+                egui::CollapsingHeader::new(tr(lang, "Pengidentifikasi, Tag & Abstrak"))
+                    .id_salt(("details_grp_ids", r.id.clone()))
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        form_field(ui, "DOI", &mut self.edit_form.doi);
+                        form_field(ui, tr(lang, "URL"), &mut self.edit_form.url);
+                        form_field(ui, tr(lang, "ISBN"), &mut self.edit_form.isbn);
+                        form_field(ui, tr(lang, "Citekey"), &mut self.edit_form.citekey);
+                        form_field(
+                            ui,
+                            tr(lang, "Tag (pisahkan dengan koma)"),
+                            &mut self.edit_form.tags_text,
+                        );
+                        form_label(ui, tr(lang, "Abstrak"));
+                        ui.add(
+                            egui::TextEdit::multiline(&mut self.edit_form.abstract_text)
+                                .desired_rows(4)
+                                .desired_width(ui.available_width()),
+                        );
+                    });
+
+                egui::CollapsingHeader::new(tr(lang, "Berkas & Lampiran PDF"))
+                    .id_salt(("details_grp_pdf", r.id.clone()))
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        let atts = self.db.attachments_for(&r.id).unwrap_or_default();
+                        if atts.is_empty() {
+                            ui.label(
+                                RichText::new(tr(lang, "Belum ada lampiran PDF pada referensi ini."))
+                                    .size(11.5)
+                                    .color(pal.text_secondary),
+                            );
                         } else {
-                            let p = PathBuf::from(self.attach_pdf_path_input.trim());
-                            self.attach_pdf_to_selected(&p);
-                            self.refresh_sidebar();
+                            for att in &atts {
+                                card_frame(pal).show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    ui.horizontal(|ui| {
+                                        let (fr, _) = ui.allocate_exact_size(
+                                            Vec2::new(16.0, 18.0),
+                                            Sense::hover(),
+                                        );
+                                        paint_icon(
+                                            ui.painter(),
+                                            Rect::from_center_size(
+                                                fr.center(),
+                                                Vec2::new(14.0, 14.0),
+                                            ),
+                                            IconKind::FilePdf,
+                                            pal.accent,
+                                        );
+                                        ui.add(
+                                            Label::new(
+                                                RichText::new(&att.original_filename)
+                                                    .size(11.5)
+                                                    .color(pal.text_main),
+                                            )
+                                            .truncate()
+                                            .sense(Sense::hover()),
+                                        );
+                                    });
+                                    let size_kb = att.file_size as f64 / 1024.0;
+                                    let sha_short: String =
+                                        att.sha256.chars().take(12).collect();
+                                    ui.label(
+                                        RichText::new(format!(
+                                            "{size_kb:.1} KB  •  SHA-256 {sha_short}…"
+                                        ))
+                                        .size(10.5)
+                                        .color(pal.text_secondary),
+                                    )
+                                    .on_hover_text(format!(
+                                        "{}\nrelatif: {}\nSHA-256: {}",
+                                        att.original_filename, att.relative_path, att.sha256
+                                    ));
+                                    ui.horizontal_wrapped(|ui| {
+                                        ui.spacing_mut().item_spacing.x = 5.0;
+                                        if ui
+                                            .small_button(tr(lang, "Buka PDF"))
+                                            .on_hover_text(tr(lang, "Buka lampiran PDF referensi ini di pembaca PDF SitasiRS"))
+                                            .clicked()
+                                        {
+                                            self.open_pdf_for_selected();
+                                        }
+                                        if ui
+                                            .small_button(tr(lang, "Rename Ulang"))
+                                            .on_hover_text(tr(
+                                                lang,
+                                                "Ubah nama file PDF sesuai template nama file saat ini",
+                                            ))
+                                            .clicked()
+                                        {
+                                            let att_for_msg = att.clone();
+                                            match self.rename_pdf_attachment(&att_for_msg, r) {
+                                                Ok(Some(updated)) => {
+                                                    self.show_toast(format!(
+                                                        "{} '{}'.",
+                                                        tr(lang, "Nama PDF diubah menjadi"),
+                                                        updated.original_filename
+                                                    ));
+                                                    self.refresh_library_view();
+                                                }
+                                                Ok(None) => {
+                                                    self.status_message = tr(
+                                                        lang,
+                                                        "Nama file PDF sudah sesuai template (tidak ada perubahan).",
+                                                    )
+                                                    .to_string();
+                                                }
+                                                Err(e) => {
+                                                    self.status_message = e;
+                                                }
+                                            }
+                                        }
+                                        if ui
+                                            .small_button(tr(lang, "Tampilkan di Explorer"))
+                                            .clicked()
+                                        {
+                                            if let Ok(disk_p) =
+                                                sitasirs_storage::attachment_disk_path(
+                                                    &self.layout,
+                                                    att,
+                                                )
+                                            {
+                                                self.reveal_in_file_manager(&disk_p);
+                                            }
+                                        }
+                                    });
+                                });
+                            }
                         }
-                    }
-                });
+
+                        ui.label(
+                            RichText::new(tr(
+                                lang,
+                                "Lampirkan file PDF baru dari disk (file disalin ke folder pdfs/ SitasiRS):",
+                            ))
+                            .size(11.0)
+                            .color(pal.text_secondary),
+                        );
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.attach_pdf_path_input)
+                                .hint_text(tr(lang, "Path lengkap file .pdf"))
+                                .desired_width(ui.available_width()),
+                        );
+                        ui.horizontal_wrapped(|ui| {
+                            if supports_native_dialog() && ui.small_button(tr(lang, "Browse...")).clicked()
+                            {
+                                if let Some(p) = pick_file("Pilih PDF", "PDF", &["pdf"]) {
+                                    self.attach_pdf_path_input = p.display().to_string();
+                                }
+                            }
+                            if ui.small_button(tr(lang, "Lampirkan PDF")).clicked() {
+                                if self.attach_pdf_path_input.trim().is_empty() {
+                                    self.status_message = tr(
+                                        lang,
+                                        "Isi path file PDF terlebih dahulu atau klik Browse.",
+                                    )
+                                    .to_string();
+                                } else {
+                                    let p =
+                                        PathBuf::from(self.attach_pdf_path_input.trim());
+                                    self.attach_pdf_to_selected(&p);
+                                    self.refresh_sidebar();
+                                }
+                            }
+                        });
+                    });
             });
+
+        // Bar tombol sticky di luar `ScrollArea` — selalu terlihat tanpa ikut tergulir:
+        ui.separator();
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 8.0;
+            if primary_button(ui, pal, tr(lang, "Simpan Perubahan"), true).clicked() {
+                self.save_edit_form_for_selected();
+                self.preview_cache_key.clear();
+            }
+            if ui.button(tr(lang, "Batalkan Perubahan")).clicked() {
+                self.edit_form = EditForm::from_reference(r);
+                self.status_message =
+                    tr(lang, "Formulir dikembalikan ke metadata tersimpan.").to_string();
+            }
+        });
     }
 }

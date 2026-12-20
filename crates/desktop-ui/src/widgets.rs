@@ -58,80 +58,7 @@ pub(crate) fn menu_item(
     shortcut: &str,
     enabled: bool,
 ) -> bool {
-    let font = FontId::proportional(13.5);
-    let sc_font = FontId::proportional(12.0);
-    let left_pad = if icon.is_some() { 32.0 } else { 24.0 };
-    let sc_w = if shortcut.is_empty() {
-        0.0
-    } else {
-        text_width(ui.painter(), shortcut, &sc_font)
-    };
-    // Lebar baris konsisten di setiap menu sehingga label & pintasan selalu sejajar rapi.
-    let w = 310.0;
-
-    let (rect, resp) = ui.allocate_exact_size(
-        Vec2::new(w, 25.0),
-        if enabled {
-            Sense::click()
-        } else {
-            Sense::hover()
-        },
-    );
-    let anim = ui
-        .ctx()
-        .animate_bool_with_time(resp.id, resp.hovered() && enabled, 0.09);
-    if anim > 0.001 {
-        ui.painter().rect_filled(
-            rect.shrink2(egui::vec2(2.0, 0.0)),
-            4_u8,
-            mix_color(pal.bg_main, pal.row_hover, anim),
-        );
-    }
-
-    let cy = rect.center().y;
-    let fg = if enabled {
-        pal.text_main
-    } else {
-        pal.text_secondary
-    };
-
-    if let Some(kind) = icon {
-        let ic_rect =
-            Rect::from_center_size(Pos2::new(rect.left() + 16.0, cy), Vec2::new(14.0, 14.0));
-        let ic_color = if enabled {
-            pal.accent
-        } else {
-            pal.text_secondary
-        };
-        paint_icon(ui.painter(), ic_rect, kind, ic_color);
-    }
-
-    let max_label_w = (w - left_pad - sc_w - 24.0).max(40.0);
-    let shown = ellipsize_text(ui.painter(), label, &font, max_label_w);
-    let lg = ui.painter().layout_no_wrap(shown, font.clone(), fg);
-    ui.painter().galley(
-        Pos2::new(rect.left() + left_pad, cy - lg.size().y * 0.5),
-        lg,
-        fg,
-    );
-
-    if !shortcut.is_empty() {
-        let sfg = pal.text_secondary;
-        let sg = ui
-            .painter()
-            .layout_no_wrap(shortcut.to_string(), sc_font, sfg);
-        ui.painter().galley(
-            Pos2::new(rect.right() - 14.0 - sg.size().x, cy - sg.size().y * 0.5),
-            sg,
-            sfg,
-        );
-    }
-
-    if enabled && resp.clicked() {
-        ui.close();
-        return true;
-    }
-    false
+    menu_item_tip(ui, pal, icon, label, shortcut, enabled, "")
 }
 
 /// Tombol ikon persegi untuk toolbar / baris aksi ringkas.
@@ -439,4 +366,259 @@ pub(crate) fn tree_row(
             .interact_pointer_pos()
             .is_some_and(|p| p.x <= chev_zone_max_x);
     (resp, chev_clicked)
+}
+
+/// Tinggi title bar kustom (`MASTER_PROMPT.md` pasca-v0.2.0 — jendela tanpa dekorasi OS).
+pub(crate) const TITLE_BAR_HEIGHT: f32 = 33.0;
+
+/// Area layar tempat semua jendela modal boleh tampil: di bawah title bar kustom dan sedikit di dalam
+/// tepi jendela agar tidak menutupi handle resize maupun tombol Min/Max/Close.
+pub(crate) fn modal_bounds(ctx: &egui::Context) -> egui::Rect {
+    let mut r = ctx.viewport_rect();
+    r.min.y += TITLE_BAR_HEIGHT;
+    r.min.x += 6.0;
+    r.max.x -= 6.0;
+    r.max.y -= 8.0;
+    r
+}
+
+fn rel_lum(c: Color32) -> f32 {
+    fn lin(u: u8) -> f32 {
+        let f = f32::from(u) / 255.0;
+        if f <= 0.03928 {
+            f / 12.92
+        } else {
+            ((f + 0.055) / 1.055).powf(2.4)
+        }
+    }
+    0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
+}
+
+fn contrast_ratio(a: Color32, b: Color32) -> f32 {
+    let la = rel_lum(a);
+    let lb = rel_lum(b);
+    let hi = if la > lb { la } else { lb };
+    let lo = if la < lb { la } else { lb };
+    (hi + 0.05) / (lo + 0.05)
+}
+
+/// Memilih warna teks `#FFFFFF` atau `#15171A` yang kontrasnya paling tinggi terhadap `bg`
+/// (memenuhi WCAG AA ≥ 4.5 untuk aksen dan warna status palet di seluruh tema).
+pub(crate) fn contrast_text_on(bg: Color32) -> Color32 {
+    let dark_ink = Color32::from_rgb(0x15, 0x17, 0x1A);
+    if contrast_ratio(Color32::WHITE, bg) >= contrast_ratio(dark_ink, bg) {
+        Color32::WHITE
+    } else {
+        dark_ink
+    }
+}
+
+/// Tombol primer solid berlatar `pal.accent` dengan teks kontras AA otomatis (`#FFFFFF` atau `#15171A`).
+pub(crate) fn primary_button(
+    ui: &mut Ui,
+    pal: &AppPalette,
+    label: &str,
+    enabled: bool,
+) -> Response {
+    let font = FontId::proportional(13.0);
+    let w = text_width(ui.painter(), label, &font) + 34.0;
+    let (rect, resp) = ui.allocate_exact_size(
+        Vec2::new(w.max(110.0), 30.0),
+        if enabled {
+            Sense::click()
+        } else {
+            Sense::hover()
+        },
+    );
+    let bg = if enabled { pal.accent } else { pal.bg_sidebar };
+    ui.painter().rect_filled(rect, 5_u8, bg);
+    if !enabled || resp.hovered() {
+        let stroke_c = if enabled { pal.accent } else { pal.border };
+        ui.painter().rect_stroke(
+            rect.shrink(0.5),
+            5_u8,
+            Stroke::new(1.0, stroke_c),
+            egui::StrokeKind::Inside,
+        );
+    }
+    let fg = if enabled {
+        contrast_text_on(pal.accent)
+    } else {
+        pal.text_secondary
+    };
+    let lg = ui.painter().layout_no_wrap(label.to_string(), font, fg);
+    ui.painter().galley(
+        Pos2::new(
+            rect.center().x - lg.size().x * 0.5,
+            rect.center().y - lg.size().y * 0.5,
+        ),
+        lg,
+        fg,
+    );
+    resp
+}
+
+/// Tombol destruktif solid (`pal.unresolved`) dengan teks `#FFFFFF`/`#15171A` kontras AA.
+pub(crate) fn danger_button(ui: &mut Ui, pal: &AppPalette, label: &str, enabled: bool) -> Response {
+    let font = FontId::proportional(12.5);
+    let w = text_width(ui.painter(), label, &font) + 28.0;
+    let (rect, resp) = ui.allocate_exact_size(
+        Vec2::new(w.max(110.0), 28.0),
+        if enabled {
+            Sense::click()
+        } else {
+            Sense::hover()
+        },
+    );
+    let bg = if enabled {
+        pal.unresolved
+    } else {
+        pal.bg_sidebar
+    };
+    ui.painter().rect_filled(rect, 5_u8, bg);
+    if !enabled {
+        ui.painter().rect_stroke(
+            rect.shrink(0.5),
+            5_u8,
+            Stroke::new(1.0, pal.border),
+            egui::StrokeKind::Inside,
+        );
+    }
+    let fg = if enabled {
+        contrast_text_on(pal.unresolved)
+    } else {
+        pal.text_secondary
+    };
+    let lg = ui.painter().layout_no_wrap(label.to_string(), font, fg);
+    ui.painter().galley(
+        Pos2::new(
+            rect.center().x - lg.size().x * 0.5,
+            rect.center().y - lg.size().y * 0.5,
+        ),
+        lg,
+        fg,
+    );
+    resp
+}
+
+/// Sama seperti `menu_item`, dengan tooltip tambahan `tip` (termasuk saat `enabled` = false untuk
+/// menjelaskan alasan menu tidak dapat diklik).
+pub(crate) fn menu_item_tip(
+    ui: &mut Ui,
+    pal: &AppPalette,
+    icon: Option<IconKind>,
+    label: &str,
+    shortcut: &str,
+    enabled: bool,
+    tip: &str,
+) -> bool {
+    let font = FontId::proportional(13.5);
+    let sc_font = FontId::proportional(12.0);
+    let left_pad = if icon.is_some() { 32.0 } else { 24.0 };
+    let sc_w = if shortcut.is_empty() {
+        0.0
+    } else {
+        text_width(ui.painter(), shortcut, &sc_font)
+    };
+    let w = ui.available_width().clamp(250.0, 360.0);
+
+    let (rect, resp) = ui.allocate_exact_size(
+        Vec2::new(w, 25.0),
+        if enabled {
+            Sense::click()
+        } else {
+            Sense::hover()
+        },
+    );
+    let anim = ui
+        .ctx()
+        .animate_bool_with_time(resp.id, resp.hovered() && enabled, 0.09);
+    if anim > 0.001 {
+        ui.painter().rect_filled(
+            rect.shrink2(egui::vec2(2.0, 0.0)),
+            4_u8,
+            mix_color(pal.bg_main, pal.row_hover, anim),
+        );
+    }
+
+    let cy = rect.center().y;
+    let fg = if enabled {
+        pal.text_main
+    } else {
+        pal.text_secondary
+    };
+
+    if let Some(kind) = icon {
+        let ic_rect =
+            Rect::from_center_size(Pos2::new(rect.left() + 16.0, cy), Vec2::new(14.0, 14.0));
+        let ic_color = if enabled {
+            pal.accent
+        } else {
+            pal.text_secondary
+        };
+        paint_icon(ui.painter(), ic_rect, kind, ic_color);
+    }
+
+    let max_label_w = (w - left_pad - sc_w - 26.0).max(40.0);
+    let shown = ellipsize_text(ui.painter(), label, &font, max_label_w);
+    let lg = ui.painter().layout_no_wrap(shown, font.clone(), fg);
+    ui.painter().galley(
+        Pos2::new(rect.left() + left_pad, cy - lg.size().y * 0.5),
+        lg,
+        fg,
+    );
+
+    if !shortcut.is_empty() {
+        let sfg = pal.text_secondary;
+        let sg = ui
+            .painter()
+            .layout_no_wrap(shortcut.to_string(), sc_font, sfg);
+        ui.painter().galley(
+            Pos2::new(rect.right() - 14.0 - sg.size().x, cy - sg.size().y * 0.5),
+            sg,
+            sfg,
+        );
+    }
+
+    if !tip.is_empty() {
+        resp.clone().on_hover_text(tip);
+    } else if shown != label {
+        resp.clone().on_hover_text(label);
+    }
+
+    if enabled {
+        resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
+    }
+    if enabled && resp.clicked() {
+        egui::Popup::close_all(ui.ctx());
+        return true;
+    }
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sitasirs_core_model::Theme;
+
+    #[test]
+    fn contrast_text_on_palette_status_and_accent_meets_wcag_aa() {
+        for th in [Theme::Light, Theme::Dark, Theme::Sepia] {
+            let p = crate::theme::palette_for(th);
+            for bg in [
+                p.accent,
+                p.unresolved,
+                p.verified,
+                p.needs_review,
+                p.bg_main,
+                p.bg_sidebar,
+                p.text_main,
+            ] {
+                assert!(
+                    contrast_ratio(contrast_text_on(bg), bg) >= 4.5,
+                    "teks kontras AA gagal untuk latar {bg:?} di tema {th:?}"
+                );
+            }
+        }
+    }
 }

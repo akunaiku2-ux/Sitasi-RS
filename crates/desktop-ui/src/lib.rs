@@ -43,7 +43,7 @@ pub struct SelfCheckOutcome {
 /// - Struktur direktori data portabel (`DataLayout::ensure_initialized`) dan penulisan berkas;
 /// - SQLite (`LibraryDb::open` WAL) + indeks penuh teks **FTS5** (`search` menemukan token unik uji);
 /// - Render CSL `hayagriva` gaya **APA** dan **IEEE** (`CslEngine::load` + `format_citation` + `format_bibliography`);
-/// - Pemuatan library native **PDFium** (`global_pdfium()` → wajib OK bila `require_pdfium` = true).
+/// - Inisialisasi **PDFium** (`global_pdfium()` — statis di dalam exe pada Windows, `libpdfium.so` di Linux).
 ///
 /// Hasil ditulis secara atomik ke `<data_root>/self-check-report.txt` (paling aman untuk smoke test CI Windows).
 pub fn run_self_check(root: &Path, require_pdfium: bool) -> SelfCheckOutcome {
@@ -219,6 +219,7 @@ pub fn authors_short_text(r: &Reference) -> String {
 pub fn run_gui_app(data_root: PathBuf, is_portable: bool) -> Result<(), String> {
     let native_options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
+            .with_decorations(false)
             .with_title("SitasiRS — Manajer Referensi & Sitasi")
             .with_inner_size(egui::vec2(1360.0, 860.0))
             .with_min_inner_size(egui::vec2(960.0, 640.0)),

@@ -1,4 +1,6 @@
-//! Integrasi `pdfium-render` (`pdfium.dll` dari direktori executable — `MASTER_PROMPT.md` §8.1 & §5.4).
+//! Integrasi `pdfium-render`: pada Windows PDFium **tertaut statis** langsung ke `SitasiRS.exe`
+//! (portable satu file `.exe`, tanpa `pdfium.dll` di samping executable), sedangkan pada Linux/non-Windows
+//! `libpdfium.so` dimuat secara dinamis (`pdfium.dll`/`libpdfium.so` bila dicari manual lewat `find_pdfium_library_in_dir`).
 //!
 //! Menggunakan `OnceLock` global karena `pdfium-render` hanya mengizinkan satu binding aktif per proses
 //! (lihat `BINDINGS` di source `pdfium-render`). Fitur `thread_safe` aktif di workspace sehingga `Pdfium`
@@ -35,23 +37,26 @@ pub struct RawPdfiumData {
 static GLOBAL_PDFIUM: OnceLock<Arc<Pdfium>> = OnceLock::new();
 static BIND_MUTEX: Mutex<()> = Mutex::new(());
 
-/// Mencari lokasi library Pdfium (`pdfium.dll` di Windows, `libpdfium.so` di Linux) di direktori executable,
-/// lalu folder `bin/`/`lib/` bila diekstrak langsung dari arsip resmi bblanchon.
+/// Mencari lokasi library dinamis Pdfium (`libpdfium.so` di Linux, `pdfium.dll` pada paket lama Windows)
+/// di direktori executable maupun subfolder umum. Pada Windows build saat ini PDFium sudah statis di dalam
+/// `.exe` sehingga fungsi ini tidak dipakai `global_pdfium()` (tersedia untuk pemeriksaan diagnostik).
 pub fn find_pdfium_library_in_dir(dir: &Path) -> Option<PathBuf> {
-    let primary = Pdfium::pdfium_platform_library_name_at_path(dir);
-    if primary.is_file() {
-        return Some(primary);
-    }
-    for sub in ["bin", "lib", "deps", "."] {
-        let cand_dir = dir.join(sub);
-        let cand = Pdfium::pdfium_platform_library_name_at_path(&cand_dir);
-        if cand.is_file() {
-            return Some(cand);
+    for name in ["libpdfium.so", "pdfium.dll", "libpdfium.dylib"] {
+        let primary = dir.join(name);
+        if primary.is_file() {
+            return Some(primary);
+        }
+        for sub in ["bin", "lib", "deps"] {
+            let cand = dir.join(sub).join(name);
+            if cand.is_file() {
+                return Some(cand);
+            }
         }
     }
     None
 }
 
+#[cfg(not(windows))]
 fn candidate_library_paths() -> Vec<PathBuf> {
     let mut paths = Vec::new();
     if let Ok(exe) = std::env::current_exe() {
@@ -79,9 +84,10 @@ fn candidate_library_paths() -> Vec<PathBuf> {
     paths
 }
 
-/// Mendapatkan instance `Pdfium` bersama global. Mengikat library SEKALI dari path berikut:
-/// 1. File `pdfium.dll` / `libpdfium.so` di direktori executable (`current_exe()` dir) — wajib portabel.
-/// 2. Library standar sistem (`Pdfium::default()` / `bind_to_system_library()` sebagai fallback).
+/// Mendapatkan instance `Pdfium` bersama global:
+/// - **Windows**: mengikat ke PDFium yang sudah tertaut statis ke executable (`bind_to_statically_linked_library()`).
+/// - **Non-Windows (mis. Ubuntu CI)**: memuat `libpdfium.so` dari direktori executable / target (bblanchon),
+///   lalu fallback ke dynamic loader sistem (`bind_to_system_library()`).
 pub fn global_pdfium() -> Result<Arc<Pdfium>, PdfError> {
     if let Some(p) = GLOBAL_PDFIUM.get() {
         return Ok(Arc::clone(p));
@@ -91,40 +97,60 @@ pub fn global_pdfium() -> Result<Arc<Pdfium>, PdfError> {
         return Ok(Arc::clone(p));
     }
 
-    let mut errors: Vec<String> = Vec::new();
-    let candidates = candidate_library_paths();
-    for path in &candidates {
-        if !path.is_file() {
-            continue;
-        }
-        match Pdfium::bind_to_library(path) {
+    #[cfg(windows)]
+    {
+        match Pdfium::bind_to_statically_linked_library() {
             Ok(bindings) => {
                 let inst = Arc::new(Pdfium::new(bindings));
                 let _ = GLOBAL_PDFIUM.set(Arc::clone(&inst));
-                return Ok(Arc::clone(GLOBAL_PDFIUM.get().unwrap_or(&inst)));
+                if let Some(inst_ref) = GLOBAL_PDFIUM.get() {
+                    return Ok(Arc::clone(inst_ref));
+                }
+                Ok(inst)
             }
-            Err(e) => {
-                errors.push(format!("{}: {e:?}", path.display()));
-            }
+            Err(e) => Err(PdfError::PdfiumUnavailable(format!(
+                "Gagal inisialisasi PDFium statis bawaan (sudah tertaut di executable, tanpa pdfium.dll): {e:?}"
+            ))),
         }
     }
 
-    // Fallback terakhir: pencarian dynamic loader sistem (`libpdfium.so` via LD_LIBRARY_PATH atau PATH).
-    match Pdfium::bind_to_system_library() {
-        Ok(bindings) => {
-            let inst = Arc::new(Pdfium::new(bindings));
-            let _ = GLOBAL_PDFIUM.set(Arc::clone(&inst));
-            if let Some(inst_ref) = GLOBAL_PDFIUM.get() {
-                return Ok(Arc::clone(inst_ref));
+    #[cfg(not(windows))]
+    {
+        let mut errors: Vec<String> = Vec::new();
+        let candidates = candidate_library_paths();
+        for path in &candidates {
+            if !path.is_file() {
+                continue;
             }
-            Ok(inst)
+            match Pdfium::bind_to_library(path) {
+                Ok(bindings) => {
+                    let inst = Arc::new(Pdfium::new(bindings));
+                    let _ = GLOBAL_PDFIUM.set(Arc::clone(&inst));
+                    return Ok(Arc::clone(GLOBAL_PDFIUM.get().unwrap_or(&inst)));
+                }
+                Err(e) => {
+                    errors.push(format!("{}: {e:?}", path.display()));
+                }
+            }
         }
-        Err(e) => {
-            errors.push(format!("system default loader: {e:?}"));
-            Err(PdfError::PdfiumUnavailable(format!(
-                "Tidak menemukan pdfium.dll / libpdfium.so di samping executable. Rincian: {}",
-                errors.join(" | ")
-            )))
+
+        // Fallback terakhir: pencarian dynamic loader sistem (`libpdfium.so` via LD_LIBRARY_PATH atau PATH).
+        match Pdfium::bind_to_system_library() {
+            Ok(bindings) => {
+                let inst = Arc::new(Pdfium::new(bindings));
+                let _ = GLOBAL_PDFIUM.set(Arc::clone(&inst));
+                if let Some(inst_ref) = GLOBAL_PDFIUM.get() {
+                    return Ok(Arc::clone(inst_ref));
+                }
+                Ok(inst)
+            }
+            Err(e) => {
+                errors.push(format!("system default loader: {e:?}"));
+                Err(PdfError::PdfiumUnavailable(format!(
+                    "Tidak menemukan libpdfium.so di samping executable atau loader sistem. Rincian: {}",
+                    errors.join(" | ")
+                )))
+            }
         }
     }
 }

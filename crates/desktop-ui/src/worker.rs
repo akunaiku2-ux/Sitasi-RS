@@ -14,7 +14,7 @@ use sitasirs_formats::{
     import_from_zotero_sqlite_copy,
 };
 use sitasirs_net_lookup::{
-    LookupClient, LookupCredentials, best_title_match, download_open_access_pdf,
+    LookupClient, LookupCredentials, LookupEndpoints, best_title_match, download_open_access_pdf,
 };
 use sitasirs_pdf_pipeline::{
     extract_local_from_path, sanitize_windows_stem, score_pdf_metadata_match,
@@ -34,20 +34,28 @@ pub enum WorkerJob {
         download_oa: bool,
         max_pdf_mb: u32,
         data_root: PathBuf,
+        max_http_response_mb: u32,
+        http_timeout_seconds: u64,
     },
     AnalyzePdf {
         path: PathBuf,
         creds: LookupCredentials,
+        max_http_response_mb: u32,
+        http_timeout_seconds: u64,
     },
     VerifyOnline {
         reference: Reference,
         creds: LookupCredentials,
+        max_http_response_mb: u32,
+        http_timeout_seconds: u64,
     },
     DownloadOa {
         reference: Reference,
         creds: LookupCredentials,
         max_pdf_mb: u32,
         dest_pdf: PathBuf,
+        max_http_response_mb: u32,
+        http_timeout_seconds: u64,
     },
     ImportFile {
         path: PathBuf,
@@ -103,9 +111,18 @@ pub struct WorkerHandle {
 fn make_client(
     creds: &LookupCredentials,
     data_root: Option<&std::path::Path>,
+    max_http_response_mb: u32,
+    http_timeout_seconds: u64,
 ) -> Result<LookupClient, String> {
     let cache = data_root.map(|r| r.join("cache").join("lookup_http"));
-    LookupClient::new(creds.clone(), cache.as_deref()).map_err(|e| e.to_string())
+    LookupClient::with_endpoints(
+        creds.clone(),
+        LookupEndpoints::default(),
+        cache.as_deref(),
+        Some(max_http_response_mb),
+        Some(http_timeout_seconds),
+    )
+    .map_err(|e| e.to_string())
 }
 
 impl WorkerHandle {
@@ -157,6 +174,8 @@ fn execute_job(
             download_oa,
             max_pdf_mb,
             data_root,
+            max_http_response_mb,
+            http_timeout_seconds,
         } => {
             let cache_root = if data_root.as_os_str().is_empty() {
                 fallback_root.to_path_buf()
@@ -164,7 +183,12 @@ fn execute_job(
                 data_root
             };
             let res: Result<(Vec<Reference>, Option<PathBuf>, String), String> = (|| {
-                let client = make_client(&creds, Some(&cache_root))?;
+                let client = make_client(
+                    &creds,
+                    Some(&cache_root),
+                    max_http_response_mb,
+                    http_timeout_seconds,
+                )?;
                 let runtime = rt
                     .as_ref()
                     .map_err(|e| format!("Gagal inisialisasi runtime tokio: {e}"))?;
@@ -238,7 +262,12 @@ fn execute_job(
             }
         }
 
-        WorkerJob::AnalyzePdf { path, creds } => {
+        WorkerJob::AnalyzePdf {
+            path,
+            creds,
+            max_http_response_mb,
+            http_timeout_seconds,
+        } => {
             let ex = extract_local_from_path(&path);
             let (local_ref, online_ref, page_count, is_scanned, note) = match ex {
                 Ok(ex) => {
@@ -258,7 +287,12 @@ fn execute_job(
                     };
                     let mut found_online: Option<Reference> = None;
                     if let Ok(runtime) = rt.as_ref() {
-                        if let Ok(client) = make_client(&creds, Some(fallback_root)) {
+                        if let Ok(client) = make_client(
+                            &creds,
+                            Some(fallback_root),
+                            max_http_response_mb,
+                            http_timeout_seconds,
+                        ) {
                             if let Some(doi) = &ex.primary_doi {
                                 if let Ok(r) = runtime.block_on(client.lookup_by_doi(doi)) {
                                     found_online = Some(r);
@@ -323,10 +357,20 @@ fn execute_job(
             }
         }
 
-        WorkerJob::VerifyOnline { reference, creds } => {
+        WorkerJob::VerifyOnline {
+            reference,
+            creds,
+            max_http_response_mb,
+            http_timeout_seconds,
+        } => {
             let cache_root = fallback_root.to_path_buf();
             let res: Result<Vec<Reference>, String> = (|| {
-                let client = make_client(&creds, Some(&cache_root))?;
+                let client = make_client(
+                    &creds,
+                    Some(&cache_root),
+                    max_http_response_mb,
+                    http_timeout_seconds,
+                )?;
                 let runtime = rt.as_ref().map_err(|e| e.to_string())?;
                 let mut out: Vec<Reference> = Vec::new();
                 if !reference.doi.trim().is_empty() {
@@ -360,10 +404,17 @@ fn execute_job(
             creds,
             max_pdf_mb,
             dest_pdf,
+            max_http_response_mb,
+            http_timeout_seconds,
         } => {
             let cache_root = fallback_root.to_path_buf();
             let result = (|| -> Result<String, String> {
-                let client = make_client(&creds, Some(&cache_root))?;
+                let client = make_client(
+                    &creds,
+                    Some(&cache_root),
+                    max_http_response_mb,
+                    http_timeout_seconds,
+                )?;
                 let runtime = rt.as_ref().map_err(|e| e.to_string())?;
                 if let Some(parent) = dest_pdf.parent() {
                     std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;

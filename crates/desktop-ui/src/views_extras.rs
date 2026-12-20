@@ -2,12 +2,12 @@
 //! Quick Add (DOI/PMID/Judul dengan pilihan koleksi tujuan eksplisit), dialog koleksi (baru, ganti nama,
 //! konfirmasi hapus yang menegaskan referensi tidak ikut terhapus), konfirmasi Sampah, Tentang, dan Pintasan.
 
-use egui::{Color32, FontId, Key, Label, RichText, Vec2};
+use egui::{FontId, Key, Label, RichText, Vec2};
 
 use crate::app::SitasiRsApp;
 use crate::logic::collection_breadcrumb;
 use crate::theme::palette_for;
-use crate::widgets::label_tool_button;
+use crate::widgets::{danger_button, label_tool_button};
 
 impl SitasiRsApp {
     pub(crate) fn show_quick_add_window(&mut self, ctx: &egui::Context) {
@@ -23,6 +23,7 @@ impl SitasiRsApp {
             .id(egui::Id::unique("win_quick_add_entry"))
             .open(&mut is_open)
             .collapsible(false)
+.constrain_to(crate::widgets::modal_bounds(ctx))
             .resizable(true)
             .default_width(490.0)
             .show(ctx, |ui| {
@@ -137,6 +138,7 @@ impl SitasiRsApp {
                 .id(egui::Id::unique("win_new_collection"))
                 .open(&mut is_open)
                 .collapsible(false)
+                .constrain_to(crate::widgets::modal_bounds(ctx))
                 .resizable(false)
                 .default_width(370.0)
                 .show(ctx, |ui| {
@@ -201,6 +203,7 @@ impl SitasiRsApp {
                 .id(egui::Id::unique("win_rename_collection"))
                 .open(&mut is_open)
                 .collapsible(false)
+                .constrain_to(crate::widgets::modal_bounds(ctx))
                 .resizable(false)
                 .default_width(350.0)
                 .show(ctx, |ui| {
@@ -251,6 +254,7 @@ impl SitasiRsApp {
             egui::Window::new("Konfirmasi Hapus Koleksi")
                 .id(egui::Id::unique("win_confirm_delete_col"))
                 .collapsible(false)
+.constrain_to(crate::widgets::modal_bounds(ctx))
                 .resizable(false)
                 .default_width(410.0)
                 .show(ctx, |ui| {
@@ -274,15 +278,7 @@ impl SitasiRsApp {
                     );
                     ui.add_space(12.0);
                     ui.horizontal(|ui| {
-                        if ui
-                            .add(
-                                egui::Button::new(
-                                    RichText::new("Ya, Hapus Koleksi Saja")
-                                        .color(Color32::WHITE),
-                                )
-                                .fill(pal.unresolved),
-                            )
-                            .clicked()
+                        if danger_button(ui, &pal, "Ya, Hapus Koleksi Saja", true).clicked()
                         {
                             do_del = true;
                         }
@@ -308,6 +304,7 @@ impl SitasiRsApp {
             egui::Window::new("Konfirmasi Kosongkan Sampah")
                 .id(egui::Id::unique("win_empty_trash"))
                 .collapsible(false)
+                .constrain_to(crate::widgets::modal_bounds(ctx))
                 .resizable(false)
                 .default_width(410.0)
                 .show(ctx, |ui| {
@@ -331,16 +328,7 @@ impl SitasiRsApp {
                     );
                     ui.add_space(12.0);
                     ui.horizontal(|ui| {
-                        if ui
-                            .add(
-                                egui::Button::new(
-                                    RichText::new("Kosongkan Sampah Permanen")
-                                        .color(Color32::WHITE),
-                                )
-                                .fill(pal.unresolved),
-                            )
-                            .clicked()
-                        {
+                        if danger_button(ui, &pal, "Kosongkan Sampah Permanen", true).clicked() {
                             do_empty = true;
                         }
                         if ui.button("Batal").clicked() {
@@ -362,6 +350,7 @@ impl SitasiRsApp {
             egui::Window::new("Konfirmasi Hapus Permanen")
                 .id(egui::Id::unique("win_perm_delete"))
                 .collapsible(false)
+.constrain_to(crate::widgets::modal_bounds(ctx))
                 .resizable(false)
                 .default_width(410.0)
                 .show(ctx, |ui| {
@@ -382,14 +371,7 @@ impl SitasiRsApp {
                     );
                     ui.add_space(12.0);
                     ui.horizontal(|ui| {
-                        if ui
-                            .add(
-                                egui::Button::new(
-                                    RichText::new("Hapus Permanen").color(Color32::WHITE),
-                                )
-                                .fill(pal.unresolved),
-                            )
-                            .clicked()
+                        if danger_button(ui, &pal, "Hapus Permanen", true).clicked()
                         {
                             do_del = true;
                         }
@@ -418,6 +400,7 @@ impl SitasiRsApp {
                 .id(egui::Id::unique("win_about_sitasirs"))
                 .open(&mut is_open)
                 .collapsible(false)
+.constrain_to(crate::widgets::modal_bounds(ctx))
                 .resizable(true)
                 .default_width(520.0)
                 .show(ctx, |ui| {
@@ -491,6 +474,7 @@ impl SitasiRsApp {
                 .id(egui::Id::unique("win_shortcuts_list"))
                 .open(&mut is_open)
                 .collapsible(false)
+.constrain_to(crate::widgets::modal_bounds(ctx))
                 .resizable(true)
                 .default_width(540.0)
                 .show(ctx, |ui| {
