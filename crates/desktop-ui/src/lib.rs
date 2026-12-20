@@ -254,6 +254,9 @@ pub fn run_gui_app(data_root: PathBuf, is_portable: bool) -> Result<(), String> 
 }
 
 #[cfg(test)]
+mod headless_ui_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use sitasirs_core_model::Theme as CoreTheme;

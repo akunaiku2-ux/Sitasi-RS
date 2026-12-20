@@ -1612,8 +1612,14 @@ impl SitasiRsApp {
     }
 }
 
-impl eframe::App for SitasiRsApp {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+impl SitasiRsApp {
+    /// Menggambar seluruh isi jendela utama (title bar, menu, toolbar, 3 panel, dialog modal,
+    /// overlay drag-and-drop, resize handle, dan toast) ke `ui` root viewport.
+    ///
+    /// Dipisahkan dari `eframe::App::ui` supaya test integrasi dapat menjalankan frame UI lengkap
+    /// pada `egui::Context` headless (`ctx.run_ui`) tanpa membuka jendela OS maupun membuat
+    /// `eframe::Frame` yang konstruktornya tidak publik.
+    pub(crate) fn ui_contents(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         if self.applied_theme != Some(self.cfg.theme) {
             crate::theme::apply_theme(&ctx, self.cfg.theme);
@@ -1761,6 +1767,12 @@ impl eframe::App for SitasiRsApp {
         self.show_about_and_shortcuts(&ctx);
         self.show_window_resize_handles(ui);
         self.render_toast(&ctx);
+    }
+}
+
+impl eframe::App for SitasiRsApp {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.ui_contents(ui);
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
