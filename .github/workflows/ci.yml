@@ -143,7 +143,7 @@ jobs:
               $isMatch = $false
               if ($ln -match '^(error|warning)(\[[^\]]*\])?:') { $isMatch = $true }
               elseif ($ln -match '^\s*--> ') { $isMatch = $true }
-              elseif ($ln -match 'FAILED|failures:|panicked at|denied|exit status') { $isMatch = $true }
+              elseif ($ln -match 'FAILED|failures:|panicked at|denied|exit status|LNK[0-9]{4}|unresolved external') { $isMatch = $true }
               elseif ($ln -match '^(error|warning)\[') { $isMatch = $true }
               if ($ln -match '^Diff in') { $isMatch = $true }
               if ($isMatch) {
@@ -321,7 +321,7 @@ jobs:
               $isMatch = $false
               if ($ln -match '^(error|warning)(\[[^\]]*\])?:') { $isMatch = $true }
               elseif ($ln -match '^\s*--> ') { $isMatch = $true }
-              elseif ($ln -match 'FAILED|failures:|panicked at|denied|exit status') { $isMatch = $true }
+              elseif ($ln -match 'FAILED|failures:|panicked at|denied|exit status|LNK[0-9]{4}|unresolved external') { $isMatch = $true }
               elseif ($ln -match '^(error|warning)\[') { $isMatch = $true }
               if ($ln -match '^Diff in') { $isMatch = $true }
               if ($isMatch) {
@@ -379,7 +379,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 90
     env:
-      RUSTFLAGS: -Ctarget-feature=+crt-static
+      RUSTFLAGS: -Ctarget-feature=+crt-static -ldylib=gdi32 -ldylib=user32 -ldylib=advapi32
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -434,6 +434,9 @@ jobs:
           Add-Content -Path $env:GITHUB_ENV -Value "PDFIUM_STATIC_LIB_PATH=$libDir" -Encoding utf8
           if (-not (Test-Path (Join-Path $libDir "pdfium.lib"))) {
             throw "Expected pdfium.lib in $libDir"
+          }
+          if ($env:RUSTFLAGS -notmatch "gdi32") {
+            throw "RUSTFLAGS must include gdi32/user32/advapi32 dylib link flags on Windows (got: '$env:RUSTFLAGS')"
           }
           if ($env:RUSTFLAGS -notmatch "crt-static") {
             throw "RUSTFLAGS must contain +crt-static on Windows (got: '$env:RUSTFLAGS')"
@@ -684,7 +687,7 @@ jobs:
               $isMatch = $false
               if ($ln -match '^(error|warning)(\[[^\]]*\])?:') { $isMatch = $true }
               elseif ($ln -match '^\s*--> ') { $isMatch = $true }
-              elseif ($ln -match 'FAILED|failures:|panicked at|denied|exit status') { $isMatch = $true }
+              elseif ($ln -match 'FAILED|failures:|panicked at|denied|exit status|LNK[0-9]{4}|unresolved external') { $isMatch = $true }
               elseif ($ln -match '^(error|warning)\[') { $isMatch = $true }
               if ($ln -match '^Diff in') { $isMatch = $true }
               if ($isMatch) {

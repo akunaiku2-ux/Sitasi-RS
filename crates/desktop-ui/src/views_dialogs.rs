@@ -1041,7 +1041,7 @@ impl SitasiRsApp {
 
                 ui.separator();
                 ui.horizontal(|ui| {
-                    if primary_button(ui, pal, tr(lang, "Gunakan Hasil & Lampirkan PDF"), true).clicked() {
+                    if primary_button(ui, &pal, tr(lang, "Gunakan Hasil & Lampirkan PDF"), true).clicked() {
                         save_clicked = true;
                     }
                     if ui.button(tr(lang, "Batalkan")).clicked() {

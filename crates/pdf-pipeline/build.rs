@@ -4,6 +4,12 @@
 //! build script `pdfium-render` saat fitur `static` aktif. Build GN Chromium untuk desktop Windows dengan
 //! `is_component_build = false` memakai `default_crt` -> `static_crt` (`/MT`, `libcmt` dan C++ STL `libcpmt`),
 //! sehingga crate ini juga meneruskan `libcpmt.lib` dan mendukung di-build dengan `-Ctarget-feature=+crt-static`.
+//!
+//! Catatan link `pdfium-render` 0.9.7: manifest dependensi ini memiliki `crate-type = ["lib", "staticlib", "cdylib"]`,
+//! sehingga Cargo juga menautkan `pdfium_render.dll` (cdylib) yang menarik objek dari `pdfium.lib` langsung
+//! di target `pdfium-render` (bukan lewat crate ini). Karena itu simbol GDI/User32 PDFium (`user32`, `gdi32`,
+//! `advapi32`) juga diteruskan pada `RUSTFLAGS` job Windows di `.github/workflows/ci.yml` dan
+//! `.github/workflows/release-windows.yml` agar tersedia di semua target link MSVC termasuk cdylib tersebut.
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");

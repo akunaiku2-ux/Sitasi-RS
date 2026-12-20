@@ -561,7 +561,7 @@ pub(crate) fn menu_item_tip(
 
     let max_label_w = (w - left_pad - sc_w - 26.0).max(40.0);
     let shown = ellipsize_text(ui.painter(), label, &font, max_label_w);
-    let lg = ui.painter().layout_no_wrap(shown, font.clone(), fg);
+    let lg = ui.painter().layout_no_wrap(shown.clone(), font.clone(), fg);
     ui.painter().galley(
         Pos2::new(rect.left() + left_pad, cy - lg.size().y * 0.5),
         lg,
