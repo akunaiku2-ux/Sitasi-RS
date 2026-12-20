@@ -1,0 +1,7 @@
+SitasiRS Portable Mode is ACTIVE.
+Semua data perpustakaan, PDF, pengaturan lokal, cache, dan log disimpan di folder .\data\
+yang berada di sebelah file SitasiRS.exe (bukan di Registry Windows atau profil cloud).
+
+Kosongkan atau hapus file PORTABLE_MODE.txt dari sebelah SitasiRS.exe hanya jika Anda ingin
+berpindah ke mode standar (%LOCALAPPDATA%\SitasiRS\). Tetap ada atau jangan hapus file ini
+agar mode portabel USB/portabel tetap aktif.
