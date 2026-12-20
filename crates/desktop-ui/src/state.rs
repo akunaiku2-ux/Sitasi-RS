@@ -3,8 +3,13 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use sitasirs_core_model::{Author, ItemType, Reference, VerificationStatus, now_iso8601};
+use sitasirs_core_model::{
+    Author, ItemType, ReadingStatus, Reference, VerificationStatus, now_iso8601,
+};
 use sitasirs_formats::ReferenceFormat;
+
+#[derive(Debug, Clone)]
+pub(crate) struct DragRefsPayload(pub Vec<String>);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NavSelection {
@@ -52,8 +57,53 @@ pub enum StatusFilter {
 pub enum SortCol {
     Title,
     Authors,
+    Journal,
     Year,
     Citekey,
+}
+
+pub(crate) const SORT_COLS: [SortCol; 5] = [
+    SortCol::Title,
+    SortCol::Authors,
+    SortCol::Journal,
+    SortCol::Year,
+    SortCol::Citekey,
+];
+
+pub(crate) const STATUS_FILTERS: [StatusFilter; 4] = [
+    StatusFilter::All,
+    StatusFilter::Verified,
+    StatusFilter::NeedsReview,
+    StatusFilter::Unresolved,
+];
+
+pub(crate) fn sort_col_label(c: SortCol) -> &'static str {
+    match c {
+        SortCol::Title => "Judul",
+        SortCol::Authors => "Penulis",
+        SortCol::Journal => "Jurnal",
+        SortCol::Year => "Tahun",
+        SortCol::Citekey => "Citekey",
+    }
+}
+
+pub(crate) fn status_filter_label(s: StatusFilter) -> &'static str {
+    match s {
+        StatusFilter::All => "Semua status",
+        StatusFilter::Verified => "Terverifikasi",
+        StatusFilter::NeedsReview => "Perlu Cek",
+        StatusFilter::Unresolved => "Belum Jelas",
+    }
+}
+
+pub(crate) fn reading_status_label(s: ReadingStatus) -> &'static str {
+    match s {
+        ReadingStatus::Unread => "Belum dibaca",
+        ReadingStatus::Reading => "Sedang dibaca",
+        ReadingStatus::Read => "Sudah dibaca",
+        ReadingStatus::KeyPaper => "Artikel kunci",
+        ReadingStatus::ToCite => "Akan dikutip",
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

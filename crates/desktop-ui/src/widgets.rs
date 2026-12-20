@@ -1,0 +1,442 @@
+//! Komponen widget UI SitasiRS yang konsisten (ikon vektor, hover fade, animasi seleksi halus)
+//! dengan kontrol piksel penuh sehingga teks, ikon, dan angka tidak pernah bertumpuk atau terpotong.
+
+use egui::{Align2, Color32, FontId, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
+
+use crate::icons::{IconKind, paint_chevron, paint_icon};
+use crate::theme::AppPalette;
+
+/// Campur dua warna secara linear dengan faktor `t` (`0` = `bg`, `1` = `fg`).
+pub(crate) fn mix_color(bg: Color32, fg: Color32, t: f32) -> Color32 {
+    let k = t.clamp(0.0, 1.0);
+    let lerp =
+        |a: u8, b: u8| -> u8 { (f32::from(a) + (f32::from(b) - f32::from(a)) * k).round() as u8 };
+    Color32::from_rgb(
+        lerp(bg.r(), fg.r()),
+        lerp(bg.g(), fg.g()),
+        lerp(bg.b(), fg.b()),
+    )
+}
+
+fn text_width(p: &egui::Painter, s: &str, font: &FontId) -> f32 {
+    p.layout_no_wrap(s.to_string(), font.clone(), Color32::WHITE)
+        .size()
+        .x
+}
+
+/// Memotong string dengan elipsis `…` agar lebar piksel galley tidak melebihi `max_w`.
+pub(crate) fn ellipsize_text(p: &egui::Painter, text: &str, font: &FontId, max_w: f32) -> String {
+    if max_w <= 0.0 {
+        return String::new();
+    }
+    if text_width(p, text, font) <= max_w {
+        return text.to_string();
+    }
+    let ell = "…";
+    let ew = text_width(p, ell, font);
+    let mut acc = String::new();
+    for ch in text.chars() {
+        let next_len = text_width(p, &format!("{acc}{ch}"), font);
+        if next_len + ew > max_w {
+            break;
+        }
+        acc.push(ch);
+    }
+    while !acc.is_empty() && text_width(p, &format!("{acc}{ell}"), font) > max_w {
+        acc.pop();
+    }
+    format!("{acc}{ell}")
+}
+
+/// Baris menu kustom dengan ikon opsional di kiri, label, dan pintasan di kanan.
+/// Menutup menu induk secara otomatis saat diklik. Mengembalikan `true` saat diklik & aktif.
+pub(crate) fn menu_item(
+    ui: &mut Ui,
+    pal: &AppPalette,
+    icon: Option<IconKind>,
+    label: &str,
+    shortcut: &str,
+    enabled: bool,
+) -> bool {
+    let font = FontId::proportional(13.5);
+    let sc_font = FontId::proportional(12.0);
+    let left_pad = if icon.is_some() { 32.0 } else { 24.0 };
+    let sc_w = if shortcut.is_empty() {
+        0.0
+    } else {
+        text_width(ui.painter(), shortcut, &sc_font)
+    };
+    // Lebar baris konsisten di setiap menu sehingga label & pintasan selalu sejajar rapi.
+    let w = 310.0;
+
+    let (rect, resp) = ui.allocate_exact_size(
+        Vec2::new(w, 25.0),
+        if enabled {
+            Sense::click()
+        } else {
+            Sense::hover()
+        },
+    );
+    let anim = ui
+        .ctx()
+        .animate_bool_with_time(resp.id, resp.hovered() && enabled, 0.09);
+    if anim > 0.001 {
+        ui.painter().rect_filled(
+            rect.shrink2(egui::vec2(2.0, 0.0)),
+            4_u8,
+            mix_color(pal.bg_main, pal.row_hover, anim),
+        );
+    }
+
+    let cy = rect.center().y;
+    let fg = if enabled {
+        pal.text_main
+    } else {
+        pal.text_secondary
+    };
+
+    if let Some(kind) = icon {
+        let ic_rect =
+            Rect::from_center_size(Pos2::new(rect.left() + 16.0, cy), Vec2::new(14.0, 14.0));
+        let ic_color = if enabled {
+            pal.accent
+        } else {
+            pal.text_secondary
+        };
+        paint_icon(ui.painter(), ic_rect, kind, ic_color);
+    }
+
+    let max_label_w = (w - left_pad - sc_w - 24.0).max(40.0);
+    let shown = ellipsize_text(ui.painter(), label, &font, max_label_w);
+    let lg = ui.painter().layout_no_wrap(shown, font.clone(), fg);
+    ui.painter().galley(
+        Pos2::new(rect.left() + left_pad, cy - lg.size().y * 0.5),
+        lg,
+        fg,
+    );
+
+    if !shortcut.is_empty() {
+        let sfg = pal.text_secondary;
+        let sg = ui
+            .painter()
+            .layout_no_wrap(shortcut.to_string(), sc_font, sfg);
+        ui.painter().galley(
+            Pos2::new(rect.right() - 14.0 - sg.size().x, cy - sg.size().y * 0.5),
+            sg,
+            sfg,
+        );
+    }
+
+    if enabled && resp.clicked() {
+        ui.close();
+        return true;
+    }
+    false
+}
+
+/// Tombol ikon persegi untuk toolbar / baris aksi ringkas.
+pub(crate) fn icon_tool_button(
+    ui: &mut Ui,
+    pal: &AppPalette,
+    icon: IconKind,
+    tooltip: &str,
+    enabled: bool,
+    accent: bool,
+) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(
+        Vec2::new(30.0, 28.0),
+        if enabled {
+            Sense::click()
+        } else {
+            Sense::hover()
+        },
+    );
+    let t = ui
+        .ctx()
+        .animate_bool_with_time(resp.id, resp.hovered() && enabled, 0.1);
+    let bg = if accent {
+        mix_color(pal.bg_main, pal.accent, 0.13 + 0.09 * t)
+    } else {
+        mix_color(pal.bg_main, pal.row_hover, t)
+    };
+    ui.painter().rect_filled(rect.shrink(1.0), 5_u8, bg);
+    if accent {
+        ui.painter().rect_stroke(
+            rect.shrink(1.0),
+            5_u8,
+            Stroke::new(1.0, mix_color(pal.border, pal.accent, 0.65)),
+            egui::StrokeKind::Inside,
+        );
+    }
+    let color = if !enabled {
+        pal.text_secondary
+    } else if accent {
+        pal.accent
+    } else {
+        pal.text_main
+    };
+    let ic = Rect::from_center_size(rect.center(), Vec2::new(16.0, 16.0));
+    paint_icon(ui.painter(), ic, icon, color);
+    resp.on_hover_text(tooltip)
+}
+
+/// Tombol berlabel + ikon vektor dengan animasi hover yang lembut.
+pub(crate) fn label_tool_button(
+    ui: &mut Ui,
+    pal: &AppPalette,
+    icon: IconKind,
+    label: &str,
+    enabled: bool,
+    accent: bool,
+) -> Response {
+    let font = FontId::proportional(13.0);
+    let lw = text_width(ui.painter(), label, &font);
+    let w = lw + 42.0;
+    let (rect, resp) = ui.allocate_exact_size(
+        Vec2::new(w, 28.0),
+        if enabled {
+            Sense::click()
+        } else {
+            Sense::hover()
+        },
+    );
+    let t = ui
+        .ctx()
+        .animate_bool_with_time(resp.id, resp.hovered() && enabled, 0.1);
+    let bg = if accent {
+        mix_color(pal.bg_main, pal.accent, 0.14 + 0.08 * t)
+    } else {
+        mix_color(pal.bg_main, pal.row_hover, t)
+    };
+    ui.painter().rect_filled(rect.shrink(0.5), 5_u8, bg);
+    if accent {
+        ui.painter().rect_stroke(
+            rect.shrink(0.5),
+            5_u8,
+            Stroke::new(1.0, mix_color(pal.border, pal.accent, 0.7)),
+            egui::StrokeKind::Inside,
+        );
+    }
+    let icon_color = if enabled {
+        pal.accent
+    } else {
+        pal.text_secondary
+    };
+    paint_icon(
+        ui.painter(),
+        Rect::from_center_size(
+            Pos2::new(rect.left() + 15.0, rect.center().y),
+            Vec2::new(15.0, 15.0),
+        ),
+        icon,
+        icon_color,
+    );
+    let fg = if enabled {
+        pal.text_main
+    } else {
+        pal.text_secondary
+    };
+    let lg = ui.painter().layout_no_wrap(label.to_string(), font, fg);
+    ui.painter().galley(
+        Pos2::new(rect.left() + 28.0, rect.center().y - lg.size().y * 0.5),
+        lg,
+        fg,
+    );
+    resp
+}
+
+/// Tab dengan garis bawah aksen beranimasi (ala Mendeley/Zotero).
+pub(crate) fn tab_button(ui: &mut Ui, pal: &AppPalette, label: &str, active: bool) -> bool {
+    let font = FontId::proportional(13.0);
+    let lw = text_width(ui.painter(), label, &font);
+    let w = lw + 22.0;
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 30.0), Sense::click());
+    let t = ui.ctx().animate_bool_with_time(resp.id, active, 0.14);
+    if t > 0.0 {
+        let bar_w = w * t;
+        ui.painter().rect_filled(
+            Rect::from_min_max(
+                Pos2::new(rect.center().x - bar_w * 0.5, rect.bottom() - 2.0),
+                Pos2::new(rect.center().x + bar_w * 0.5, rect.bottom()),
+            ),
+            0.0,
+            pal.accent,
+        );
+    }
+    let fg = if active {
+        pal.accent
+    } else {
+        pal.text_secondary
+    };
+    ui.painter().text(
+        Pos2::new(rect.center().x, rect.center().y - 1.0),
+        Align2::CENTER_CENTER,
+        label,
+        font,
+        fg,
+    );
+    resp.clicked()
+}
+
+/// Header bagian sidebar yang dapat dilipat (`plus = true` menampilkan tombol `+` di kanan).
+/// Mengembalikan `(diklik_toggle, diklik_plus)`.
+pub(crate) fn section_header(
+    ui: &mut Ui,
+    pal: &AppPalette,
+    label: &str,
+    expanded: bool,
+    plus: bool,
+) -> (bool, bool) {
+    let w = ui.available_width().max(80.0);
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 27.0), Sense::click());
+    let angle = ui
+        .ctx()
+        .animate_bool_with_time(resp.id.with("sec_chev"), expanded, 0.14)
+        * std::f32::consts::FRAC_PI_2;
+    paint_chevron(
+        ui.painter(),
+        Pos2::new(rect.left() + 14.0, rect.center().y),
+        13.0,
+        angle,
+        pal.text_secondary,
+        1.5,
+    );
+    let font = FontId::proportional(11.5);
+    let fg = pal.text_secondary;
+    let upper = label.to_uppercase();
+    let txt = ellipsize_text(ui.painter(), &upper, &font, w - 56.0);
+    let lg = ui.painter().layout_no_wrap(txt, font, fg);
+    ui.painter().galley(
+        Pos2::new(rect.left() + 28.0, rect.center().y - lg.size().y * 0.5),
+        lg,
+        fg,
+    );
+
+    let plus_rect = Rect::from_center_size(
+        Pos2::new(rect.right() - 18.0, rect.center().y),
+        Vec2::new(22.0, 22.0),
+    );
+    let mut plus_clicked = false;
+    if plus {
+        let plus_resp = ui.interact(plus_rect, resp.id.with("sec_plus"), Sense::click());
+        if plus_resp.hovered() {
+            ui.painter().rect_filled(plus_rect, 4_u8, pal.row_hover);
+        }
+        paint_icon(
+            ui.painter(),
+            plus_rect.shrink(4.0),
+            IconKind::Plus,
+            pal.accent,
+        );
+        plus_clicked = plus_resp.clicked();
+    }
+
+    let row_toggled = resp.clicked()
+        && !(plus
+            && resp
+                .interact_pointer_pos()
+                .is_some_and(|p| plus_rect.contains(p)));
+    (row_toggled, plus_clicked)
+}
+
+/// Baris item pada pohon navigasi kiri (ikon, label terpotong rapi, jumlah di kanan).
+/// Mengembalikan `(response_baris, apakah_chevron_diklik)`.
+pub(crate) fn tree_row(
+    ui: &mut Ui,
+    pal: &AppPalette,
+    depth: usize,
+    icon: IconKind,
+    icon_color: Color32,
+    label: &str,
+    count: &str,
+    selected: bool,
+    has_chevron: bool,
+    chevron_expanded: bool,
+) -> (Response, bool) {
+    let w = ui.available_width().max(80.0);
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 27.0), Sense::click());
+
+    let sel_t = ui.ctx().animate_bool_with_time(resp.id, selected, 0.14);
+    let hov_t = ui
+        .ctx()
+        .animate_bool_with_time(resp.id.with("row_hov"), resp.hovered(), 0.12);
+    if hov_t > 0.0 {
+        ui.painter()
+            .rect_filled(rect, 4_u8, mix_color(pal.bg_sidebar, pal.row_hover, hov_t));
+    }
+    if sel_t > 0.0 {
+        ui.painter().rect_filled(
+            rect,
+            4_u8,
+            mix_color(pal.bg_sidebar, pal.accent, 0.22 * sel_t),
+        );
+        ui.painter().rect_filled(
+            Rect::from_min_max(
+                rect.left_top(),
+                Pos2::new(rect.left() + 3.0 * sel_t, rect.bottom()),
+            ),
+            0.0,
+            pal.accent,
+        );
+    }
+
+    let mut cursor_x = rect.left() + 8.0 + depth as f32 * 15.0;
+    let cy = rect.center().y;
+    let mut chev_zone_max_x = cursor_x;
+    if has_chevron {
+        chev_zone_max_x = cursor_x + 15.0;
+        let ang = ui
+            .ctx()
+            .animate_bool_with_time(resp.id.with("chev"), chevron_expanded, 0.14)
+            * std::f32::consts::FRAC_PI_2;
+        paint_chevron(
+            ui.painter(),
+            Pos2::new(cursor_x + 5.0, cy),
+            13.0,
+            ang,
+            pal.text_secondary,
+            1.5,
+        );
+        cursor_x += 18.0;
+    } else {
+        cursor_x += 6.0;
+    }
+
+    paint_icon(
+        ui.painter(),
+        Rect::from_center_size(Pos2::new(cursor_x + 8.0, cy), Vec2::new(15.0, 15.0)),
+        icon,
+        if selected { pal.accent } else { icon_color },
+    );
+    let text_x = cursor_x + 22.0;
+
+    let font = FontId::proportional(13.0);
+    let sc_font = FontId::proportional(11.5);
+    let cnt_w = if count.is_empty() {
+        0.0
+    } else {
+        text_width(ui.painter(), count, &sc_font) + 16.0
+    };
+    let max_lw = (rect.right() - 8.0 - text_x - cnt_w).max(20.0);
+    let shown = ellipsize_text(ui.painter(), label, &font, max_lw);
+    let lg = ui.painter().layout_no_wrap(shown, font, pal.text_main);
+    ui.painter()
+        .galley(Pos2::new(text_x, cy - lg.size().y * 0.5), lg, pal.text_main);
+
+    if !count.is_empty() {
+        ui.painter().text(
+            Pos2::new(rect.right() - 9.0, cy),
+            Align2::RIGHT_CENTER,
+            count,
+            sc_font,
+            pal.text_secondary,
+        );
+    }
+
+    let chev_clicked = has_chevron
+        && resp.clicked()
+        && resp
+            .interact_pointer_pos()
+            .is_some_and(|p| p.x <= chev_zone_max_x);
+    (resp, chev_clicked)
+}

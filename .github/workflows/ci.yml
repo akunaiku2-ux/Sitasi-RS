@@ -504,7 +504,7 @@ jobs:
               if ($p1.ExitCode -ne 0) { throw "SitasiRS.exe --version failed with exit code $($p1.ExitCode)" }
               if (-not (Test-Path $verOut)) { throw "No stdout file produced by --version" }
               $verText = Get-Content $verOut -Raw
-              if ($verText -notmatch [regex]::Escape("SitasiRS 0.1.0")) { throw "Expected 'SitasiRS 0.1.0' in --version output, got: $verText" }
+              if ($verText -notmatch [regex]::Escape("SitasiRS 0.2.0")) { throw "Expected 'SitasiRS 0.2.0' in --version output, got: $verText" }
 
               Write-Host "=== Smoke 2: SitasiRS.exe --self-check --data-dir <temp> ==="
               $scData = Join-Path $env:RUNNER_TEMP ("sitasirs-selfcheck-" + [guid]::NewGuid().ToString("N"))

@@ -4,25 +4,27 @@
 
 SitasiRS adalah aplikasi desktop Windows portabel ringan untuk mengumpulkan referensi, mengambil metadata secara legal, mengatur PDF dan catatan riset, memformat sitasi dan daftar pustaka dengan standar **CSL (Citation Style Language)**, serta mengedit sitasi di **Microsoft Word** memakai **field asli Word (`wdFieldAddin`)** yang berbayang abu-abu bawaan Word saat dipilih — tanpa makro `.dotm`, tanpa plugin VBA, tanpa instalasi admin, dan tanpa mengirim perpustakaan Anda ke cloud server mana pun.
 
-[![Release v0.1.0](https://img.shields.io/badge/release-v0.1.0-1F5D99)](https://github.com/akunaiku2-ux/Sitasi-RS/releases/tag/v0.1.0)
+[![Release v0.2.0](https://img.shields.io/badge/release-v0.2.0-1F5D99)](https://github.com/akunaiku2-ux/Sitasi-RS/releases/tag/v0.2.0)
 
 > **Kejujuran status (terpenting sebelum mengunduh):**
-> Paket rilis **`v0.1.0` sudah benar-benar terbit dan asetnya terverifikasi terunggah** di **[GitHub Release `v0.1.0`](https://github.com/akunaiku2-ux/Sitasi-RS/releases/tag/v0.1.0)**: `SitasiRS-v0.1.0-windows-x64-portable.zip` (6 file datar, SHA-256 `1e7fa622ce2701ddc57d27f7a9d917fb5699127fab5794991c8a0acdf0b660f1`) dan `SHA256SUMS.txt`, dibangun serta diuji *headless smoke test* oleh [`release-windows.yml` run `50618350949`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/50618350949) pada runner `windows-latest`. Rincian lengkap status fitur dan bukti CI ada di [`docs/STATE.md`](docs/STATE.md).
+> - **Versi terbaru: `v0.2.0` (revisi besar UI/UX desktop) sudah benar-benar terbit dan asetnya terverifikasi terunggah** di **[GitHub Release `v0.2.0`](https://github.com/akunaiku2-ux/Sitasi-RS/releases/tag/v0.2.0)**: `SitasiRS-v0.2.0-windows-x64-portable.zip` (6 file datar, `14.036.155` byte, SHA-256 `2c4c7199f310da27229a6ed0b9e360c8c5d1bcb07b6496d253fa6a633a627ce7`) dan `SHA256SUMS.txt` (`107` byte, berisi hash yang sama persis). Tag `v0.2.0` menunjuk commit `ea4cbe309d67b5b4cb8b54039b4a1b0fd5df1c08` yang **lulus `ci.yml` penuh** di GitHub Actions (run branch [`50633713904`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/50633713904) dan run tag [`50634455625`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/50634455625), ketiga job gate `success`) serta dibangun/diuji *smoke headless* (`--version` → `SitasiRS 0.2.0`, `--self-check --data-dir`, mode `PORTABLE_MODE.txt`) dan dipublikasikan oleh [`release-windows.yml` run `50634455667`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/50634455667) (`completed/success`). Rincian lengkap status fitur dan bukti CI ada di [`docs/STATE.md`](docs/STATE.md).
+> - **Rilis sebelumnya `v0.1.0` tetap terbit dan tersedia untuk diunduh** di **[GitHub Release `v0.1.0`](https://github.com/akunaiku2-ux/Sitasi-RS/releases/tag/v0.1.0)**: `SitasiRS-v0.1.0-windows-x64-portable.zip` (6 file datar, `13.611.126` byte, SHA-256 `1e7fa622ce2701ddc57d27f7a9d917fb5699127fab5794991c8a0acdf0b660f1`) dan `SHA256SUMS.txt` (`107` byte), dibangun serta diuji *headless smoke test* oleh [`release-windows.yml` run `50618350949`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/50618350949) pada runner `windows-latest`. Riwayat dan checksum `v0.1.0` ini tidak diubah.
 > Sebagian pengujian integrasi Microsoft Word Desktop memerlukan instalasi Word asli pada PC Windows (MS Word tidak tersedia di runner CI gratis `windows-latest`). Bagian tersebut ditandai `needs-manual-uat` dan dilengkapi [`docs/UAT_CHECKLIST_WINDOWS_WORD.md`](docs/UAT_CHECKLIST_WINDOWS_WORD.md).
 
 ---
 
 ## Mengunduh dan Menjalankan (5 Langkah Singkat)
 
-1. **Unduh paket rilis.** Pada halaman [**Releases → v0.1.0**](https://github.com/akunaiku2-ux/Sitasi-RS/releases/tag/v0.1.0), unduh:
-   - `SitasiRS-v0.1.0-windows-x64-portable.zip`
+1. **Unduh paket rilis.** Pada halaman [**Releases → v0.2.0**](https://github.com/akunaiku2-ux/Sitasi-RS/releases/tag/v0.2.0) (rilis terbaru), unduh:
+   - `SitasiRS-v0.2.0-windows-x64-portable.zip`
    - `SHA256SUMS.txt`
+   *(Bila Anda memerlukan versi sebelumnya, [`Releases → v0.1.0`](https://github.com/akunaiku2-ux/Sitasi-RS/releases/tag/v0.1.0) juga tetap tersedia — cocokkan dengan checksum `v0.1.0` yang tertera pada box kejujuran di atas.)*
 2. **Cocokkan SHA-256** agar yakin paket tidak rusak/salah. Buka PowerShell di folder hasil unduh:
    ```powershell
-   Get-FileHash -Algorithm SHA256 .\SitasiRS-v0.1.0-windows-x64-portable.zip
+   Get-FileHash -Algorithm SHA256 .\SitasiRS-v0.2.0-windows-x64-portable.zip
    Get-Content .\SHA256SUMS.txt
    ```
-   Pastikan 64 karakter hash SHA-256 dari perintah pertama **persis sama** dengan hash pada baris `SitasiRS-v0.1.0-windows-x64-portable.zip` di `SHA256SUMS.txt`.
+   Pastikan 64 karakter hash SHA-256 dari perintah pertama **persis sama** dengan hash pada baris `SitasiRS-v0.2.0-windows-x64-portable.zip` di `SHA256SUMS.txt`.
 3. **Ekstrak SELURUH isi `.zip`** ke satu folder, misalnya `D:\SitasiRS` atau langsung ke flashdisk USB. Di dalamnya Anda akan menemukan:
    - `SitasiRS.exe` (aplikasi utama, tanpa konsol CMD saat dibuka)
    - `pdfium.dll` (mesin pembaca & render PDF — **harus tetap satu folder dengan `SitasiRS.exe`**)
@@ -56,6 +58,16 @@ Konsekuensinya:
 ---
 
 ## 2. Fitur Inti
+
+### Sorotan Revisi Antarmuka `v0.2.0`
+- **Tata letak tiga panel bergaya Zotero/Mendeley dengan komponen vektor:** menu bar (`File`, `Edit`, `Tampilan`, `Koleksi`, `Word`, `Tools`, `Bantuan`), toolbar ikon, panel navigasi kiri yang bisa di-*collapse*, tabel referensi tengah, panel detail kanan ber-tab (`Details`, `Notes`, `Preview`), dan status bar bawah. Semua ikon (`IconKind`) digambar lewat `Painter` egui (tanpa berkas gambar baru atau emoji) dan memakai palet warna yang sudah teruji rasio kontras WCAG AA.
+- **Tabel 5 kolom (`Status`, `Judul`, `Penulis`, `Tahun`, `Jurnal`) dengan `TableBuilder`:** baris 26 px, *striped*, lebar kolom dapat diatur ulang, sort klik header dengan penanda arah panah, tooltip lengkap saat *hover*, serta label `Retraksi` merah terpisah untuk referensi yang memiliki penanda retraksi (*warning* tidak mencampuradukkan status verifikasi).
+- **Pilihan fleksibel & menu konteks lengkap:** klik biasa, `Ctrl+Klik` untuk multi-pilihan, `Shift+Klik` untuk pilih rentang; klik kanan menyediakan impor sitasi ke Word, salin sitasi/DOI, buka browser/PDF, edit metadata, verifikasi online, masukkan/keluarkan dari koleksi, serta pindah ke Sampah / Pulihkan / Hapus Permanen (sesuai mode Sampah).
+- **Drag-and-drop ke koleksi & simpan yang cepat:** seret satu atau beberapa baris tabel terpilih ke salah satu koleksi di panel kiri (`add_ids_to_collection` — referensi tetap ada di pustaka). Seret file `.pdf` atau berkas referensi (`.bib`, `.ris`, `.enw`, `.nbib`, `.json`, `.yml`) langsung ke jendela aplikasi untuk memasukkannya ke antrean impor/analisis PDF.
+- **Pencarian cepat mengenali URL DOI penuh:** menempelkan `https://doi.org/...`, `dx.doi.org/...`, atau `doi:10....` ke kotak pencarian kini otomatis dinormalisasi ke DOI bersih sehingga menemukan referensinya (memperbaiki kendala pencarian URL DOI di `v0.1.0`). Pencarian juga menerima banyak kata sekaligus lintas judul, penulis, tag, jurnal, dan tahun.
+- **Pratinjau sitasi & daftar pustaka read-only (tanpa kotak edit teks sitasi):** pratinjau CSL *Citation* dan *Bibliography* (CSL `hayagriva`), plus BibTeX dan RIS ditampilkan sebagai teks `Label` *selectable* (dapat diblok/diseleksi dan disalin, tanpa risiko mengubah hasil render). Teks daftar pustaka murni (`plain_text()`) ditampilkan bersih, sedangkan catatan format indentasi/gaya ditempatkan terpisah.
+- **Pintasan keyboard praktis:** `Ctrl+F` fokus pencarian, `Ctrl+Shift+A` Quick Add (cari/tambah lewat DOI/ISBN/dll.), `Ctrl+Shift+M` Tambah Manual, `Ctrl+Shift+C` salin sitasi item terpilih, `Ctrl+Z` Undo, `Ctrl+Y` atau `Ctrl+Shift+Z` Redo (saat tidak sedang mengetik di kolom teks), `F5` segarkan daftar, `↑`/`↓` pilih baris berurutan, `Enter` buka detail item di panel kanan, `Delete` pindah ke Sampah (atau buka konfirmasi hapus permanen bila sedang di Sampah), dan `Esc` menutup dialog atau mereset pencarian.
+- **Batas kejujuran rilis ini:** GUI desktop dan integrasi Microsoft Word Desktop asli tetap **`needs-manual-uat`** (dijalankan headless di CI sehingga tidak diverifikasi visual secara manual oleh CI). Ikon *system tray* dan *mini floating toolbar* Word tetap **`planned`** (belum diimplementasikan pada `v0.1.0` maupun `v0.2.0`).
 
 ### Perpustakaan Lokal, Koleksi Bersarang & Cerdas
 - Penyimpanan lokal **SQLite (`rusqlite` dengan SQLite bundled + FTS5)** dalam mode **WAL**, `foreign_keys = ON`, `busy_timeout = 5000`.
@@ -280,9 +292,9 @@ SitasiRS menggunakan teknologi **field Word asli** (tipe **81 `wdFieldAddin`**) 
   - Anda dapat menulis catatan baru (Markdown sederhana didukung melalui teks berformat), mengisi nomor halaman terkait, menyimpan ke database SQLite, mengedit atau menghapus catatan.
   - Tombol **Salin Kutipan + Sitasi** pada tiap catatan menyalin ke clipboard teks kutipan/catatan ditambah sitasi referensi tersebut dengan **nomor halaman locator yang sesuai** (contoh untuk APA: `"Isi kutipan catatan" (Masroni, 2024, hlm. 24)` atau format hasil render gaya aktif yang menyertakan halaman).
 
-### Status System Tray pada v0.1.0 (`planned`)
-- Ikon *system tray* Windows dan menu konteks tray **belum diimplementasikan pada v0.1.0** — statusnya dicatat jujur sebagai `planned` di `docs/STATE.md` dan **tidak diklaim berfungsi** pada rilis ini.
-- Pada v0.1.0 aplikasi dijalankan melalui jendela desktop utama standar (`SitasiRS.exe`); menutup jendela menutup proses aplikasi dengan bersih (hook `eframe::App::on_exit` menjalankan `PRAGMA wal_checkpoint(TRUNCATE);` pada basis data SQLite). Pintasan hotkey Word `Alt+M` aktif selama proses SitasiRS sedang berjalan.
+### Status System Tray pada v0.1.0 dan v0.2.0 (`planned`)
+- Ikon *system tray* Windows dan menu konteks tray **belum diimplementasikan pada v0.1.0 maupun v0.2.0** — statusnya dicatat jujur sebagai `planned` di `docs/STATE.md` dan **tidak diklaim berfungsi** pada rilis mana pun.
+- Aplikasi dijalankan melalui jendela desktop utama standar (`SitasiRS.exe`); menutup jendela menutup proses aplikasi dengan bersih (hook `eframe::App::on_exit` menjalankan `PRAGMA wal_checkpoint(TRUNCATE);` pada basis data SQLite). Pintasan hotkey Word `Alt+M` aktif selama proses SitasiRS sedang berjalan.
 
 ---
 
