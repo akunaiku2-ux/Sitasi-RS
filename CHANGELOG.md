@@ -11,10 +11,10 @@ Semua perubahan mencolok dicatat di file ini, mengikuti prinsip [Keep a Changelo
 ### Security
 - Menetapkan `.gitignore` yang memblokir direktori data lokal (`data/`), `config.toml` lokal, basis data SQLite pribadi, log, token/berkas `.env`, serta seluruh artefak hasil build (`*.exe`, `*.dll`, `*.zip`, `*.msi`) agar tidak masuk ke pohon Git.
 
-## [0.1.0] — Dalam proses verifikasi CI & rilis
-Seluruh modul workspace `crates/` (11 crate aplikasi) dan `tools/verify_rust_only` telah ditulis dan sedang diverifikasi di GitHub Actions (`ubuntu-latest` + `windows-latest`) sebelum tag `v0.1.0` diterbitkan. Entri ini baru akan ditandai selesai dengan commit SHA, URL run CI hijau, URL GitHub Release, dan nama artefak terverifikasi setelah bukti aktual tersebut ada.
+## [0.1.0] — Kode lulus CI penuh; rilis sedang diterbitkan
+Seluruh modul workspace `crates/` (11 crate aplikasi) dan `tools/verify_rust_only` telah lulus `ci.yml` di GitHub Actions (`ubuntu-latest` + `windows-latest`) pada commit `915c23a0617637e9816ffdc1679fe747142972c9` (run [`50615349073`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/50615349073), ketiga job gate `completed/success`). Baris ini akan diperbarui dengan URL GitHub Release, SHA tag, dan checksum artefak rilis setelah run `release-windows.yml` dan asetnya benar-benar terbit.
 
-### Added (implementasi pada branch sesi — verifikasi CI sedang berjalan)
+### Added (terverifikasi otomatis di CI `ci.yml` run `50615349073`)
 - **Workspace Rust (`resolver = "2"`, 12 member)** dan `Cargo.lock` ter-commit; lisensi `MIT OR Apache-2.0` (`deny.toml` memeriksa lisensi, sumber crates.io, dan versi ganda).
 - **`core-model` & `id-norm`:** resolusi mode portabel (`--data-dir` → `PORTABLE_MODE.txt` di samping `.exe` → `<exe>/data/` → `%LOCALAPPDATA%\SitasiRS`), tulis atomik `.tmp`+`sync_all`+rename, sanitasi path relatif anti-`..`, guard satu instance via IPC loopback, normalisasi DOI/ISBN/ISSN/PMID/arXiv, normalisasi gelar & nama Indonesia, generator citekey deterministik, pengubah kapitalisasi judul.
 - **`storage`:** SQLite `bundled` WAL + FTS5 dengan migrasi berversi, koleksi bersarang, tag berwarna, smart folders, catatan ter-link halaman, *Trash*, *Undo/Redo*, *backup/restore* JSON, *import* PDF dengan hash SHA-256, `PRAGMA wal_checkpoint(TRUNCATE)` saat keluar.
