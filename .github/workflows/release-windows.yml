@@ -220,14 +220,17 @@ jobs:
             ('SitasiRS dilisensikan `MIT OR Apache-2.0` (`LICENSE-MIT`, `LICENSE-APACHE` di dalam zip). Aset data & pustaka pihak ketiga (CSL `CC BY-SA 3.0`, JetBrains Mono `OFL-1.1`, PDFium `BSD-3-Clause`, SQLite *public domain*) dicantumkan lengkap di:'),
             ('[__NOTICESURL__](__NOTICESURL__)')
           )
-          $notes = ($lines -join "`n") `
-            .Replace("__TAG__", $tag) `
-            .Replace("__ZIPNAME__", $zipName) `
-            .Replace("__HASHZIP__", $hashZip) `
-            .Replace("__SHA__", $commitSha) `
-            .Replace("__RUNURL__", $runUrl) `
-            .Replace("__UATURL__", $uatUrl) `
-            .Replace("__NOTICESURL__", $noticesUrl)
+          $notes = $lines -join "`n"
+          $pairs = @(
+            @("__TAG__", $tag),
+            @("__ZIPNAME__", $zipName),
+            @("__HASHZIP__", $hashZip),
+            @("__SHA__", $commitSha),
+            @("__RUNURL__", $runUrl),
+            @("__UATURL__", $uatUrl),
+            @("__NOTICESURL__", $noticesUrl)
+          )
+          foreach ($p in $pairs) { $notes = $notes.Replace($p[0], $p[1]) }
           $notesPath = Join-Path $env:RUNNER_TEMP "release-notes.md"
           [System.IO.File]::WriteAllText($notesPath, $notes)
 

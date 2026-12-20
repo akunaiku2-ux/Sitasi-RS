@@ -15,7 +15,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Test candidate notes loop and real gh release view in isolated pwsh child
+      - name: Test edited publish head (notes loop + real gh release view) without create
         shell: pwsh
         run: |
           $ErrorActionPreference = "Continue"
@@ -35,25 +35,9 @@ jobs:
             $d = [string][char]36
             $brace = $d + '{{'
             $fullScript = $sb.ToString().Replace($brace + ' github.ref_name }}', 'v0.1.0').Replace($brace + ' github.repository }}', 'akunaiku2-ux/Sitasi-RS').Replace($brace + ' github.sha }}', 'e82a7921357ef23cffb35a2e8b44bbb703621d2e').Replace($brace + ' github.server_url }}', 'https://github.com').Replace($brace + ' github.run_id }}', '99999')
-            $nStart = $fullScript.IndexOf('$notes = ($lines')
-            $nEnd = $fullScript.IndexOf('$notesPath = ', $nStart)
-            if ($nStart -lt 0 -or $nEnd -lt 0) { throw "notes range markers not found" }
-            $replacement = @'
-$notes = $lines -join "`n"
-$pairs = @(
-  @("__TAG__", $tag),
-  @("__ZIPNAME__", $zipName),
-  @("__HASHZIP__", $hashZip),
-  @("__SHA__", $commitSha),
-  @("__RUNURL__", $runUrl),
-  @("__UATURL__", $uatUrl),
-  @("__NOTICESURL__", $noticesUrl)
-)
-foreach ($p in $pairs) { $notes = $notes.Replace($p[0], $p[1]) }
-'@
-            $fixed = $fullScript.Substring(0, $nStart) + $replacement + "`n" + $fullScript.Substring($nEnd)
-            $cutAt = $fixed.IndexOf('if ($LASTEXITCODE -eq 0) {')
-            $head = $fixed.Substring(0, $cutAt)
+            $cutAt = $fullScript.IndexOf('if ($LASTEXITCODE -eq 0) {')
+            if ($cutAt -lt 0) { throw "cut marker not found" }
+            $head = $fullScript.Substring(0, $cutAt)
             $assetDir = Join-Path $env:RUNNER_TEMP "release-assets"
             New-Item -ItemType Directory -Force -Path $assetDir | Out-Null
             $zpath = Join-Path $assetDir "SitasiRS-v0.1.0-windows-x64-portable.zip"
@@ -74,7 +58,7 @@ foreach ($p in $pairs) { $notes = $notes.Replace($p[0], $p[1]) }
             $notesRead = ""
             $notesPath = Join-Path $env:RUNNER_TEMP "release-notes.md"
             if (Test-Path $notesPath) { $notesRead = [System.IO.File]::ReadAllText($notesPath) }
-            $hasPlaceholders = ($notesRead -match "__[A-Z]+__")
+            $hasPlaceholders = ($notesRead -match '__[A-Z]+__')
             $firstLine = ""
             if ($notesRead.Length -gt 0) { $firstLine = ($notesRead -split "`n")[0] }
             $outText = "CHILD_EXIT=$($p.ExitCode)`n=== STDOUT ===`n$so`n=== STDERR ===`n$se`n=== NOTES CHECK ===`nlen=$($notesRead.Length) has_unreplaced_placeholder=$hasPlaceholders`nFirstLine: $firstLine"
@@ -87,6 +71,6 @@ foreach ($p in $pairs) { $notes = $notes.Replace($p[0], $p[1]) }
           $headers = @{ Authorization = "token $env:GH_TOKEN"; "User-Agent" = "publish-probe"; Accept = "application/vnd.github+json" }
           $bytes = [System.Text.Encoding]::UTF8.GetBytes($payload)
           Invoke-RestMethod -Method Post -Uri "https://api.github.com/repos/akunaiku2-ux/Sitasi-RS/issues/8/comments" -Headers $headers -Body $bytes -ContentType "application/json; charset=utf-8" | Out-Null
-          Write-Host "Probe v2 report posted."
+          Write-Host "Probe v3 report posted."
         env:
           GH_TOKEN: ${{ github.token }}
