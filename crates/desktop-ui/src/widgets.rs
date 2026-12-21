@@ -61,7 +61,7 @@ pub(crate) fn menu_item(
     menu_item_tip(ui, pal, icon, label, shortcut, enabled, "")
 }
 
-/// Tombol ikon persegi untuk toolbar / baris aksi ringkas.
+/// Tombol ikon persegi untuk toolbar / baris aksi ringkas — bersih saat diam, muncul lembut saat hover.
 pub(crate) fn icon_tool_button(
     ui: &mut Ui,
     pal: &AppPalette,
@@ -71,7 +71,7 @@ pub(crate) fn icon_tool_button(
     accent: bool,
 ) -> Response {
     let (rect, resp) = ui.allocate_exact_size(
-        Vec2::new(30.0, 28.0),
+        Vec2::new(28.0, 28.0),
         if enabled {
             Sense::click()
         } else {
@@ -81,22 +81,25 @@ pub(crate) fn icon_tool_button(
     let t = ui
         .ctx()
         .animate_bool_with_time(resp.id, resp.hovered() && enabled, 0.1);
-    let bg = if accent {
-        mix_color(pal.bg_main, pal.accent, 0.13 + 0.09 * t)
-    } else {
-        mix_color(pal.bg_main, pal.row_hover, t)
-    };
-    ui.painter().rect_filled(rect.shrink(1.0), 5_u8, bg);
+    let box_rect = rect.shrink(1.0);
     if accent {
-        ui.painter().rect_stroke(
-            rect.shrink(1.0),
+        ui.painter().rect_filled(
+            box_rect,
             5_u8,
-            Stroke::new(1.0, mix_color(pal.border, pal.accent, 0.65)),
+            mix_color(pal.bg_main, pal.accent, 0.11 + 0.09 * t),
+        );
+        ui.painter().rect_stroke(
+            box_rect,
+            5_u8,
+            Stroke::new(1.0, mix_color(pal.border, pal.accent, 0.5)),
             egui::StrokeKind::Inside,
         );
+    } else if t > 0.01 {
+        ui.painter()
+            .rect_filled(box_rect, 5_u8, mix_color(pal.bg_main, pal.row_hover, t));
     }
     let color = if !enabled {
-        pal.text_secondary
+        mix_color(pal.text_secondary, pal.bg_main, 0.35)
     } else if accent {
         pal.accent
     } else {
@@ -107,7 +110,7 @@ pub(crate) fn icon_tool_button(
     resp.on_hover_text(tooltip)
 }
 
-/// Tombol berlabel + ikon vektor dengan animasi hover yang lembut.
+/// Tombol berlabel + ikon vektor dengan animasi hover yang lembut (tanpa kotak mati saat diam).
 pub(crate) fn label_tool_button(
     ui: &mut Ui,
     pal: &AppPalette,
@@ -116,9 +119,9 @@ pub(crate) fn label_tool_button(
     enabled: bool,
     accent: bool,
 ) -> Response {
-    let font = FontId::proportional(13.0);
+    let font = FontId::proportional(12.5);
     let lw = text_width(ui.painter(), label, &font);
-    let w = lw + 42.0;
+    let w = lw + 40.0;
     let (rect, resp) = ui.allocate_exact_size(
         Vec2::new(w, 28.0),
         if enabled {
@@ -130,30 +133,33 @@ pub(crate) fn label_tool_button(
     let t = ui
         .ctx()
         .animate_bool_with_time(resp.id, resp.hovered() && enabled, 0.1);
-    let bg = if accent {
-        mix_color(pal.bg_main, pal.accent, 0.14 + 0.08 * t)
-    } else {
-        mix_color(pal.bg_main, pal.row_hover, t)
-    };
-    ui.painter().rect_filled(rect.shrink(0.5), 5_u8, bg);
+    let box_rect = rect.shrink(0.5);
     if accent {
-        ui.painter().rect_stroke(
-            rect.shrink(0.5),
+        ui.painter().rect_filled(
+            box_rect,
             5_u8,
-            Stroke::new(1.0, mix_color(pal.border, pal.accent, 0.7)),
+            mix_color(pal.bg_main, pal.accent, 0.12 + 0.1 * t),
+        );
+        ui.painter().rect_stroke(
+            box_rect,
+            5_u8,
+            Stroke::new(1.0, mix_color(pal.border, pal.accent, 0.55)),
             egui::StrokeKind::Inside,
         );
+    } else if t > 0.01 {
+        ui.painter()
+            .rect_filled(box_rect, 5_u8, mix_color(pal.bg_main, pal.row_hover, t));
     }
-    let icon_color = if enabled {
-        pal.accent
+    let icon_color = if !enabled {
+        mix_color(pal.text_secondary, pal.bg_main, 0.3)
     } else {
-        pal.text_secondary
+        pal.accent
     };
     paint_icon(
         ui.painter(),
         Rect::from_center_size(
             Pos2::new(rect.left() + 15.0, rect.center().y),
-            Vec2::new(15.0, 15.0),
+            Vec2::new(14.0, 14.0),
         ),
         icon,
         icon_color,
@@ -170,6 +176,100 @@ pub(crate) fn label_tool_button(
         fg,
     );
     resp
+}
+
+/// Garis vertikal pemisah kelompok fungsi pada toolbar (slot 12 px kelipatan 4).
+pub(crate) fn toolbar_divider(ui: &mut Ui, pal: &AppPalette) {
+    let (r, _) = ui.allocate_exact_size(Vec2::new(12.0, 28.0), Sense::hover());
+    let cx = r.center().x;
+    ui.painter().line_segment(
+        [
+            Pos2::new(cx, r.center().y - 9.0),
+            Pos2::new(cx, r.center().y + 9.0),
+        ],
+        Stroke::new(1.0, mix_color(pal.border, pal.text_secondary, 0.2)),
+    );
+}
+
+/// Segmented control dengan segmen aktif solid berlatar `pal.accent` (kontras AA otomatis),
+/// sangat kontras dibanding segmen nonaktif. Tiap label digambar sebagai satu galley utuh.
+pub(crate) fn segmented_choice<T: Copy + PartialEq, L: AsRef<str>>(
+    ui: &mut Ui,
+    pal: &AppPalette,
+    id_salt: &str,
+    current: T,
+    options: &[(T, L)],
+    width: f32,
+) -> Option<T> {
+    if options.is_empty() {
+        return None;
+    }
+    let font = FontId::proportional(12.0);
+    let weights: Vec<f32> = options
+        .iter()
+        .map(|(_, lbl)| text_width(ui.painter(), lbl.as_ref(), &font) + 18.0)
+        .collect();
+    let sum_w: f32 = weights.iter().sum::<f32>().max(1.0);
+
+    let (outer, _) = ui.allocate_exact_size(Vec2::new(width, 28.0), Sense::hover());
+    ui.painter().rect_filled(outer, 5_u8, pal.bg_sidebar);
+    ui.painter().rect_stroke(
+        outer.shrink(0.5),
+        5_u8,
+        Stroke::new(1.0, mix_color(pal.border, pal.text_secondary, 0.22)),
+        egui::StrokeKind::Inside,
+    );
+
+    let inner = outer.shrink(3.0);
+    let mut x = inner.left();
+    let mut chosen: Option<T> = None;
+    for (i, (val, lbl)) in options.iter().enumerate() {
+        let seg_w = if i + 1 == options.len() {
+            inner.right() - x
+        } else {
+            inner.width() * (weights[i] / sum_w)
+        };
+        let seg_rect = Rect::from_min_max(
+            Pos2::new(x, inner.top()),
+            Pos2::new((x + seg_w).min(inner.right()), inner.bottom()),
+        );
+        x += seg_w;
+
+        let seg_id = ui.id().with(("segmented_opt", id_salt, i));
+        let resp = ui.interact(seg_rect, seg_id, Sense::click());
+        let is_sel = *val == current;
+        let hov_t =
+            ui.ctx()
+                .animate_bool_with_time(resp.id.with("hov"), resp.hovered() && !is_sel, 0.12);
+
+        if is_sel {
+            ui.painter().rect_filled(seg_rect, 4_u8, pal.accent);
+        } else if hov_t > 0.01 {
+            ui.painter().rect_filled(
+                seg_rect,
+                4_u8,
+                mix_color(pal.bg_sidebar, pal.row_hover, hov_t),
+            );
+        }
+
+        let fg = if is_sel {
+            contrast_text_on(pal.accent)
+        } else {
+            pal.text_main
+        };
+        ui.painter().text(
+            seg_rect.center(),
+            Align2::CENTER_CENTER,
+            lbl.as_ref(),
+            font.clone(),
+            fg,
+        );
+
+        if resp.clicked() {
+            chosen = Some(*val);
+        }
+    }
+    chosen
 }
 
 /// Tab dengan garis bawah aksen beranimasi (ala Mendeley/Zotero).
@@ -420,7 +520,7 @@ pub(crate) fn primary_button(
     label: &str,
     enabled: bool,
 ) -> Response {
-    let font = FontId::proportional(13.0);
+    let font = FontId::proportional(12.5);
     let w = text_width(ui.painter(), label, &font) + 34.0;
     let (rect, resp) = ui.allocate_exact_size(
         Vec2::new(w.max(110.0), 30.0),
@@ -430,19 +530,77 @@ pub(crate) fn primary_button(
             Sense::hover()
         },
     );
-    let bg = if enabled { pal.accent } else { pal.bg_sidebar };
+    let fg_on_accent = contrast_text_on(pal.accent);
+    let bg = if enabled {
+        if resp.hovered() {
+            mix_color(pal.accent, fg_on_accent, 0.1)
+        } else {
+            pal.accent
+        }
+    } else {
+        pal.bg_sidebar
+    };
     ui.painter().rect_filled(rect, 5_u8, bg);
-    if !enabled || resp.hovered() {
-        let stroke_c = if enabled { pal.accent } else { pal.border };
-        ui.painter().rect_stroke(
-            rect.shrink(0.5),
-            5_u8,
-            Stroke::new(1.0, stroke_c),
-            egui::StrokeKind::Inside,
-        );
-    }
+    ui.painter().rect_stroke(
+        rect.shrink(0.5),
+        5_u8,
+        Stroke::new(1.0, if enabled { bg } else { pal.border }),
+        egui::StrokeKind::Inside,
+    );
     let fg = if enabled {
-        contrast_text_on(pal.accent)
+        fg_on_accent
+    } else {
+        pal.text_secondary
+    };
+    let lg = ui.painter().layout_no_wrap(label.to_string(), font, fg);
+    ui.painter().galley(
+        Pos2::new(
+            rect.center().x - lg.size().x * 0.5,
+            rect.center().y - lg.size().y * 0.5,
+        ),
+        lg,
+        fg,
+    );
+    resp
+}
+
+/// Tombol sekunder outline (tinggi & radius sama dengan `primary_button` untuk baris aksi yang serasi).
+pub(crate) fn secondary_button(
+    ui: &mut Ui,
+    pal: &AppPalette,
+    label: &str,
+    enabled: bool,
+) -> Response {
+    let font = FontId::proportional(12.5);
+    let w = text_width(ui.painter(), label, &font) + 32.0;
+    let (rect, resp) = ui.allocate_exact_size(
+        Vec2::new(w.max(96.0), 30.0),
+        if enabled {
+            Sense::click()
+        } else {
+            Sense::hover()
+        },
+    );
+    let is_dark = pal.bg_main.r() < 60;
+    let base_fill = if is_dark {
+        mix_color(pal.bg_main, pal.text_main, 0.09)
+    } else {
+        pal.bg_main
+    };
+    let bg = if resp.hovered() && enabled {
+        mix_color(base_fill, pal.accent, 0.1)
+    } else {
+        base_fill
+    };
+    ui.painter().rect_filled(rect, 5_u8, bg);
+    ui.painter().rect_stroke(
+        rect.shrink(0.5),
+        5_u8,
+        Stroke::new(1.0, mix_color(pal.border, pal.text_secondary, 0.24)),
+        egui::StrokeKind::Inside,
+    );
+    let fg = if enabled {
+        pal.text_main
     } else {
         pal.text_secondary
     };

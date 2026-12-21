@@ -35,6 +35,7 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Sitasi & Daftar Pustaka" => "Citation & Bibliography",
             "Tidak ada referensi terpilih." => "No reference selected.",
             "Simpan Perubahan" => "Save Changes",
+            "Simpan Referensi" => "Save Reference",
             "Batalkan" => "Cancel",
             "Pengaturan" => "Settings",
             "Pengaturan Aplikasi" => "Application Settings",
@@ -174,9 +175,6 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Clean Copy (Hilangkan Field CSL)…" => "Clean Copy (Remove CSL Fields)…",
             "Clean Copy…" => "Clean Copy…",
             "Detail Publikasi" => "Publication Details",
-            "Dijalankan di thread latar (non-blocking) ke folder exports/. Perubahan disimpan segera ke config.toml." => {
-                "Runs in a background thread (non-blocking) into exports/. Changes are saved immediately to config.toml."
-            }
             "Dipilih" => "Selected",
             "Edit" => "Edit",
             "Edit Metadata" => "Edit Metadata",
@@ -208,9 +206,6 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Hapus Permanen Item Terpilih…" => "Delete Selected Items Permanently…",
             "Hapus Permanen…" => "Delete Permanently…",
             "Hotkey Word (Quick Citation Picker)" => "Word Hotkey (Quick Citation Picker)",
-            "Ikon 100% vektor asli Rust — tanpa CDN/emoji." => {
-                "100% pure Rust vector icons — no CDN/emoji."
-            }
             "Impor & Migrasi (BibTeX, RIS, Zotero)…" => "Import & Migrate (BibTeX, RIS, Zotero)…",
             "Impor PDF…" => "Import PDF…",
             "Impor Referensi (BibTeX, RIS, dll.)…" => "Import References (BibTeX, RIS, etc.)…",
@@ -250,9 +245,6 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Masukkan ke Koleksi" => "Add to Collection",
             "Memproses..." => "Processing...",
             "Menyinkronkan..." => "Syncing...",
-            "Metadata referensi disimpan lokal di SQLite dan bisa di-Undo." => {
-                "Reference metadata is saved locally in SQLite and can be undone."
-            }
             "Minimalkan" => "Minimize",
             "Minimalkan ke system tray saat ditutup" => "Minimize to system tray on close",
             "Mode Portabel" => "Portable Mode",
@@ -261,9 +253,6 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             }
             "Nonaktif = tinggi baris nyaman (28 px); Aktif = baris compact (26 px)." => {
                 "Off = comfortable row height (28 px); On = compact rows (26 px)."
-            }
-            "Operasi Word berjalan melalui Word Bridge asli (1 UndoRecord)." => {
-                "Word operations run through the native Word Bridge (1 UndoRecord)."
             }
             "Path lengkap file .pdf" => "Full path to .pdf file",
             "Penamaan File PDF" => "PDF File Naming",
@@ -398,6 +387,150 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Nama PDF diubah menjadi" => "PDF renamed to",
             "Gaya" => "Style",
             "Gaya sitasi aktif" => "Active citation style",
+            "1–120 detik" => "1–120 seconds",
+            "1–64 MB" => "1–64 MB",
+            "10–500 MB" => "10–500 MB",
+            "Aktif" => "On",
+            "Auto-sync BibTeX (.bib)" => "Auto-sync BibTeX (.bib)",
+            "Auto-sync Hayagriva (.yml)" => "Auto-sync Hayagriva (.yml)",
+            "Bahasa (id / en)" => "Language (id / en)",
+            "Bahasa antarmuka" => "Interface language",
+            "Bahasa istilah sitasi" => "Citation terms language",
+            "Baki sistem khusus perangkat Windows." => {
+                "System tray is only available on Windows devices."
+            }
+            "Baki sistem tidak tersedia di perangkat ini — jendela diminimalkan." => {
+                "System tray is unavailable on this device — the window was minimized."
+            }
+            "Bandingkan metadata referensi ini dengan katalog online" => {
+                "Compare this reference metadata with online catalogs"
+            }
+            "Batal" => "Cancel",
+            "Batas ukuran respons web" => "Web response size limit",
+            "Batas unduh PDF" => "PDF download size limit",
+            "Batas waktu tunggu" => "Request timeout",
+            "Bawaan" => "Default",
+            "Belum ada PDF yang terlampir." => "No PDF attached yet.",
+            "Belum ada catatan. Catatan yang Anda tulis dapat dicari dari kotak pencarian pustaka." => {
+                "No notes yet. Notes you write can be found through the library search box."
+            }
+            "Buka Folder Gaya Sitasi…" => "Open Citation Styles Folder…",
+            "Buka Quick Citation Picker untuk memilih referensi dan menyalin atau menyisipkan kutipannya ke dokumen" => {
+                "Open Quick Citation Picker to select references and copy or insert their citations into a document"
+            }
+            "Catatan Tersimpan" => "Saved Notes",
+            "Contoh cepat pola" => "Quick filename presets",
+            "Di Folder" => "In Folder",
+            "Dipakai untuk format kutipan di pratinjau dan dokumen." => {
+                "Used for citation formatting in previews and documents."
+            }
+            "Email bersifat opsional dan tidak pernah ditampilkan di dokumen." => {
+                "Email is optional and never appears in your documents."
+            }
+            "Email layanan katalog" => "Catalog service email",
+            "Esc untuk batal" => "Esc to cancel",
+            "Folder tidak dapat dibuka di perangkat ini." => {
+                "Could not open the folder on this device."
+            }
+            "Gaya Sitasi" => "Citation Style",
+            "Gaya daftar pustaka" => "Citation style",
+            "Halaman terbuka:" => "Open page:",
+            "Impor file PDF dari komputer (bisa banyak sekaligus atau seret langsung ke jendela)" => {
+                "Import PDF files from your computer (select several at once or drag them into the window)"
+            }
+            "Isi 0 bila tanpa nomor halaman" => "Enter 0 if there is no page number",
+            "Isi lokasi file PDF terlebih dahulu atau klik Telusuri." => {
+                "Enter the PDF file location first or click Browse."
+            }
+            "Kelompokkan PDF per tahun" => "Group PDFs by year",
+            "Keluar dari aplikasi" => "Quit application",
+            "Kutip Cepat" => "Quick Cite",
+            "Kutipan dan sitasi disalin." => "Quote and citation copied.",
+            "Kutipan dari teks PDF (opsional)" => "Quote from PDF text (optional)",
+            "Lampirkan PDF baru" => "Attach a new PDF",
+            "Layanan Metadata" => "Metadata Services",
+            "Lokasi file PDF dari komputer…" => "Location of PDF file on this computer…",
+            "Memperbarui berkas ekspor saat metadata referensi berubah." => {
+                "Updates export files when reference metadata changes."
+            }
+            "Minimalkan ke baki sistem" => "Minimize to system tray",
+            "Muat ulang daftar referensi dan perbarui pustaka (F5)" => {
+                "Reload the reference list and refresh the library (F5)"
+            }
+            "Nama file PDF sudah sesuai pola nama yang dipilih." => {
+                "The PDF filename already matches the selected naming pattern."
+            }
+            "Nonaktif" => "Off",
+            "Opsional: dipakai sebagai identitas permintaan ramah ke layanan metadata akademik." => {
+                "Optional: used as identification for polite requests to academic metadata services."
+            }
+            "Opsional: kunci API OpenAlex untuk kuota pencarian yang lebih tinggi." => {
+                "Optional: OpenAlex API key for higher search quotas."
+            }
+            "Opsional: kunci API Semantic Scholar untuk kuota pencarian yang lebih tinggi." => {
+                "Optional: Semantic Scholar API key for higher search quotas."
+            }
+            "Panel Kiri" => "Left Panel",
+            "Penamaan & Penyimpanan PDF" => "PDF Naming & Storage",
+            "Pengaturan disimpan" => "Settings saved",
+            "Penulis_Tahun" => "Author_Year",
+            "Perubahan metadata disimpan ke pustaka lokal Anda." => {
+                "Metadata changes are saved to your local library."
+            }
+            "Perubahan tampilan berlaku setelah disimpan." => {
+                "Appearance changes take effect after saving."
+            }
+            "Pilihan DOI hanya mengubah tampilan teks di pratinjau." => {
+                "The DOI option only changes text display in the preview."
+            }
+            "Pintasan Word Saat Ini" => "Current Word Shortcuts",
+            "Pintasan Word baru berlaku setelah pengaturan disimpan." => {
+                "New Word shortcuts take effect after settings are saved."
+            }
+            "Pintasan di Microsoft Word" => "Microsoft Word shortcut",
+            "Pola nama file PDF" => "PDF filename pattern",
+            "Pola nama file PDF tanpa .pdf — contoh: {first_author}_{year}." => {
+                "PDF filename pattern without .pdf — for example: {first_author}_{year}."
+            }
+            "Pratinjau hanya-baca — klik Salin untuk menyalin ke dokumen." => {
+                "Read-only preview — click Copy to paste into a document."
+            }
+            "Saat ditutup aplikasi tetap di baki; klik ikon baki untuk membuka." => {
+                "Closing hides the app to the system tray; click the tray icon to reopen."
+            }
+            "Salin kutipan beserta sitasinya ke papan klip" => {
+                "Copy the quote along with its citation to the clipboard"
+            }
+            "Salinan bibliografi diperbarui otomatis sesuai opsi di bawah setiap kali pustaka berubah." => {
+                "Bibliography copies are updated automatically according to the options below whenever the library changes."
+            }
+            "Satu nama penulis per baris (contoh: Mukhlis, A.)." => {
+                "One author per line (for example: Mukhlis, A.)."
+            }
+            "Satu penulis per baris (contoh: Mukhlis, A.)." => {
+                "One author per line (for example: Mukhlis, A.)."
+            }
+            "Segarkan" => "Refresh",
+            "Sembunyikan ke baki sistem (keluar lewat File → Keluar atau Ctrl+Q)" => {
+                "Hide to system tray (quit via File → Quit or Ctrl+Q)"
+            }
+            "Sinkronisasi Otomatis" => "Auto-sync",
+            "Tampilan baris padat" => "Compact row density",
+            "Tampilkan file PDF di folder penyimpanan" => "Show the PDF file in its storage folder",
+            "Tautan DOI aktif" => "Clickable DOI links",
+            "Telusuri…" => "Browse…",
+            "Token pola: {year}, {first_author}, {short_title}, {citekey}" => {
+                "Tokens: {year}, {first_author}, {short_title}, {citekey}"
+            }
+            "Ubah Nama" => "Rename",
+            "Ubah nama PDF otomatis" => "Rename PDFs automatically",
+            "Ubah nama file PDF sesuai pola nama file yang dipilih" => {
+                "Rename the PDF file to match the selected naming pattern"
+            }
+            "Unduh PDF Open Access" => "Download Open Access PDF",
+            "Verifikasi Metadata…" => "Verify Metadata…",
+            "Word & Jendela" => "Word & Window",
+            "item" => "items",
             _ => key,
         },
     }

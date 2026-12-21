@@ -87,6 +87,7 @@ pub struct SitasiRsApp {
     pub(crate) merger_sugs: Vec<MergeSuggestion>,
     pub(crate) tools: ToolsModal,
     pub(crate) settings_open: bool,
+    pub(crate) settings_epoch: u32,
     pub(crate) settings_draft: AppConfig,
     pub(crate) status_message: String,
 
@@ -125,6 +126,9 @@ pub struct SitasiRsApp {
     pub(crate) sync_rx: Option<Receiver<Result<String, String>>>,
     pub(crate) sync_in_flight: bool,
     pub(crate) toast: Option<(String, std::time::Instant)>,
+    pub(crate) tray: crate::tray::TrayHandle,
+    pub(crate) hidden_to_tray: bool,
+    pub(crate) force_quit: bool,
 }
 
 impl SitasiRsApp {
@@ -206,6 +210,7 @@ impl SitasiRsApp {
             merger_sugs: Vec::new(),
             tools: ToolsModal::empty(),
             settings_open: false,
+            settings_epoch: 0,
             status_message: warn_cfg.unwrap_or_else(|| "SitasiRS siap digunakan.".to_string()),
             show_left_panel: true,
             show_right_panel: true,
@@ -242,6 +247,9 @@ impl SitasiRsApp {
             sync_rx: None,
             sync_in_flight: false,
             toast: None,
+            tray: crate::tray::TrayHandle::new(),
+            hidden_to_tray: false,
+            force_quit: false,
         };
         app.rebind_hotkey();
         app.refresh_library_view();
@@ -260,7 +268,7 @@ impl SitasiRsApp {
             Ok(guard) => {
                 self.hotkey_guard = Some(guard);
                 self.hotkey_info = format!(
-                    "{} terdaftar (kontekstual saat WINWORD.EXE di depan).",
+                    "{} aktif saat dokumen Microsoft Word dibuka.",
                     preset.label()
                 );
             }
@@ -952,12 +960,47 @@ impl SitasiRsApp {
                 if preset_changed {
                     self.rebind_hotkey();
                 }
-                self.show_toast("Pengaturan disimpan ke config.toml.".to_string());
+                let lang = self.cfg.language;
+                self.show_toast(crate::i18n::tr(lang, "Pengaturan disimpan").to_string());
                 self.trigger_auto_sync(false);
             }
             Err(e) => {
-                self.status_message = format!("Gagal menyimpan config.toml: {e}");
+                self.status_message = format!("Gagal menyimpan pengaturan: {e}");
             }
+        }
+    }
+
+    /// Keluar sepenuhnya dari aplikasi (melewati opsi sembunyikan ke baki sistem) dengan bersih.
+    pub(crate) fn request_quit(&mut self, ctx: &egui::Context) {
+        self.force_quit = true;
+        self.tray.remove_tray_icon();
+        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+    }
+
+    /// Memunculkan kembali jendela utama bila sebelumnya disembunyikan ke baki sistem.
+    pub(crate) fn restore_from_tray(&mut self, ctx: &egui::Context) {
+        self.hidden_to_tray = false;
+        self.tray.remove_tray_icon();
+        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+        ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        ctx.request_repaint();
+    }
+
+    /// Menyembunyikan jendela ke baki sistem Windows (jika ikon baki terpasang), atau jika ikon
+    /// baki tidak tersedia maka jendela diminimalkan ke taskbar agar selalu bisa dipulihkan.
+    pub(crate) fn hide_to_tray(&mut self, ctx: &egui::Context) {
+        if self.tray.ensure_tray_icon(ctx) {
+            self.hidden_to_tray = true;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+            ctx.request_repaint();
+        } else {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+            let msg = crate::i18n::tr(
+                self.cfg.language,
+                "Baki sistem tidak tersedia di perangkat ini — jendela diminimalkan.",
+            );
+            self.status_message = msg.to_string();
         }
     }
 
@@ -1014,9 +1057,7 @@ impl SitasiRsApp {
                     {
                         Ok(b) => {
                             self.preview_layout_note = format!(
-                                "Catatan format (pratinjau teks polos): indentasi kiri {} pt ({:.2} cm), gaya CSL '{engine_style}'. Kutipan di atas murni daftar pustaka tanpa catatan format tercampur.",
-                                b.paragraph_format.left_indent_pt.round() as i32,
-                                f64::from(b.paragraph_format.left_indent_pt) / 28.35,
+                                "Gaya sitasi aktif: {engine_style}. Salin sitasi ke dokumen untuk mendapatkan format paragraf lengkap."
                             );
                             b.plain_text()
                         }
@@ -1480,6 +1521,29 @@ impl SitasiRsApp {
         }
     }
 
+    /// Membuka folder di berkas pengelola file OS (dipakai untuk folder gaya sitasi kustom).
+    pub(crate) fn open_folder_in_file_manager(&mut self, dir: &std::path::Path) {
+        let _ = std::fs::create_dir_all(dir);
+        #[cfg(windows)]
+        {
+            if std::process::Command::new("explorer")
+                .arg(dir)
+                .spawn()
+                .is_err()
+            {
+                self.status_message = crate::i18n::tr(
+                    self.cfg.language,
+                    "Folder tidak dapat dibuka di perangkat ini.",
+                )
+                .to_string();
+            }
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = std::process::Command::new("xdg-open").arg(dir).spawn();
+        }
+    }
+
     pub(crate) fn trigger_auto_sync(&mut self, force_manual: bool) {
         let do_bib = force_manual || self.cfg.auto_sync_bib;
         let do_yml = force_manual || self.cfg.auto_sync_yml;
@@ -1572,7 +1636,6 @@ impl SitasiRsApp {
     }
 
     pub(crate) fn show_toast(&mut self, msg: String) {
-        self.status_message = msg.clone();
         self.toast = Some((msg, std::time::Instant::now()));
     }
 
@@ -1626,14 +1689,19 @@ impl SitasiRsApp {
             self.applied_theme = Some(self.cfg.theme);
         }
 
+        if self.tray.take_quit_requested() {
+            self.request_quit(&ctx);
+        }
+        if self.tray.poll_restored() && (self.hidden_to_tray || !self.picker_open) {
+            self.restore_from_tray(&ctx);
+        }
+
         let mut hotkey_triggered = false;
         while self.hotkey_rx.try_recv().is_ok() {
             hotkey_triggered = true;
         }
         if hotkey_triggered {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
-            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
-            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+            self.restore_from_tray(&ctx);
             self.open_quick_picker();
         }
         if self.picker_open != self.picker_level_synced {
@@ -1659,6 +1727,18 @@ impl SitasiRsApp {
         self.pump_pdf_import_queue();
         self.handle_keyboard_shortcuts(&ctx);
 
+        // Pengaturan `minimize_to_tray`: saat jendela diminta ditutup (tombol X / klik tutup jendela OS),
+        // batalkan penutupan aplikasi, pasang ikon baki sistem, lalu sembunyikan jendela secara nyata.
+        // Bila ikon baki gagal dibuat, jendela diminimalkan ke taskbar agar aplikasi tidak pernah "hilang" tanpa kendali.
+        if ctx.input(|i| i.viewport().close_requested()) {
+            if self.force_quit || !self.cfg.minimize_to_tray {
+                self.tray.remove_tray_icon();
+            } else {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                self.hide_to_tray(&ctx);
+            }
+        }
+
         let pal = crate::theme::palette_for(self.cfg.theme);
 
         egui::Panel::top("sitasi_titlebar")
@@ -1675,11 +1755,11 @@ impl SitasiRsApp {
 
         egui::Panel::bottom("sitasi_status_bar")
             .resizable(false)
-            .exact_size(27.0)
+            .exact_size(28.0)
             .frame(
                 egui::Frame::NONE
                     .fill(pal.bg_sidebar)
-                    .inner_margin(egui::Margin::symmetric(8, 2)),
+                    .inner_margin(egui::Margin::symmetric(12, 4)),
             )
             .show(ui, |ui| {
                 self.ui_status_bar(ui);
@@ -1687,11 +1767,11 @@ impl SitasiRsApp {
 
         egui::Panel::top("sitasi_menu_bar")
             .resizable(false)
-            .exact_size(30.0)
+            .exact_size(32.0)
             .frame(
                 egui::Frame::NONE
                     .fill(pal.bg_sidebar)
-                    .inner_margin(egui::Margin::symmetric(6, 3)),
+                    .inner_margin(egui::Margin::symmetric(10, 4)),
             )
             .show(ui, |ui| {
                 self.ui_menu_bar(ui);
@@ -1702,8 +1782,8 @@ impl SitasiRsApp {
             .exact_size(44.0)
             .frame(
                 egui::Frame::NONE
-                    .fill(pal.bg_main)
-                    .inner_margin(egui::Margin::symmetric(8, 8)),
+                    .fill(pal.bg_sidebar)
+                    .inner_margin(egui::Margin::symmetric(10, 8)),
             )
             .show(ui, |ui| {
                 self.ui_main_toolbar(ui);
@@ -1729,14 +1809,14 @@ impl SitasiRsApp {
         let mut right_open = self.show_right_panel;
         let _ = egui::Panel::right("sitasi_right_detail")
             .default_size(368.0)
-            .min_size(280.0)
+            .min_size(300.0)
             .max_size(600.0)
             .resizable(true)
             .frame(
                 egui::Frame::NONE
                     .fill(pal.bg_main)
-                    .stroke(egui::Stroke::new(1.0, pal.border))
-                    .inner_margin(egui::Margin::symmetric(10, 6)),
+                    .stroke(egui::Stroke::NONE)
+                    .inner_margin(egui::Margin::symmetric(12, 8)),
             )
             .show_collapsible(ui, &mut right_open, |ui| {
                 self.ui_right_panel(ui);
@@ -1776,6 +1856,7 @@ impl eframe::App for SitasiRsApp {
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        self.tray.shutdown();
         let _ = self.db.checkpoint_wal();
     }
 }

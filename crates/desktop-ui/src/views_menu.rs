@@ -12,7 +12,7 @@ use crate::icons::{IconKind, paint_icon};
 use crate::state::{NavSelection, RightTab, ToolsTab};
 use crate::theme::palette_for;
 use crate::widgets::{
-    ellipsize_text, icon_tool_button, label_tool_button, menu_item, menu_item_tip,
+    ellipsize_text, icon_tool_button, label_tool_button, menu_item, menu_item_tip, toolbar_divider,
 };
 
 pub(crate) const EXPORT_FORMATS: [ReferenceFormat; 6] = [
@@ -54,13 +54,8 @@ impl SitasiRsApp {
         let total_btn_w = btn_w * 3.0;
         let cy = rect.center().y;
 
-        ui.painter().line_segment(
-            [
-                egui::Pos2::new(rect.left(), rect.bottom() - 0.5),
-                egui::Pos2::new(rect.right(), rect.bottom() - 0.5),
-            ],
-            egui::Stroke::new(1.0, pal.border),
-        );
+        // Latar titlebar sama dengan latar menu bar (`bg_sidebar`) dan sengaja tanpa garis border bawah
+        // supaya titlebar frameless menyatu mulus menjadi satu permukaan dengan menu bar di bawahnya.
 
         let drag_rect = egui::Rect::from_min_max(
             rect.left_top(),
@@ -191,7 +186,15 @@ impl SitasiRsApp {
                     ],
                     stroke,
                 );
-                resp.clone().on_hover_text(tr(lang, "Tutup jendela"));
+                let close_tip = if self.cfg.minimize_to_tray {
+                    tr(
+                        lang,
+                        "Sembunyikan ke baki sistem (keluar lewat File → Keluar atau Ctrl+Q)",
+                    )
+                } else {
+                    tr(lang, "Keluar dari aplikasi")
+                };
+                resp.clone().on_hover_text(close_tip);
             }
 
             if resp.clicked() {
@@ -202,7 +205,13 @@ impl SitasiRsApp {
                     1 => ui
                         .ctx()
                         .send_viewport_cmd(egui::ViewportCommand::Maximized(!is_max)),
-                    _ => ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close),
+                    _ => {
+                        if self.cfg.minimize_to_tray && !self.force_quit {
+                            self.hide_to_tray(ui.ctx());
+                        } else {
+                            self.request_quit(ui.ctx());
+                        }
+                    }
                 }
             }
         }
@@ -306,6 +315,10 @@ impl SitasiRsApp {
         let lang = self.cfg.language;
         let pal = palette_for(self.cfg.theme);
         egui::MenuBar::new().ui(ui, |ui| {
+            ui.spacing_mut().item_spacing.x = 8.0;
+            ui.spacing_mut().button_padding = egui::vec2(7.0, 0.0);
+            ui.visuals_mut().widgets.hovered.bg_fill = pal.row_hover;
+            ui.visuals_mut().widgets.open.bg_fill = pal.row_hover;
             ui.menu_button(tr(lang, "File"), |ui| self.menu_file(ui, &pal));
             ui.menu_button(tr(lang, "Edit"), |ui| self.menu_edit(ui, &pal));
             ui.menu_button(tr(lang, "Tampilan"), |ui| self.menu_view(ui, &pal));
@@ -509,10 +522,10 @@ impl SitasiRsApp {
             pal,
             Some(IconKind::Close),
             tr(lang, "Keluar"),
-            "Alt+F4",
+            "Ctrl+Q",
             true,
         ) {
-            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+            self.request_quit(ui.ctx());
         }
     }
 
@@ -850,20 +863,18 @@ impl SitasiRsApp {
                 }
             }
             ui.separator();
-            ui.label(
-                RichText::new(tr(lang, "Folder gaya tambahan:"))
-                    .size(11.0)
-                    .color(pal.text_secondary),
-            );
             let custom_dir = self.layout.csl_styles_dir().display().to_string();
-            ui.add(
-                egui::Label::new(
-                    RichText::new(custom_dir)
-                        .size(10.5)
-                        .color(pal.text_secondary),
-                )
-                .wrap(),
-            );
+            if menu_item_tip(
+                ui,
+                pal,
+                Some(IconKind::FolderOpen),
+                tr(lang, "Buka Folder Gaya Sitasi…"),
+                "",
+                true,
+                &custom_dir,
+            ) {
+                self.open_folder_in_file_manager(&self.layout.csl_styles_dir());
+            }
         });
 
         ui.separator();
@@ -1128,12 +1139,6 @@ impl SitasiRsApp {
 
     fn menu_word(&mut self, ui: &mut egui::Ui, pal: &crate::theme::AppPalette) {
         let lang = self.cfg.language;
-        ui.label(
-            RichText::new(&self.hotkey_info)
-                .size(11.5)
-                .color(pal.text_secondary),
-        );
-        ui.separator();
         if menu_item(
             ui,
             pal,
@@ -1200,14 +1205,17 @@ impl SitasiRsApp {
         ) {
             self.open_tools_tab(ToolsTab::TravelingLibrary);
         }
-        ui.label(
-            RichText::new(tr(
-                lang,
-                "Operasi Word berjalan melalui Word Bridge asli (1 UndoRecord).",
-            ))
-            .size(10.5)
-            .color(pal.text_secondary),
-        );
+        ui.separator();
+        if menu_item(
+            ui,
+            pal,
+            Some(IconKind::Keyboard),
+            tr(lang, "Pintasan Word Saat Ini"),
+            "",
+            true,
+        ) {
+            self.shortcuts_open = true;
+        }
     }
 
     fn menu_tools(&mut self, ui: &mut egui::Ui, pal: &crate::theme::AppPalette) {
@@ -1324,20 +1332,6 @@ impl SitasiRsApp {
             self.shortcuts_open = true;
         }
         ui.separator();
-        ui.label(
-            RichText::new(tr(
-                lang,
-                "Tips: seret file .pdf, .bib, atau .ris langsung ke jendela.",
-            ))
-            .size(11.5)
-            .color(pal.text_secondary),
-        );
-        ui.label(
-            RichText::new(tr(lang, "Ikon 100% vektor asli Rust — tanpa CDN/emoji."))
-                .size(11.5)
-                .color(pal.text_secondary),
-        );
-        ui.separator();
         if menu_item(
             ui,
             pal,
@@ -1354,25 +1348,37 @@ impl SitasiRsApp {
         let lang = self.cfg.language;
         let pal = palette_for(self.cfg.theme);
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 5.0;
+            ui.spacing_mut().item_spacing = egui::vec2(8.0, 8.0);
+            ui.spacing_mut().button_padding = egui::vec2(8.0, 0.0);
+            ui.spacing_mut().interact_size.y = 28.0;
+            ui.visuals_mut().widgets.inactive.weak_bg_fill = egui::Color32::TRANSPARENT;
+            ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::NONE;
+            ui.visuals_mut().widgets.hovered.bg_stroke = egui::Stroke::NONE;
+            ui.visuals_mut().widgets.hovered.bg_fill = pal.row_hover;
+            ui.visuals_mut().widgets.open.bg_stroke = egui::Stroke::NONE;
+            ui.visuals_mut().widgets.open.bg_fill = pal.row_hover;
 
-            if icon_tool_button(
+            // Kelompok tampilan panel (toggle panel kiri) — dipisah jelas dengan divider vertikal.
+            if label_tool_button(
                 ui,
                 &pal,
                 IconKind::PanelLeft,
-                if self.show_left_panel {
-                    tr(lang, "Sembunyikan Panel Kiri")
-                } else {
-                    tr(lang, "Tampilkan Panel Kiri")
-                },
+                tr(lang, "Panel Kiri"),
                 true,
                 self.show_left_panel,
             )
+            .on_hover_text(if self.show_left_panel {
+                tr(lang, "Sembunyikan Panel Kiri")
+            } else {
+                tr(lang, "Tampilkan Panel Kiri")
+            })
             .clicked()
             {
                 self.show_left_panel = !self.show_left_panel;
             }
+            toolbar_divider(ui, &pal);
 
+            // Kelompok utama menambah referensi (Quick Add utama beraksen, sisanya sekunder berlabel jelas).
             if label_tool_button(ui, &pal, IconKind::Globe, tr(lang, "Quick Add"), true, true)
                 .on_hover_text(tr(
                     lang,
@@ -1394,15 +1400,15 @@ impl SitasiRsApp {
             if label_tool_button(ui, &pal, IconKind::FilePdf, tr(lang, "Impor PDF"), true, false)
                 .on_hover_text(tr(
                     lang,
-                    "Impor file PDF (bisa multi-file atau seret ke jendela)",
+                    "Impor file PDF dari komputer (bisa banyak sekaligus atau seret langsung ke jendela)",
                 ))
                 .clicked()
             {
                 self.open_import_pdf_picker();
             }
+            toolbar_divider(ui, &pal);
 
-            ui.separator();
-
+            // Kelompok Microsoft Word — tombol berlabel tegas (bukan deretan ikon tanpa keterangan).
             let ids = self.action_ids();
             let has_sel = !ids.is_empty();
             let sel_tip = if has_sel {
@@ -1410,33 +1416,42 @@ impl SitasiRsApp {
             } else {
                 tr(lang, "Pilih minimal satu referensi pada tabel terlebih dahulu untuk disisipkan ke Word")
             };
-            if icon_tool_button(ui, &pal, IconKind::Word, sel_tip, has_sel, true).clicked() {
+            if label_tool_button(
+                ui,
+                &pal,
+                IconKind::Word,
+                tr(lang, "Sisipkan ke Word"),
+                has_sel,
+                true,
+            )
+            .on_hover_text(sel_tip)
+            .clicked()
+            {
                 self.insert_selected_into_word();
             }
-            if icon_tool_button(
+            if label_tool_button(
                 ui,
                 &pal,
                 IconKind::Quote,
-                tr(lang, "Buka Quick Citation Picker (pilih sitasi lalu sisip ke Word)"),
+                tr(lang, "Kutip Cepat"),
                 true,
                 false,
             )
+            .on_hover_text(tr(
+                lang,
+                "Buka Quick Citation Picker untuk memilih referensi dan menyalin atau menyisipkan kutipannya ke dokumen",
+            ))
             .clicked()
             {
                 self.open_quick_picker();
             }
-            if icon_tool_button(
-                ui,
-                &pal,
-                IconKind::Refresh,
-                tr(lang, "Segarkan Pustaka"),
-                true,
-                false,
-            )
-            .clicked()
+            if label_tool_button(ui, &pal, IconKind::Refresh, tr(lang, "Segarkan"), true, false)
+                .on_hover_text(tr(lang, "Muat ulang daftar referensi dan perbarui pustaka (F5)"))
+                .clicked()
             {
                 self.refresh_library_view();
             }
+            toolbar_divider(ui, &pal);
 
             ui.menu_button(tr(lang, "Lainnya"), |ui| {
                 ui.set_min_width(280.0);
@@ -1662,11 +1677,19 @@ impl SitasiRsApp {
             }
         }
 
+        let sc_quit = KeyboardShortcut::new(Modifiers::COMMAND, Key::Q);
+        if consume(sc_quit) {
+            self.request_quit(ctx);
+        }
+
         if ctx.input(|i| i.key_pressed(Key::Escape)) {
             if self.shortcuts_open {
                 self.shortcuts_open = false;
             } else if self.about_open {
                 self.about_open = false;
+            } else if self.settings_open && !self.picker_open {
+                self.settings_open = false;
+                self.settings_draft = self.cfg.clone();
             } else if !self.any_modal_open() && !self.search_query.is_empty() {
                 self.reset_filters();
             }

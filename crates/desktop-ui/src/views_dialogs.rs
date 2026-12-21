@@ -18,8 +18,8 @@ use crate::file_picker::{pick_file, save_file, supports_native_dialog};
 use crate::i18n::tr;
 use crate::state::{FieldChoices, PickerMode, ToolsTab};
 use crate::theme::palette_for;
-use crate::views_right::{form_field, form_label, render_edit_form_fields};
-use crate::widgets::primary_button;
+use crate::views_right::render_edit_form_fields;
+use crate::widgets::{primary_button, secondary_button, segmented_choice};
 use crate::word_ops::{BridgeWordTarget, format_inputs_for, insert_citations_in_port};
 use crate::worker::{SqliteSource, WorkerJob};
 
@@ -101,7 +101,7 @@ impl SitasiRsApp {
                 ui.separator();
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
-                    if primary_button(ui, &pal, tr(lang, "Simpan Perubahan"), true).clicked() {
+                    if primary_button(ui, &pal, tr(lang, "Simpan Referensi"), true).clicked() {
                         save_now = true;
                     }
                     if ui.button(tr(lang, "Batalkan")).clicked() {
@@ -1352,7 +1352,7 @@ impl SitasiRsApp {
                                     },
                                     Err(e) => {
                                         self.tools.clean_status = format!(
-                                            "Gagal menyimpan snapshot dari Word (pastikan WINWORD.EXE berjalan di Windows): {e}"
+                                            "Gagal menyimpan salinan dokumen dari Word (pastikan aplikasi Microsoft Word sedang terbuka): {e}"
                                         );
                                     }
                                 }
@@ -1666,7 +1666,7 @@ impl SitasiRsApp {
                         ui.label(
                             egui::RichText::new(tr(
                                 lang,
-                                "Dijalankan di thread latar (non-blocking) ke folder exports/. Perubahan disimpan segera ke config.toml.",
+                                "Salinan bibliografi diperbarui otomatis sesuai opsi di bawah setiap kali pustaka berubah.",
                             ))
                             .size(11.0)
                             .color(pal.text_secondary),
@@ -1731,345 +1731,754 @@ impl SitasiRsApp {
         }
         let lang = self.cfg.language;
         let pal = palette_for(self.cfg.theme);
-        let styles =
-            sitasirs_csl_engine::list_available_styles(Some(&self.layout.csl_styles_dir()));
-        let hotkey_info = self.hotkey_info.clone();
-        let mut open = self.settings_open;
+        let styles = self.available_styles.clone();
+        let style_label_for = |id: &str| -> String {
+            styles
+                .iter()
+                .find(|(sid, _)| sid == id)
+                .map(|(_, lbl)| lbl.as_str())
+                .unwrap_or(id)
+                .to_string()
+        };
+
+        let bounds = crate::widgets::modal_bounds(ctx);
+        let scroll_h = (((bounds.height() - 204.0).min(464.0)).max(192.0) / 4.0).floor() * 4.0;
+
+        let frame = egui::Frame::NONE
+            .fill(pal.bg_main)
+            .stroke(egui::Stroke::new(1.0, pal.border))
+            .corner_radius(6_u8)
+            .inner_margin(egui::Margin::same(SETTINGS_PAD));
+
         let mut save_clicked = false;
         let mut cancel_clicked = false;
-        let scroll_h = (crate::widgets::modal_bounds(ctx).height() - 118.0).clamp(220.0, 540.0);
 
         egui::Window::new(tr(lang, "Pengaturan Aplikasi"))
-            .open(&mut open)
-            .default_size(egui::vec2(790.0, 660.0))
-            .min_width(600.0)
-            .resizable(true)
-            .constrain_to(crate::widgets::modal_bounds(ctx))
+            .id(egui::Id::new("sitasirs_settings_modal_v2"))
+            .title_bar(false)
             .collapsible(false)
+            .resizable(false)
+            .movable(false)
+            .pivot(egui::Align2::CENTER_CENTER)
+            .default_pos(bounds.center())
+            .constrain_to(bounds)
+            .frame(frame)
             .show(ctx, |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                ui.set_min_width(SETTINGS_INNER_W);
+
+                // ── Header modal dalam padding 22px: judul kiri, tombol tutup kanan ──
+                let (hdr, _) = ui.allocate_exact_size(
+                    egui::vec2(SETTINGS_INNER_W, 28.0),
+                    egui::Sense::hover(),
+                );
+                ui.painter().text(
+                    egui::pos2(hdr.left(), hdr.center().y),
+                    egui::Align2::LEFT_CENTER,
+                    tr(lang, "Pengaturan Aplikasi"),
+                    egui::FontId::proportional(15.5),
+                    pal.text_main,
+                );
+                let close_box = egui::Rect::from_center_size(
+                    egui::pos2(hdr.right() - 14.0, hdr.center().y),
+                    egui::vec2(28.0, 28.0),
+                );
+                let close_resp =
+                    ui.interact(close_box, egui::Id::new("settings_modal_close_btn"), egui::Sense::click());
+                if close_resp.hovered() {
+                    ui.painter().rect_filled(close_box, 5_u8, pal.row_hover);
+                }
+                crate::icons::paint_icon(
+                    ui.painter(),
+                    egui::Rect::from_center_size(close_box.center(), egui::vec2(14.0, 14.0)),
+                    crate::icons::IconKind::Close,
+                    pal.text_main,
+                );
+                close_resp.on_hover_text(tr(lang, "Tutup"));
+                if close_resp.clicked() {
+                    cancel_clicked = true;
+                }
+
+                settings_divider_row(ui, &pal, SETTINGS_INNER_W, 24.0);
+
+                // ── Isi pengaturan di area scroll terbatas; footer tetap di bawah scroll ──
                 egui::ScrollArea::vertical()
-                    .id_salt("settings_scroll")
+                    .id_salt(("settings_scroll_main", self.settings_epoch))
+                    .min_scrolled_height(scroll_h)
                     .max_height(scroll_h)
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
-                        ui.columns(2, |cols| {
-                            // ── KOLOM KIRI: Bahasa, Tema, CSL, PDF, Tampilan ──
-                            let left = &mut cols[0];
-                            left.label(
-                                egui::RichText::new(tr(lang, "Tampilan & Bahasa"))
-                                    .size(13.0)
-                                    .strong()
-                                    .color(pal.accent),
-                            );
-                            left.separator();
-                            form_label(left, tr(lang, "Bahasa Tampilan"));
-                            left.horizontal(|ui| {
-                                ui.spacing_mut().item_spacing.x = 6.0;
-                                for lg in [UiLanguage::Indonesian, UiLanguage::English] {
-                                    ui.selectable_value(
-                                        &mut self.settings_draft.language,
-                                        lg,
-                                        lg.display_name(),
-                                    );
+                        ui.set_min_width(SETTINGS_INNER_W - 20.0);
+
+                        // 1. Tampilan & Bahasa
+                        settings_section_header(
+                            ui,
+                            &pal,
+                            tr(lang, "Tampilan & Bahasa"),
+                        );
+                        egui::Grid::new("settings_grid_appearance")
+                            .num_columns(2)
+                            .spacing(egui::vec2(24.0, 12.0))
+                            .show(ui, |ui| {
+                                settings_label_cell(ui, &pal, tr(lang, "Bahasa antarmuka"));
+                                if let Some(v) = segmented_choice(
+                                    ui,
+                                    &pal,
+                                    "ui_lang",
+                                    self.settings_draft.language,
+                                    &[
+                                        (UiLanguage::Indonesian, "Indonesia".to_string()),
+                                        (UiLanguage::English, "English".to_string()),
+                                    ],
+                                    SETTINGS_FIELD_W,
+                                ) {
+                                    self.settings_draft.language = v;
                                 }
-                            });
+                                ui.end_row();
 
-                            form_label(left, tr(lang, "Tema Warna"));
-                            left.horizontal_wrapped(|ui| {
-                                ui.spacing_mut().item_spacing.x = 6.0;
-                                for (th, lbl) in [
-                                    (Theme::Light, tr(lang, "Terang")),
-                                    (Theme::Dark, tr(lang, "Gelap")),
-                                    (Theme::Sepia, tr(lang, "Kertas Sepia")),
-                                ] {
-                                    ui.selectable_value(
-                                        &mut self.settings_draft.theme,
-                                        th,
-                                        lbl,
-                                    );
+                                settings_label_cell(ui, &pal, tr(lang, "Tema Warna"));
+                                if let Some(v) = segmented_choice(
+                                    ui,
+                                    &pal,
+                                    "ui_theme",
+                                    self.settings_draft.theme,
+                                    &[
+                                        (Theme::Light, tr(lang, "Terang")),
+                                        (Theme::Dark, tr(lang, "Gelap")),
+                                        (Theme::Sepia, tr(lang, "Kertas Sepia")),
+                                    ],
+                                    SETTINGS_FIELD_W,
+                                ) {
+                                    self.settings_draft.theme = v;
                                 }
+                                ui.end_row();
                             });
+                        settings_note(
+                            ui,
+                            &pal,
+                            tr(lang, "Perubahan tampilan berlaku setelah disimpan."),
+                        );
 
-                            form_label(left, tr(lang, "Gaya Sitasi (CSL)"));
-                            let style_w = left.available_width();
-                            egui::ComboBox::from_id_salt("settings_style_cb")
-                                .width(style_w)
-                                .selected_text(&self.settings_draft.csl_style_id)
-                                .show_ui(left, |ui| {
-                                    ui.set_min_width(180.0);
-                                    for s in &styles {
-                                        ui.selectable_value(
-                                            &mut self.settings_draft.csl_style_id,
-                                            s.id.clone(),
-                                            format!("{} ({})", s.label, s.id),
-                                        );
-                                    }
-                                });
+                        egui::Grid::new("settings_grid_appearance2")
+                            .num_columns(2)
+                            .spacing(egui::vec2(24.0, 12.0))
+                            .show(ui, |ui| {
+                                settings_label_cell(ui, &pal, tr(lang, "Tampilan baris padat"));
+                                bool_setting_cell(
+                                    ui,
+                                    &pal,
+                                    "compact_rows",
+                                    &mut self.settings_draft.compact_rows,
+                                    true,
+                                    lang,
+                                );
+                                ui.end_row();
 
-                            form_label(left, tr(lang, "Locale CSL"));
-                            egui::ComboBox::from_id_salt("settings_locale_cb")
-                                .selected_text(&self.settings_draft.csl_locale)
-                                .show_ui(left, |ui| {
-                                    for loc in ["id-ID", "en-US"] {
+                                settings_label_cell(ui, &pal, tr(lang, "Tautan DOI aktif"));
+                                bool_setting_cell(
+                                    ui,
+                                    &pal,
+                                    "doi_as_url",
+                                    &mut self.settings_draft.doi_as_url,
+                                    true,
+                                    lang,
+                                );
+                                ui.end_row();
+                            });
+                        settings_note(
+                            ui,
+                            &pal,
+                            tr(lang, "Pilihan DOI hanya mengubah tampilan teks di pratinjau."),
+                        );
+
+                        // 2. Gaya Sitasi
+                        settings_section_header(ui, &pal, tr(lang, "Gaya Sitasi"));
+                        egui::Grid::new("settings_grid_citation")
+                            .num_columns(2)
+                            .spacing(egui::vec2(24.0, 12.0))
+                            .show(ui, |ui| {
+                                settings_label_cell(ui, &pal, tr(lang, "Gaya daftar pustaka"));
+                                let cur_lbl = style_label_for(&self.settings_draft.csl_style_id);
+                                egui::ComboBox::from_id_salt("settings_style_cb")
+                                    .width(SETTINGS_FIELD_W)
+                                    .truncate()
+                                    .selected_text(egui::RichText::new(crate::widgets::ellipsize_text(ui.painter(), &cur_lbl, &egui::FontId::proportional(12.0), SETTINGS_FIELD_W - 48.0)).size(12.0))
+                                    .show_ui(ui, |ui| {
+                                        ui.set_min_width(SETTINGS_FIELD_W);
+                                        for (id, label) in &styles {
+                                            ui.selectable_value(
+                                                &mut self.settings_draft.csl_style_id,
+                                                id.clone(),
+                                                label.as_str(),
+                                            );
+                                        }
+                                    });
+                                ui.end_row();
+
+                                settings_label_cell(ui, &pal, tr(lang, "Bahasa istilah sitasi"));
+                                let loc_label = if self.settings_draft.csl_locale.starts_with("id") {
+                                    "Bahasa Indonesia".to_string()
+                                } else {
+                                    "English (US)".to_string()
+                                };
+                                egui::ComboBox::from_id_salt("settings_locale_cb")
+                                    .width(SETTINGS_FIELD_W)
+                                    .truncate()
+                                    .selected_text(egui::RichText::new(crate::widgets::ellipsize_text(ui.painter(), &loc_label, &egui::FontId::proportional(12.0), SETTINGS_FIELD_W - 48.0)).size(12.0))
+                                    .show_ui(ui, |ui| {
+                                        ui.set_min_width(SETTINGS_FIELD_W);
                                         ui.selectable_value(
                                             &mut self.settings_draft.csl_locale,
-                                            loc.to_string(),
-                                            loc,
+                                            "id-ID".to_string(),
+                                            "Bahasa Indonesia",
                                         );
-                                    }
-                                });
-
-                            left.label(
-                                egui::RichText::new(tr(lang, "Penampilan Teks & PDF"))
-                                    .size(13.0)
-                                    .strong()
-                                    .color(pal.accent),
-                            );
-                            left.separator();
-                            left.checkbox(
-                                &mut self.settings_draft.doi_as_url,
-                                tr(lang, "Tampilkan DOI sebagai tautan (https://doi.org/...)"),
-                            )
-                            .on_hover_text(tr(
-                                lang,
-                                "Hanya memengaruhi tampilan sitasi dan daftar pustaka di pratinjau — format BibTeX dan RIS tidak berubah.",
-                            ));
-                            left.label(
-                                egui::RichText::new(tr(
-                                    lang,
-                                    "Pratinjau sitasi/daftar pustaka saja; BibTeX & RIS tetap standar.",
-                                ))
-                                .size(10.5)
-                                .color(pal.text_secondary),
-                            );
-                            left.checkbox(
-                                &mut self.settings_draft.compact_rows,
-                                tr(lang, "Baris tabel compact (26 px)"),
-                            )
-                            .on_hover_text(tr(
-                                lang,
-                                "Nonaktif = tinggi baris nyaman (28 px); Aktif = baris compact (26 px).",
-                            ));
-
-                            left.label(
-                                egui::RichText::new(tr(lang, "Penamaan File PDF"))
-                                    .size(13.0)
-                                    .strong()
-                                    .color(pal.accent),
-                            );
-                            left.separator();
-                            form_label(left, tr(lang, "Template Nama File PDF (tanpa .pdf)"));
-                            left.add(
-                                egui::TextEdit::singleline(
-                                    &mut self.settings_draft.pdf_rename_template,
-                                )
-                                .desired_width(left.available_width())
-                                .hint_text("{year}_{first_author}_{short_title}"),
-                            );
-                            left.label(
-                                egui::RichText::new(tr(
-                                    lang,
-                                    "Token: {year}, {first_author}, {authors_short}, {title}, {short_title}, {journal}, {citekey}, {doi_suffix}",
-                                ))
-                                .monospace()
-                                .size(10.0)
-                                .color(pal.text_secondary),
-                            );
-                            left.horizontal_wrapped(|ui| {
-                                ui.spacing_mut().item_spacing.x = 4.0;
-                                for (preset, short_lbl) in [
-                                    ("{year}_{first_author}_{short_title}", "Tahun_Penulis_Judul"),
-                                    ("{first_author}_{year}", "Penulis_Tahun"),
-                                    ("{citekey}", "Citekey"),
-                                ] {
-                                    if ui.small_button(short_lbl).clicked() {
-                                        self.settings_draft.pdf_rename_template =
-                                            preset.to_string();
-                                    }
-                                }
-                            });
-                            left.checkbox(
-                                &mut self.settings_draft.auto_rename_pdf,
-                                tr(lang, "Ubah nama PDF otomatis saat metadata berubah"),
-                            );
-                            left.checkbox(
-                                &mut self.settings_draft.pdf_subfolder_by_year,
-                                tr(lang, "Simpan PDF dalam subfolder per tahun"),
-                            );
-
-                            // ── KOLOM KANAN: Jaringan, Kredensial, Word, Auto-Sync ──
-                            let right = &mut cols[1];
-                            right.label(
-                                egui::RichText::new(tr(lang, "Jaringan & Layanan Metadata"))
-                                    .size(13.0)
-                                    .strong()
-                                    .color(pal.accent),
-                            );
-                            right.separator();
-                            form_field(
-                                right,
-                                tr(lang, "Email Polite Pool (Crossref/OpenAlex)"),
-                                &mut self.settings_draft.polite_pool_email,
-                            );
-                            form_label(right, "OpenAlex API Key (opsional)");
-                            right.add(
-                                egui::TextEdit::singleline(
-                                    &mut self.settings_draft.openalex_api_key,
-                                )
-                                .password(true)
-                                .desired_width(right.available_width()),
-                            );
-                            form_label(right, "Semantic Scholar API Key (opsional)");
-                            right.add(
-                                egui::TextEdit::singleline(
-                                    &mut self.settings_draft.semantic_scholar_api_key,
-                                )
-                                .password(true)
-                                .desired_width(right.available_width()),
-                            );
-
-                            form_label(
-                                right,
-                                tr(lang, "Batas ukuran respons HTTP (MB)"),
-                            );
-                            right.horizontal(|ui| {
-                                ui.add(
-                                    egui::DragValue::new(
-                                        &mut self.settings_draft.max_http_response_mb,
-                                    )
-                                    .range(1..=64)
-                                    .speed(1),
-                                );
-                                ui.label(
-                                    egui::RichText::new(tr(
-                                        lang,
-                                        "(1–64 MB, default 20 MB untuk metadata JSON/XML)",
-                                    ))
-                                    .size(10.5)
-                                    .color(pal.text_secondary),
-                                );
-                            });
-
-                            form_label(
-                                right,
-                                tr(lang, "Timeout permintaan HTTP (detik)"),
-                            );
-                            right.horizontal(|ui| {
-                                ui.add(
-                                    egui::DragValue::new(
-                                        &mut self.settings_draft.http_timeout_seconds,
-                                    )
-                                    .range(2..=120)
-                                    .speed(1),
-                                );
-                                ui.label(
-                                    egui::RichText::new(tr(
-                                        lang,
-                                        "(2–120 detik, default 20 detik)",
-                                    ))
-                                    .size(10.5)
-                                    .color(pal.text_secondary),
-                                );
-                            });
-
-                            form_label(
-                                right,
-                                tr(lang, "Batas maksimum unduh PDF (MB)"),
-                            );
-                            right.add(
-                                egui::DragValue::new(
-                                    &mut self.settings_draft.max_pdf_download_mb,
-                                )
-                                .range(10..=500)
-                                .speed(5),
-                            );
-
-                            right.label(
-                                egui::RichText::new(tr(lang, "Auto-Sync Ekspor Bibliografi"))
-                                    .size(13.0)
-                                    .strong()
-                                    .color(pal.accent),
-                            );
-                            right.separator();
-                            right.checkbox(
-                                &mut self.settings_draft.auto_sync_bib,
-                                tr(lang, "Auto-sync BibTeX (.bib) ke exports/"),
-                            );
-                            right.checkbox(
-                                &mut self.settings_draft.auto_sync_yml,
-                                tr(lang, "Auto-sync Hayagriva (.yml) ke exports/"),
-                            );
-                            right.label(
-                                egui::RichText::new(tr(
-                                    lang,
-                                    "Berjalan di thread latar setiap metadata tersimpan; muncul notifikasi kecil di bawah.",
-                                ))
-                                .size(10.5)
-                                .color(pal.text_secondary),
-                            );
-
-                            right.label(
-                                egui::RichText::new(tr(lang, "Integrasi Microsoft Word"))
-                                    .size(13.0)
-                                    .strong()
-                                    .color(pal.accent),
-                            );
-                            right.separator();
-                            form_label(right, tr(lang, "Hotkey Word (Quick Citation Picker)"));
-                            egui::ComboBox::from_id_salt("settings_hotkey_cb")
-                                .width(right.available_width().min(220.0))
-                                .selected_text(self.settings_draft.word_hotkey.label())
-                                .show_ui(right, |ui| {
-                                    for hk in [
-                                        HotkeyPreset::AltM,
-                                        HotkeyPreset::AltShiftM,
-                                        HotkeyPreset::CtrlShiftM,
-                                        HotkeyPreset::F9,
-                                    ] {
                                         ui.selectable_value(
-                                            &mut self.settings_draft.word_hotkey,
-                                            hk,
-                                            hk.label(),
+                                            &mut self.settings_draft.csl_locale,
+                                            "en-US".to_string(),
+                                            "English (US)",
                                         );
-                                    }
-                                });
-                            right.label(
-                                egui::RichText::new(&hotkey_info)
-                                    .size(10.5)
-                                    .color(pal.text_secondary),
-                            );
-                            right.checkbox(
-                                &mut self.settings_draft.minimize_to_tray,
-                                tr(lang, "Minimalkan ke system tray saat ditutup"),
-                            );
-                            // Catatan: `mini_floating_toolbar` sengaja tidak ditampilkan lagi sebagai
-                            // checkbox di UI Settings, namun field config-nya tetap dipertahankan.
-                        });
+                                    });
+                                ui.end_row();
+                            });
+                        settings_note(
+                            ui,
+                            &pal,
+                            tr(lang, "Dipakai untuk format kutipan di pratinjau dan dokumen."),
+                        );
+
+                        // 3. Penamaan & Penyimpanan PDF
+                        settings_section_header(
+                            ui,
+                            &pal,
+                            tr(lang, "Penamaan & Penyimpanan PDF"),
+                        );
+                        egui::Grid::new("settings_grid_pdf")
+                            .num_columns(2)
+                            .spacing(egui::vec2(24.0, 12.0))
+                            .show(ui, |ui| {
+                                settings_label_cell(ui, &pal, tr(lang, "Pola nama file PDF"));
+                                ui.add(
+                                    egui::TextEdit::singleline(
+                                        &mut self.settings_draft.pdf_rename_template,
+                                    )
+                                    .desired_width(SETTINGS_FIELD_W)
+                                    .margin(egui::Margin::symmetric(8, 5))
+                                    .hint_text("{year}_{first_author}"),
+                                )
+                                .on_hover_text(
+                                    tr(
+                                        lang,
+                                        "Pola nama file PDF tanpa .pdf — contoh: {first_author}_{year}.",
+                                    ),
+                                );
+                                ui.end_row();
+
+                                settings_label_cell(ui, &pal, tr(lang, "Contoh cepat pola"));
+                                settings_chips_row(ui, &pal, lang, &mut self.settings_draft.pdf_rename_template);
+                                ui.end_row();
+
+                                settings_label_cell(ui, &pal, tr(lang, "Ubah nama PDF otomatis"));
+                                bool_setting_cell(
+                                    ui,
+                                    &pal,
+                                    "auto_rename_pdf",
+                                    &mut self.settings_draft.auto_rename_pdf,
+                                    true,
+                                    lang,
+                                );
+                                ui.end_row();
+
+                                settings_label_cell(ui, &pal, tr(lang, "Kelompokkan PDF per tahun"));
+                                bool_setting_cell(
+                                    ui,
+                                    &pal,
+                                    "pdf_subfolder_by_year",
+                                    &mut self.settings_draft.pdf_subfolder_by_year,
+                                    true,
+                                    lang,
+                                );
+                                ui.end_row();
+                            });
+                        settings_note(
+                            ui,
+                            &pal,
+                            tr(lang, "Token pola: {year}, {first_author}, {short_title}, {citekey}"),
+                        );
+
+                        // 4. Microsoft Word & Perilaku Jendela
+                        settings_section_header(ui, &pal, tr(lang, "Word & Jendela"));
+                        egui::Grid::new("settings_grid_word")
+                            .num_columns(2)
+                            .spacing(egui::vec2(24.0, 12.0))
+                            .show(ui, |ui| {
+                                settings_label_cell(ui, &pal, tr(lang, "Pintasan di Microsoft Word"));
+                                egui::ComboBox::from_id_salt("settings_hotkey_cb")
+                                    .width(SETTINGS_FIELD_W)
+                                    .truncate()
+                                    .selected_text(egui::RichText::new(crate::widgets::ellipsize_text(ui.painter(), &self.settings_draft.word_hotkey.label(), &egui::FontId::proportional(12.0), SETTINGS_FIELD_W - 48.0)).size(12.0))
+                                    .show_ui(ui, |ui| {
+                                        ui.set_min_width(SETTINGS_FIELD_W);
+                                        for hk in [
+                                            HotkeyPreset::AltM,
+                                            HotkeyPreset::AltShiftM,
+                                            HotkeyPreset::CtrlShiftM,
+                                            HotkeyPreset::F9,
+                                        ] {
+                                            ui.selectable_value(
+                                                &mut self.settings_draft.word_hotkey,
+                                                hk,
+                                                hk.label(),
+                                            );
+                                        }
+                                    });
+                                ui.end_row();
+
+                                settings_label_cell(
+                                    ui,
+                                    &pal,
+                                    tr(lang, "Minimalkan ke baki sistem"),
+                                );
+                                #[cfg(target_os = "windows")]
+                                bool_setting_cell(
+                                    ui,
+                                    &pal,
+                                    "minimize_to_tray",
+                                    &mut self.settings_draft.minimize_to_tray,
+                                    true,
+                                    lang,
+                                );
+                                #[cfg(not(target_os = "windows"))]
+                                bool_setting_cell(
+                                    ui,
+                                    &pal,
+                                    "minimize_to_tray",
+                                    &mut self.settings_draft.minimize_to_tray,
+                                    false,
+                                    lang,
+                                );
+                                ui.end_row();
+                            });
+                        #[cfg(target_os = "windows")]
+                        settings_note(
+                            ui,
+                            &pal,
+                            tr(lang, "Saat ditutup aplikasi tetap di baki; klik ikon baki untuk membuka."),
+                        );
+                        #[cfg(not(target_os = "windows"))]
+                        settings_note(ui, &pal, tr(lang, "Baki sistem khusus perangkat Windows."));
+                        settings_note(
+                            ui,
+                            &pal,
+                            tr(lang, "Pintasan Word baru berlaku setelah pengaturan disimpan."),
+                        );
+                        // Catatan: `mini_floating_toolbar` sengaja tetap disembunyikan dari UI.
+
+                        // 5. Sinkronisasi Ekspor Otomatis
+                        settings_section_header(
+                            ui,
+                            &pal,
+                            tr(lang, "Sinkronisasi Otomatis"),
+                        );
+                        egui::Grid::new("settings_grid_sync")
+                            .num_columns(2)
+                            .spacing(egui::vec2(24.0, 12.0))
+                            .show(ui, |ui| {
+                                settings_label_cell(ui, &pal, tr(lang, "Auto-sync BibTeX (.bib)"));
+                                bool_setting_cell(
+                                    ui,
+                                    &pal,
+                                    "auto_sync_bib",
+                                    &mut self.settings_draft.auto_sync_bib,
+                                    true,
+                                    lang,
+                                );
+                                ui.end_row();
+
+                                settings_label_cell(ui, &pal, tr(lang, "Auto-sync Hayagriva (.yml)"));
+                                bool_setting_cell(
+                                    ui,
+                                    &pal,
+                                    "auto_sync_yml",
+                                    &mut self.settings_draft.auto_sync_yml,
+                                    true,
+                                    lang,
+                                );
+                                ui.end_row();
+                            });
+                        settings_note(
+                            ui,
+                            &pal,
+                            tr(lang, "Memperbarui berkas ekspor saat metadata referensi berubah."),
+                        );
+
+                        // 6. Layanan Metadata & Koneksi
+                        settings_section_header(ui, &pal, tr(lang, "Layanan Metadata"));
+                        egui::Grid::new("settings_grid_network")
+                            .num_columns(2)
+                            .spacing(egui::vec2(24.0, 12.0))
+                            .show(ui, |ui| {
+                                settings_label_cell(ui, &pal, tr(lang, "Email layanan katalog"));
+                                ui.add(
+                                    egui::TextEdit::singleline(
+                                        &mut self.settings_draft.polite_pool_email,
+                                    )
+                                    .desired_width(SETTINGS_FIELD_W)
+                                    .margin(egui::Margin::symmetric(8, 5))
+                                    .hint_text("nama@institusi.ac.id"),
+                                )
+                                .on_hover_text(
+                                    tr(
+                                        lang,
+                                        "Opsional: dipakai sebagai identitas permintaan ramah ke layanan metadata akademik.",
+                                    ),
+                                );
+                                ui.end_row();
+
+                                settings_label_cell(ui, &pal, "OpenAlex API");
+                                ui.add(
+                                    egui::TextEdit::singleline(
+                                        &mut self.settings_draft.openalex_api_key,
+                                    )
+                                    .password(true)
+                                    .desired_width(SETTINGS_FIELD_W)
+                                    .margin(egui::Margin::symmetric(8, 5)),
+                                )
+                                .on_hover_text(
+                                    tr(
+                                        lang,
+                                        "Opsional: kunci API OpenAlex untuk kuota pencarian yang lebih tinggi.",
+                                    ),
+                                );
+                                ui.end_row();
+
+                                settings_label_cell(ui, &pal, "Semantic Scholar API");
+                                ui.add(
+                                    egui::TextEdit::singleline(
+                                        &mut self.settings_draft.semantic_scholar_api_key,
+                                    )
+                                    .password(true)
+                                    .desired_width(SETTINGS_FIELD_W)
+                                    .margin(egui::Margin::symmetric(8, 5)),
+                                )
+                                .on_hover_text(
+                                    tr(
+                                        lang,
+                                        "Opsional: kunci API Semantic Scholar untuk kuota pencarian yang lebih tinggi.",
+                                    ),
+                                );
+                                ui.end_row();
+
+                                settings_label_cell(ui, &pal, tr(lang, "Batas ukuran respons web"));
+                                number_setting_u32(
+                                    ui,
+                                    &pal,
+                                    &mut self.settings_draft.max_http_response_mb,
+                                    1..=64,
+                                    tr(lang, "1–64 MB"),
+                                );
+                                ui.end_row();
+
+                                settings_label_cell(ui, &pal, tr(lang, "Batas waktu tunggu"));
+                                number_setting_u64(
+                                    ui,
+                                    &pal,
+                                    &mut self.settings_draft.http_timeout_seconds,
+                                    1..=120,
+                                    tr(lang, "1–120 detik"),
+                                );
+                                ui.end_row();
+
+                                settings_label_cell(ui, &pal, tr(lang, "Batas unduh PDF"));
+                                number_setting_u32(
+                                    ui,
+                                    &pal,
+                                    &mut self.settings_draft.max_pdf_download_mb,
+                                    10..=500,
+                                    tr(lang, "10–500 MB"),
+                                );
+                                ui.end_row();
+                            });
+                        settings_note(
+                            ui,
+                            &pal,
+                            tr(lang, "Email bersifat opsional dan tidak pernah ditampilkan di dokumen."),
+                        );
                     });
 
-                ui.separator();
+                settings_divider_row(ui, &pal, SETTINGS_INNER_W, 24.0);
+
+                // ── Footer tombol jelas di luar ScrollArea (selalu terlihat di dalam modal) ──
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
+                    ui.spacing_mut().interact_size.y = 30.0;
                     if primary_button(ui, &pal, tr(lang, "Simpan Pengaturan"), true).clicked() {
                         save_clicked = true;
                     }
-                    if ui.button(tr(lang, "Batalkan")).clicked() {
+                    if secondary_button(ui, &pal, tr(lang, "Batal"), true).clicked() {
                         cancel_clicked = true;
                     }
-                    ui.label(
-                        egui::RichText::new(tr(
-                            lang,
-                            "Klik Simpan Pengaturan agar tema, bahasa, CSL & jaringan langsung diterapkan.",
-                        ))
-                        .size(11.0)
-                        .color(pal.text_secondary),
+                    ui.add_space(12.0);
+                    let esc_hint = tr(lang, "Esc untuk batal");
+                    let font_hint = egui::FontId::proportional(11.0);
+                    let hw = ui.painter().layout_no_wrap(
+                        esc_hint.to_string(),
+                        font_hint.clone(),
+                        pal.text_secondary,
+                    ).size().x + 8.0;
+                    let (r_hint, _) = ui.allocate_exact_size(
+                        egui::vec2(hw, 24.0),
+                        egui::Sense::hover(),
+                    );
+                    ui.painter().text(
+                        egui::pos2(r_hint.left(), r_hint.center().y),
+                        egui::Align2::LEFT_CENTER,
+                        esc_hint,
+                        font_hint,
+                        pal.text_secondary,
                     );
                 });
             });
 
-        self.settings_open = open && self.settings_open && !cancel_clicked;
-        if save_clicked {
+        if save_clicked && !cancel_clicked {
             self.save_settings_draft();
+        } else if cancel_clicked {
+            self.settings_open = false;
+            self.settings_draft = self.cfg.clone();
+        }
+    }
+}
+
+const SETTINGS_PAD: i8 = 22;
+const SETTINGS_LABEL_W: f32 = 240.0;
+const SETTINGS_FIELD_W: f32 = 252.0;
+const SETTINGS_ROW_H: f32 = 28.0;
+const SETTINGS_INNER_W: f32 = 552.0;
+
+fn settings_label_cell(ui: &mut egui::Ui, pal: &crate::theme::AppPalette, text: &str) {
+    let (rect, _) = ui.allocate_exact_size(
+        egui::vec2(SETTINGS_LABEL_W, SETTINGS_ROW_H),
+        egui::Sense::hover(),
+    );
+    ui.painter().text(
+        egui::pos2(rect.left(), rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        text,
+        egui::FontId::proportional(12.5),
+        pal.text_main,
+    );
+}
+
+fn settings_note(ui: &mut egui::Ui, pal: &crate::theme::AppPalette, text: &str) {
+    ui.add_space(4.0);
+    let max_w = SETTINGS_LABEL_W + 24.0 + SETTINGS_FIELD_W;
+    let (rect, r) = ui.allocate_exact_size(egui::vec2(max_w, 16.0), egui::Sense::hover());
+    let font = egui::FontId::proportional(11.0);
+    let shown = crate::widgets::ellipsize_text(ui.painter(), text, &font, max_w);
+    ui.painter().text(
+        egui::pos2(rect.left(), rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        shown,
+        font,
+        pal.text_secondary,
+    );
+    if shown != text {
+        r.on_hover_text(text);
+    }
+    ui.add_space(4.0);
+}
+
+fn settings_section_header(ui: &mut egui::Ui, pal: &crate::theme::AppPalette, title: &str) {
+    ui.add_space(12.0);
+    let max_w = SETTINGS_LABEL_W + 24.0 + SETTINGS_FIELD_W;
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(max_w, 24.0), egui::Sense::hover());
+    ui.painter().text(
+        egui::pos2(rect.left(), rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        title,
+        egui::FontId::proportional(13.0),
+        pal.accent,
+    );
+    ui.add_space(4.0);
+}
+
+fn settings_divider_row(ui: &mut egui::Ui, pal: &crate::theme::AppPalette, width: f32, row_h: f32) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(width, row_h), egui::Sense::hover());
+    ui.painter().line_segment(
+        [
+            egui::pos2(rect.left(), rect.center().y),
+            egui::pos2(rect.right(), rect.center().y),
+        ],
+        egui::Stroke::new(1.0, pal.border),
+    );
+}
+
+fn bool_setting_cell(
+    ui: &mut egui::Ui,
+    pal: &crate::theme::AppPalette,
+    salt: &str,
+    value: &mut bool,
+    enabled: bool,
+    lang: UiLanguage,
+) {
+    let (rect, _) = ui.allocate_exact_size(
+        egui::vec2(SETTINGS_FIELD_W, SETTINGS_ROW_H),
+        egui::Sense::hover(),
+    );
+    let track = egui::Rect::from_min_size(
+        egui::pos2(rect.left(), rect.center().y - 10.0),
+        egui::vec2(38.0, 20.0),
+    );
+    let sense = if enabled {
+        egui::Sense::click()
+    } else {
+        egui::Sense::hover()
+    };
+    let resp = ui.interact(track, ui.id().with(("bool_switch", salt)), sense);
+    if resp.clicked() && enabled {
+        *value = !*value;
+    }
+    let t = ui
+        .ctx()
+        .animate_bool_with_time(resp.id.with("anim"), *value, 0.14);
+    let off_col = crate::widgets::mix_color(pal.bg_sidebar, pal.text_secondary, 0.45);
+    let on_col = if enabled {
+        pal.accent
+    } else {
+        pal.text_secondary
+    };
+    ui.painter()
+        .rect_filled(track, 10_u8, crate::widgets::mix_color(off_col, on_col, t));
+    let knob_x = track.left() + 10.0 + (track.width() - 20.0) * t;
+    ui.painter().circle_filled(
+        egui::pos2(knob_x, track.center().y),
+        7.0,
+        egui::Color32::WHITE,
+    );
+    let caption = if *value {
+        tr(lang, "Aktif")
+    } else {
+        tr(lang, "Nonaktif")
+    };
+    ui.painter().text(
+        egui::pos2(track.right() + 10.0, rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        caption,
+        egui::FontId::proportional(11.5),
+        if enabled {
+            pal.text_main
+        } else {
+            pal.text_secondary
+        },
+    );
+}
+
+fn number_setting_u32(
+    ui: &mut egui::Ui,
+    pal: &crate::theme::AppPalette,
+    value: &mut u32,
+    range: std::ops::RangeInclusive<u32>,
+    hint_range: &str,
+) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 10.0;
+        ui.spacing_mut().interact_size.y = 26.0;
+        ui.add(
+            egui::DragValue::new(value)
+                .range(range)
+                .clamp_existing_to_range(false)
+                .speed(1.0),
+        );
+        ui.label(
+            egui::RichText::new(hint_range)
+                .size(11.0)
+                .color(pal.text_secondary),
+        );
+    });
+}
+
+fn number_setting_u64(
+    ui: &mut egui::Ui,
+    pal: &crate::theme::AppPalette,
+    value: &mut u64,
+    range: std::ops::RangeInclusive<u64>,
+    hint_range: &str,
+) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 10.0;
+        ui.spacing_mut().interact_size.y = 26.0;
+        ui.add(
+            egui::DragValue::new(value)
+                .range(range)
+                .clamp_existing_to_range(false)
+                .speed(1.0),
+        );
+        ui.label(
+            egui::RichText::new(hint_range)
+                .size(11.0)
+                .color(pal.text_secondary),
+        );
+    });
+}
+
+fn settings_chips_row(
+    ui: &mut egui::Ui,
+    pal: &crate::theme::AppPalette,
+    lang: UiLanguage,
+    target: &mut String,
+) {
+    let (rect, _) = ui.allocate_exact_size(
+        egui::vec2(SETTINGS_FIELD_W, SETTINGS_ROW_H),
+        egui::Sense::hover(),
+    );
+    let presets = [
+        (
+            "preset_author",
+            tr(lang, "Penulis_Tahun"),
+            "{first_author}_{year}",
+        ),
+        ("preset_citekey", tr(lang, "Citekey"), "{citekey}"),
+        (
+            "preset_default",
+            tr(lang, "Bawaan"),
+            "{year}_{first_author}_{short_title}",
+        ),
+    ];
+    let mut x = rect.left();
+    for (salt, lbl, pat) in presets {
+        let font = egui::FontId::proportional(11.0);
+        let tw = ui
+            .painter()
+            .layout_no_wrap(lbl.to_string(), font.clone(), pal.text_main)
+            .size()
+            .x;
+        let w = tw + 14.0;
+        let btn_rect = egui::Rect::from_min_max(
+            egui::pos2(x, rect.center().y - 13.0),
+            egui::pos2(x + w, rect.center().y + 13.0),
+        );
+        x += w + 8.0;
+        let resp = ui.interact(btn_rect, ui.id().with(salt), egui::Sense::click());
+        let bg = if resp.hovered() {
+            pal.row_hover
+        } else {
+            pal.bg_sidebar
+        };
+        ui.painter().rect_filled(btn_rect, 4_u8, bg);
+        ui.painter().rect_stroke(
+            btn_rect,
+            4_u8,
+            egui::Stroke::new(1.0, pal.border),
+            egui::StrokeKind::Inside,
+        );
+        ui.painter().text(
+            btn_rect.center(),
+            egui::Align2::CENTER_CENTER,
+            lbl,
+            font,
+            pal.text_main,
+        );
+        if resp.clicked() {
+            *target = pat.to_string();
         }
     }
 }

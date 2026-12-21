@@ -322,7 +322,7 @@ impl SitasiRsApp {
                         .sense(egui::Sense::hover()),
                     );
                     ui.label(
-                        RichText::new("Tindakan ini permanen dan tidak dapat di-Undo.")
+                        RichText::new("Tindakan ini permanen dan tidak dapat dibatalkan.")
                             .size(12.0)
                             .color(pal.text_secondary),
                     );
@@ -425,7 +425,7 @@ impl SitasiRsApp {
                             );
                             ui.label(
                                 RichText::new(
-                                    "Manajemen referensi & sitasi akademik — 100% kode Rust.",
+                                    "Manajemen referensi & sitasi akademik untuk tulisan ilmiah Anda.",
                                 )
                                 .size(12.0)
                                 .color(pal.text_secondary),
@@ -433,8 +433,8 @@ impl SitasiRsApp {
                         });
                     });
                     ui.separator();
-                    ui.label("Antarmuka native egui/eframe — tanpa Electron, tanpa WebView, tanpa CDN ikon.");
-                    ui.label("Penyimpanan lokal SQLite (FTS5), format sitasi CSL, lampiran PDF lokal & pembaca PDF bawaan.");
+                    ui.label("Antarmuka desktop ringan — pustaka Anda dapat dibuka tanpa koneksi internet.");
+                    ui.label("Pustaka disimpan di perangkat Anda dengan pencarian cepat, format sitasi standar, lampiran PDF, dan pembaca PDF bawaan.");
                     let mode_txt = if self.is_portable {
                         "Mode Portabel aktif: seluruh basis data, PDF, pengaturan, dan cache tersimpan di folder aplikasi."
                     } else {
@@ -490,6 +490,7 @@ impl SitasiRsApp {
                         ("Delete", "Pindah ke Sampah (atau konfirmasi hapus permanen di Sampah)"),
                         ("F5", "Segarkan daftar pustaka & hitung ulang"),
                         ("Esc", "Bersihkan pencarian (atau tutup dialog kecil ini)"),
+                        ("Ctrl+Q", "Keluar sepenuhnya dari aplikasi"),
                     ];
                     for (keys, desc) in rows {
                         ui.horizontal(|ui| {
@@ -507,8 +508,8 @@ impl SitasiRsApp {
                     }
                     ui.separator();
                     ui.label(
-                        RichText::new(format!("Info Word Bridge: {}", self.hotkey_info))
-                            .size(11.5)
+                        RichText::new(format!("Pintasan Microsoft Word: {}", self.hotkey_info))
+                            .size(11.0)
                             .color(pal.text_secondary),
                     );
                     ui.label(
