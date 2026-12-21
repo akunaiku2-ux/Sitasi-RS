@@ -181,9 +181,9 @@ impl SitasiRsApp {
             ui.horizontal(|ui| {
                 paint_status_dot(ui, verification_color(&pal, &r), 4.5);
                 let st = if retracted {
-                    "RETRAKSI"
+                    "Retraksi"
                 } else {
-                    verification_status_label(&r)
+                    tr(lang, verification_status_label(&r))
                 };
                 ui.label(RichText::new(st).size(11.5).strong().color(if retracted {
                     pal.unresolved
@@ -200,7 +200,10 @@ impl SitasiRsApp {
                     icon_for_item_type(&r.item_type),
                     pal.accent,
                 );
-                ui.colored_label(pal.text_secondary, r.item_type.as_str());
+                ui.colored_label(
+                    pal.text_secondary,
+                    crate::widgets::item_type_display_label(&r.item_type, lang),
+                );
             });
             let title_short: String = {
                 let trimmed: String = r.title.chars().take(150).collect();
@@ -346,15 +349,6 @@ impl SitasiRsApp {
                                 .sense(Sense::click_and_drag()),
                         );
                     });
-                ui.label(
-                    RichText::new(tr(
-                        lang,
-                        "Pratinjau hanya-baca — klik Salin untuk menyalin ke dokumen.",
-                    ))
-                    .size(11.0)
-                    .color(pal.text_secondary),
-                );
-
                 if !self.preview_layout_note.is_empty() {
                     ui.label(
                         RichText::new(&self.preview_layout_note)

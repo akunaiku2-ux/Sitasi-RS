@@ -216,7 +216,7 @@ impl SitasiRsApp {
                 }
             }
         }
-        drag_resp.on_hover_text(tr(lang, "Geser untuk memindahkan jendela • Klik dua kali untuk memaksimalkan / memulihkan ukuran"));
+        let _ = drag_resp;
     }
 
     /// Handle interaksi di tepi & sudut jendela untuk `ViewportCommand::BeginResize` (8 arah).
@@ -320,12 +320,12 @@ impl SitasiRsApp {
             ui.spacing_mut().button_padding = egui::vec2(7.0, 0.0);
             ui.visuals_mut().widgets.hovered.bg_fill = pal.row_hover;
             ui.visuals_mut().widgets.open.bg_fill = pal.row_hover;
-            ui.menu_button(tr(lang, "File"), |ui| self.menu_file(ui, &pal));
+            ui.menu_button(tr(lang, "Berkas"), |ui| self.menu_file(ui, &pal));
             ui.menu_button(tr(lang, "Edit"), |ui| self.menu_edit(ui, &pal));
             ui.menu_button(tr(lang, "Tampilan"), |ui| self.menu_view(ui, &pal));
             ui.menu_button(tr(lang, "Koleksi"), |ui| self.menu_collection(ui, &pal));
             ui.menu_button(tr(lang, "Word"), |ui| self.menu_word(ui, &pal));
-            ui.menu_button(tr(lang, "Tools"), |ui| self.menu_tools(ui, &pal));
+            ui.menu_button(tr(lang, "Alat"), |ui| self.menu_tools(ui, &pal));
             ui.menu_button(tr(lang, "Bantuan"), |ui| self.menu_help(ui, &pal));
 
             let avail = ui.available_width();
@@ -1475,7 +1475,7 @@ impl SitasiRsApp {
             if label_tool_button(
                 ui,
                 &pal,
-                IconKind::Quote,
+                IconKind::Zap,
                 tr(lang, "Kutip Cepat"),
                 true,
                 false,
@@ -1609,13 +1609,32 @@ impl SitasiRsApp {
                 }
             });
 
-            if has_sel && ui.available_width() > 135.0 {
+            if has_sel && ui.available_width() > 230.0 {
                 ui.label(
                     RichText::new(format!("{} {}", self.checked_ids.len().max(1), tr(lang, "dipilih")))
                         .size(12.0)
                         .color(pal.accent),
                 );
             }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if label_tool_button(
+                    ui,
+                    &pal,
+                    IconKind::PanelRight,
+                    tr(lang, "Detail"),
+                    true,
+                    self.show_right_panel,
+                )
+                .on_hover_text(if self.show_right_panel {
+                    tr(lang, "Sembunyikan Panel Kanan")
+                } else {
+                    tr(lang, "Tampilkan Panel Kanan")
+                })
+                .clicked()
+                {
+                    self.show_right_panel = !self.show_right_panel;
+                }
+            });
         });
     }
 
@@ -1769,5 +1788,5 @@ impl SitasiRsApp {
 }
 
 fn short_style_label(id: &str) -> String {
-    id.trim_end_matches(".csl").to_string()
+    crate::widgets::style_display_label(id)
 }

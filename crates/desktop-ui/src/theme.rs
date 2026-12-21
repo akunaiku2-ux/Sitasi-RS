@@ -1,4 +1,4 @@
-//! Token warna persis `docs/MASTER_PROMPT.md` §6.2 (WCAG AA ≥ 4.5:1), tanpa gradien, tanpa glow.
+//! Token warna yang nyaman di mata dengan kontras WCAG AA ≥ 4.5:1 di seluruh tema.
 
 use egui::{Color32, FontId, Margin, Stroke, TextStyle, vec2};
 use sitasirs_core_model::Theme as CoreTheme;
@@ -27,40 +27,40 @@ pub fn hex_color(hex: u32) -> Color32 {
 pub fn palette_for(theme: CoreTheme) -> AppPalette {
     match theme {
         CoreTheme::Light => AppPalette {
-            bg_main: hex_color(0xFFFFFF),
-            bg_sidebar: hex_color(0xF6F7F9),
-            border: hex_color(0xE3E6EC),
-            row_hover: hex_color(0xEDF2F8),
-            text_main: hex_color(0x17191C),
-            text_secondary: hex_color(0x5B6270),
-            accent: hex_color(0x1F5D99),
-            verified: hex_color(0x1E7A46),
-            needs_review: hex_color(0xA86400),
+            bg_main: hex_color(0xFCFCFD),
+            bg_sidebar: hex_color(0xF2F4F7),
+            border: hex_color(0xDFE3E8),
+            row_hover: hex_color(0xE9EEF5),
+            text_main: hex_color(0x1E232A),
+            text_secondary: hex_color(0x565F6D),
+            accent: hex_color(0x255A96),
+            verified: hex_color(0x1D7A4C),
+            needs_review: hex_color(0x9E5D00),
             unresolved: hex_color(0xB42318),
         },
         CoreTheme::Dark => AppPalette {
-            bg_main: hex_color(0x15171A),
-            bg_sidebar: hex_color(0x1C1F24),
-            border: hex_color(0x2B3038),
-            row_hover: hex_color(0x242B35),
-            text_main: hex_color(0xE8EBF0),
-            text_secondary: hex_color(0x9AA3B2),
-            accent: hex_color(0x5B9BD5),
-            verified: hex_color(0x42B874),
-            needs_review: hex_color(0xE09B32),
-            unresolved: hex_color(0xF06A5E),
+            bg_main: hex_color(0x1A1C20),
+            bg_sidebar: hex_color(0x22252B),
+            border: hex_color(0x32363F),
+            row_hover: hex_color(0x2A2E37),
+            text_main: hex_color(0xDCE0E6),
+            text_secondary: hex_color(0x949CA9),
+            accent: hex_color(0x6EA0DB),
+            verified: hex_color(0x55B480),
+            needs_review: hex_color(0xDCA052),
+            unresolved: hex_color(0xE07268),
         },
         CoreTheme::Sepia => AppPalette {
             bg_main: hex_color(0xF7F3E8),
-            bg_sidebar: hex_color(0xEFE9DA),
-            border: hex_color(0xDCD3BF),
-            row_hover: hex_color(0xE6DEC9),
-            text_main: hex_color(0x2C261F),
-            text_secondary: hex_color(0x6B6052),
-            accent: hex_color(0x2A5B84),
-            verified: hex_color(0x236B40),
-            needs_review: hex_color(0x945800),
-            unresolved: hex_color(0xA6261C),
+            bg_sidebar: hex_color(0xECE5D5),
+            border: hex_color(0xD8CEB8),
+            row_hover: hex_color(0xE4DAC4),
+            text_main: hex_color(0x2C251D),
+            text_secondary: hex_color(0x645849),
+            accent: hex_color(0x2C5B84),
+            verified: hex_color(0x236B42),
+            needs_review: hex_color(0x915400),
+            unresolved: hex_color(0xA12A20),
         },
     }
 }
@@ -120,7 +120,7 @@ fn build_visuals_for(theme: CoreTheme) -> egui::Visuals {
         w.bg_stroke = Stroke::new(1.0, ctrl_border);
         w.fg_stroke.color = p.text_main;
         w.fg_stroke.width = 1.5;
-        w.corner_radius = egui::CornerRadius::same(4);
+        w.corner_radius = egui::CornerRadius::same(5);
         w.expansion = 0.0;
     }
     // Label non-interaktif tidak ikut diberi kotak tombol.
@@ -188,7 +188,7 @@ pub fn apply_theme(ctx: &egui::Context, theme: CoreTheme) {
 pub fn verification_status_label(r: &sitasirs_core_model::Reference) -> &'static str {
     use sitasirs_core_model::VerificationStatus;
     match r.verification_status {
-        VerificationStatus::Verified => "Verified",
+        VerificationStatus::Verified => "Terverifikasi",
         VerificationStatus::NeedsReview => "Perlu Cek",
         VerificationStatus::Unresolved => "Belum Jelas",
     }

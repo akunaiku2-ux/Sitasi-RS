@@ -1,6 +1,5 @@
 use std::path::{Path, PathBuf};
 
-use egui_extras::{Column, TableBuilder};
 use sitasirs_auditor::{
     RetractionWatchIndex, audit_docx_file, execute_merge, preview_duplicate_merges,
     render_audit_report_docx,
@@ -75,12 +74,22 @@ impl SitasiRsApp {
         let mut save_now = false;
 
         egui::Window::new(tr(lang, "Tambah Referensi Manual"))
-            .open(&mut open)
-            .default_width(560.0)
+            .id(egui::Id::unique("win_manual_add"))
+            .title_bar(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .default_width(580.0)
             .resizable(true)
             .constrain_to(crate::widgets::modal_bounds(ctx))
             .collapsible(false)
+            .frame(crate::widgets::modal_window_frame(&pal))
             .show(ctx, |ui| {
+                crate::widgets::dialog_header(
+                    ui,
+                    &pal,
+                    tr(lang, "Tambah Referensi Manual"),
+                    &mut open,
+                );
+                crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
                 ui.label(
                     egui::RichText::new(tr(
                         lang,
@@ -107,6 +116,7 @@ impl SitasiRsApp {
                     if ui.button(tr(lang, "Batalkan")).clicked() {
                         self.manual_add_open = false;
                     }
+                });
                 });
             });
         self.manual_add_open = open && self.manual_add_open;
@@ -872,40 +882,67 @@ impl SitasiRsApp {
         let mut fetch_online_now = false;
         let mut new_cand_idx: Option<usize> = None;
 
+        let vp = ctx.viewport_rect();
+        let modal_w = (vp.width() - 64.0).clamp(640.0, 960.0);
+        let modal_max_h = (vp.height() - 108.0).clamp(420.0, 660.0);
+        let has_pdf_preview = self.verify.source_pdf.is_some();
+
         egui::Window::new(title)
-            .open(&mut open)
-            .default_width(920.0)
-            .default_height(650.0)
-            .resizable(true)
-            .constrain_to(crate::widgets::modal_bounds(ctx))
+            .id(egui::Id::unique("win_verify_side_by_side"))
+            .title_bar(false)
+            .resizable(false)
+            .movable(false)
             .collapsible(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .fixed_size(egui::vec2(modal_w, modal_max_h))
+            .frame(crate::widgets::modal_window_frame(&pal))
             .show(ctx, |ui| {
-                ui.colored_label(pal.accent, &self.verify.note);
+                crate::widgets::dialog_header(ui, &pal, title, &mut open);
+                crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 7.0;
+                if !self.verify.note.trim().is_empty() {
+                    ui.label(
+                        egui::RichText::new(&self.verify.note)
+                            .size(12.0)
+                            .color(pal.text_secondary),
+                    );
+                }
                 ui.horizontal(|ui| {
                     crate::icons::paint_status_dot(
                         ui,
                         crate::theme::verification_color(&pal, &self.verify.left_local),
-                        4.5,
+                        4.0,
                     );
-                    ui.label(format!(
-                        "Status referensi lokal saat ini: {} (Skor {})",
-                        crate::theme::verification_status_label(&self.verify.left_local),
-                        self.verify.left_local.confidence_score
-                    ));
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "{}: {} (Skor {})",
+                            tr(lang, "Status saat ini"),
+                            tr(
+                                lang,
+                                crate::theme::verification_status_label(&self.verify.left_local)
+                            ),
+                            self.verify.left_local.confidence_score
+                        ))
+                        .size(12.0)
+                        .color(pal.text_main),
+                    );
                     if self.verify.is_new_item {
-                        ui.colored_label(pal.accent, "(Item baru — belum tersimpan di pustaka)");
+                        ui.colored_label(pal.accent, "(Item baru — belum tersimpan)");
                     }
                 });
                 if self.verify.is_scanned {
                     ui.colored_label(
                         pal.needs_review,
-                        "Peringatan: PDF terdeteksi sebagai hasil pindai (scan) — teks halaman 1 sangat sedikit sehingga metadata otomatis sering rendah/kosong. Silakan cocokkan manual lewat tabel di kanan.",
+                        "PDF terdeteksi hasil pindai (scan) — cocokkan metadata secara manual.",
                     );
                 }
 
                 if !self.verify.candidates.is_empty() {
                     let mut chosen = self.verify.cand_index.min(self.verify.candidates.len() - 1);
+                    let cb_w = (modal_w - 40.0).max(260.0);
                     egui::ComboBox::from_id_salt("verify_cand_cb")
+                        .width(cb_w)
+                        .truncate()
                         .selected_text(format!(
                             "Kandidat #{}: {}",
                             chosen + 1,
@@ -914,7 +951,7 @@ impl SitasiRsApp {
                         .show_ui(ui, |ui| {
                             for (i, c) in self.verify.candidates.iter().enumerate() {
                                 let lbl = format!(
-                                    "#{} — {} ({}) DOI: {}",
+                                    "#{} — {} ({}) {}",
                                     i + 1,
                                     c.title,
                                     c.year.map(|y| y.to_string()).unwrap_or_else(|| "-".to_string()),
@@ -929,13 +966,14 @@ impl SitasiRsApp {
                 }
 
                 ui.horizontal(|ui| {
-                    if ui.button(tr(lang, "Ambil Metadata Online")).clicked() {
+                    if secondary_button(ui, &pal, tr(lang, "Ambil Metadata Online"), true).clicked()
+                    {
                         fetch_online_now = true;
                     }
-                    if ui.button(tr(lang, "Gunakan Metadata Kanan untuk Semua Field")).clicked() {
+                    if secondary_button(ui, &pal, tr(lang, "Pilih Semua Online"), true).clicked() {
                         set_all_right = true;
                     }
-                    if self.verify.source_pdf.is_some() {
+                    if has_pdf_preview {
                         ui.checkbox(
                             &mut self.verify.attach_pdf_after,
                             "Salin PDF ke folder pdfs/ & tautkan",
@@ -944,109 +982,188 @@ impl SitasiRsApp {
                 });
                 ui.separator();
 
-                ui.columns(2, |cols| {
-                    // Kolom kiri: PDF halaman 1 bila ada; jika tidak, ringkasan metadata lokal.
-                    egui::ScrollArea::vertical()
-                        .id_salt("verify_left_pdf_scroll")
-                        .max_height(480.0)
-                        .show(&mut cols[0], |ui| {
-                            if self.verify.source_pdf.is_some() {
-                                ui.label("Pratinjau PDF Halaman 1:");
-                                if let Some(tex) = &self.verify.pdf_tex {
-                                    let sz = tex.resolution_vec2();
-                                    ui.add(egui::Image::new(egui::load::SizedTexture::new(
-                                        tex.id(),
-                                        sz,
-                                    )));
-                                } else {
-                                    ui.colored_label(
-                                        pal.needs_review,
-                                        "Pratinjau halaman 1 belum dapat digambar (PDFium tidak tersedia / PDF scan terenkripsi). Metadata lokal tetap ditampilkan pada tabel.",
-                                    );
-                                }
-                            } else {
-                                ui.label("Metadata Saat Ini (Kiri):");
-                                ui.label(format!("Judul: {}", l.title));
-                                ui.label(format!("Penulis: {}", crate::authors_short_text(l)));
-                                ui.label(format!(
-                                    "Tahun: {}",
-                                    l.year.map(|y| y.to_string()).unwrap_or_else(|| "-".to_string())
-                                ));
-                                ui.label(format!("Jurnal: {}", l.container_title));
-                                ui.label(format!("DOI: {}", l.doi));
-                            }
-                            if let Some(src) = &self.verify.source_pdf {
-                                ui.colored_label(
-                                    pal.text_secondary,
-                                    format!(
-                                        "Sumber PDF: {}\nHalaman: {}, Scan: {}",
-                                        src.display(),
-                                        self.verify.page_count,
-                                        self.verify.is_scanned
-                                    ),
-                                );
-                            }
-                        });
+                let body_h = (modal_max_h - 210.0).max(220.0);
+                let draw_fields = |ui: &mut egui::Ui,
+                                   avail_w: f32,
+                                   to_toggle: &mut Vec<(usize, bool)>| {
+                    let col_check = 26.0;
+                    let col_field = 92.0;
+                    let col_val = ((avail_w - col_check - col_field - 42.0) * 0.5).max(130.0);
 
-                    // Kolom kanan: pemilihan field per baris antara kiri (lokal) dan kanan (online).
                     egui::ScrollArea::vertical()
-                        .id_salt("verify_right_fields_scroll")
-                        .max_height(480.0)
-                        .show(&mut cols[1], |ui| {
-                            ui.label("Tinjau Field: Kiri = Metadata Lokal (referensi saat ini / PDF) vs Kanan = Kandidat Online");
-                            ui.colored_label(pal.text_secondary, "Per baris: centang untuk mengambil nilai dari kolom Online/Kanan.");
-                            TableBuilder::new(ui)
+                        .id_salt("verify_fields_grid_scroll")
+                        .max_height(body_h)
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
+                            egui::Grid::new("verify_fields_grid")
+                                .num_columns(4)
+                                .spacing([10.0, 8.0])
                                 .striped(true)
-                                .column(Column::exact(46.0))
-                                .column(Column::exact(76.0))
-                                .column(Column::initial(175.0).resizable(true))
-                                .column(Column::initial(190.0).resizable(true))
-                                .header(22.0, |mut h| {
-                                    h.col(|ui| {
-                                        ui.label("Online?");
-                                    });
-                                    h.col(|ui| {
-                                        ui.label("Field");
-                                    });
-                                    h.col(|ui| {
-                                        ui.label("Lokal");
-                                    });
-                                    h.col(|ui| {
-                                        ui.label("Online");
-                                    });
-                                })
-                                .body(|body| {
-                                    body.rows(48.0, rows_data.len(), |mut row| {
-                                        let i = row.index();
-                                        let item = &rows_data[i];
-                                        row.col(|ui| {
-                                            let mut v = item.3;
-                                            if ui.checkbox(&mut v, "").changed() {
-                                                to_toggle.push((i, v));
-                                            }
-                                        });
-                                        row.col(|ui| {
-                                            ui.label(&item.0);
-                                        });
-                                        row.col(|ui| {
-                                            ui.label(&item.1);
-                                        });
-                                        row.col(|ui| {
-                                            ui.colored_label(pal.accent, &item.2);
-                                        });
-                                    });
+                                .min_col_width(24.0)
+                                .show(ui, |ui| {
+                                    ui.label(
+                                        egui::RichText::new("✓")
+                                            .size(11.5)
+                                            .strong()
+                                            .color(pal.text_secondary),
+                                    );
+                                    ui.label(
+                                        egui::RichText::new("Bidang")
+                                            .size(11.5)
+                                            .strong()
+                                            .color(pal.text_secondary),
+                                    );
+                                    ui.label(
+                                        egui::RichText::new("Lokal")
+                                            .size(11.5)
+                                            .strong()
+                                            .color(pal.text_secondary),
+                                    );
+                                    ui.label(
+                                        egui::RichText::new("Online")
+                                            .size(11.5)
+                                            .strong()
+                                            .color(pal.accent),
+                                    );
+                                    ui.end_row();
+
+                                    for (i, item) in rows_data.iter().enumerate() {
+                                        let mut v = item.3;
+                                        if ui.checkbox(&mut v, "").changed() {
+                                            to_toggle.push((i, v));
+                                        }
+                                        ui.add_sized(
+                                            [col_field, 18.0],
+                                            egui::Label::new(
+                                                egui::RichText::new(&item.0)
+                                                    .size(11.5)
+                                                    .strong()
+                                                    .color(pal.text_secondary),
+                                            )
+                                            .wrap(),
+                                        );
+                                        ui.allocate_ui_with_layout(
+                                            egui::vec2(col_val, 0.0),
+                                            egui::Layout::top_down(egui::Align::LEFT),
+                                            |ui| {
+                                                let txt = if item.1.is_empty() {
+                                                    "—"
+                                                } else {
+                                                    item.1.as_str()
+                                                };
+                                                ui.add(
+                                                    egui::Label::new(
+                                                        egui::RichText::new(txt)
+                                                            .size(12.0)
+                                                            .color(pal.text_main),
+                                                    )
+                                                    .wrap(),
+                                                );
+                                            },
+                                        );
+                                        ui.allocate_ui_with_layout(
+                                            egui::vec2(col_val, 0.0),
+                                            egui::Layout::top_down(egui::Align::LEFT),
+                                            |ui| {
+                                                let txt = if item.2.is_empty() {
+                                                    "—"
+                                                } else {
+                                                    item.2.as_str()
+                                                };
+                                                let color = if v {
+                                                    pal.accent
+                                                } else {
+                                                    pal.text_secondary
+                                                };
+                                                ui.add(
+                                                    egui::Label::new(
+                                                        egui::RichText::new(txt)
+                                                            .size(12.0)
+                                                            .color(color),
+                                                    )
+                                                    .wrap(),
+                                                );
+                                            },
+                                        );
+                                        ui.end_row();
+                                    }
                                 });
                         });
-                });
+                };
 
+                if has_pdf_preview {
+                    let pdf_w = ((modal_w - 48.0) * 0.36).max(220.0);
+                    let field_w = (modal_w - 48.0 - pdf_w - 16.0).max(360.0);
+                    ui.horizontal_top(|ui| {
+                        ui.allocate_ui_with_layout(
+                            egui::vec2(pdf_w, body_h),
+                            egui::Layout::top_down(egui::Align::LEFT),
+                            |ui| {
+                                egui::ScrollArea::vertical()
+                                    .id_salt("verify_left_pdf_scroll")
+                                    .max_height(body_h)
+                                    .show(ui, |ui| {
+                                        if let Some(tex) = &self.verify.pdf_tex {
+                                            let sz = tex.resolution_vec2();
+                                            let scale = (pdf_w / sz.x.max(1.0)).min(1.0);
+                                            ui.add(egui::Image::new(
+                                                egui::load::SizedTexture::new(
+                                                    tex.id(),
+                                                    sz * scale,
+                                                ),
+                                            ));
+                                        } else {
+                                            ui.colored_label(
+                                                pal.needs_review,
+                                                "Pratinjau PDF belum tersedia untuk berkas ini.",
+                                            );
+                                        }
+                                        if let Some(src) = &self.verify.source_pdf {
+                                            ui.label(
+                                                egui::RichText::new(format!(
+                                                    "{} ({} hal.)",
+                                                    src.file_name()
+                                                        .and_then(|s| s.to_str())
+                                                        .unwrap_or("PDF"),
+                                                    self.verify.page_count
+                                                ))
+                                                .size(11.0)
+                                                .color(pal.text_secondary),
+                                            );
+                                        }
+                                    });
+                            },
+                        );
+                        ui.separator();
+                        ui.allocate_ui_with_layout(
+                            egui::vec2(field_w, body_h),
+                            egui::Layout::top_down(egui::Align::LEFT),
+                            |ui| {
+                                draw_fields(ui, field_w, &mut to_toggle);
+                            },
+                        );
+                    });
+                } else {
+                    draw_fields(ui, modal_w - 32.0, &mut to_toggle);
+                }
+
+                ui.add_space(6.0);
                 ui.separator();
-                ui.horizontal(|ui| {
-                    if primary_button(ui, &pal, tr(lang, "Gunakan Hasil & Lampirkan PDF"), true).clicked() {
+                ui.add_space(4.0);
+                let save_lbl = if has_pdf_preview {
+                    tr(lang, "Terapkan & Lampirkan PDF")
+                } else {
+                    tr(lang, "Terapkan Perubahan")
+                };
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    if primary_button(ui, &pal, save_lbl, true).clicked() {
                         save_clicked = true;
                     }
-                    if ui.button(tr(lang, "Batalkan")).clicked() {
+                    if secondary_button(ui, &pal, tr(lang, "Batalkan"), true).clicked() {
                         self.verify.open = false;
                     }
+                });
                 });
             });
 
@@ -1087,16 +1204,21 @@ impl SitasiRsApp {
         let mut merge_pairs: Vec<(String, String)> = Vec::new();
         let mut merge_all_flag = false;
 
-        egui::Window::new(tr(lang, "Smart Duplicate Merger (Non-destruktif)"))
-            .open(&mut open)
-            .default_size(egui::vec2(760.0, 520.0))
+        egui::Window::new(tr(lang, "Gabungkan Duplikat"))
+            .id(egui::Id::unique("win_smart_duplicate_merger"))
+            .title_bar(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .default_size(egui::vec2(760.0, 500.0))
             .resizable(true)
             .constrain_to(crate::widgets::modal_bounds(ctx))
             .collapsible(false)
+            .frame(crate::widgets::modal_window_frame(&pal))
             .show(ctx, |ui| {
+                crate::widgets::dialog_header(ui, &pal, tr(lang, "Gabungkan Duplikat"), &mut open);
+                crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
                 ui.colored_label(
                     pal.text_secondary,
-                    "Item duplikat (kolom Merge) dipindahkan ke Trash (tidak dihapus permanen, tidak ada PDF yang terhapus). Tag, catatan & lampiran digabung ke item Keep. Semua aksi dapat di-Undo.",
+                    "Item duplikat dipindahkan ke Sampah. Tag, catatan, dan lampiran PDF digabung ke item utama dan dapat diurungkan (Undo).",
                 );
                 if !sugs.is_empty()
                 && primary_button(ui, &pal, tr(lang, "Gabungkan Semua Pasangan"), true).clicked()
@@ -1128,6 +1250,7 @@ impl SitasiRsApp {
                             ui.label("Tidak ada saran penggabungan duplikat saat ini.");
                         }
                     });
+                });
             });
 
         let mut run_list = merge_pairs;
@@ -1164,13 +1287,18 @@ impl SitasiRsApp {
         let pal = palette_for(self.cfg.theme);
         let mut open = self.tools.open;
 
-        egui::Window::new(tr(lang, "Tools SitasiRS"))
-            .open(&mut open)
-            .default_size(egui::vec2(820.0, 600.0))
+        egui::Window::new(tr(lang, "Alat SitasiRS"))
+            .id(egui::Id::unique("win_tools_sitasirs"))
+            .title_bar(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .default_size(egui::vec2(820.0, 590.0))
             .resizable(true)
             .constrain_to(crate::widgets::modal_bounds(ctx))
             .collapsible(false)
+            .frame(crate::widgets::modal_window_frame(&pal))
             .show(ctx, |ui| {
+                crate::widgets::dialog_header(ui, &pal, tr(lang, "Alat SitasiRS"), &mut open);
+                crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
                 egui::ScrollArea::horizontal()
                     .id_salt("tools_tabs_scroll")
                     .show(ui, |ui| {
@@ -1736,10 +1864,11 @@ impl SitasiRsApp {
                         }
                     });
                 ui.separator();
-                ui.horizontal(|ui| {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui.button(tr(lang, "Tutup")).clicked() {
                         self.tools.open = false;
                     }
+                });
                 });
             });
         self.tools.open = open && self.tools.open;
@@ -2570,19 +2699,20 @@ impl SitasiRsApp {
 
         egui::Window::new(tr(lang, "Smart Folder Baru"))
             .id(egui::Id::unique("sitasirs_new_smart_folder_modal"))
-            .open(&mut open)
+            .title_bar(false)
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-            .fixed_size(egui::vec2(400.0, 210.0))
-            .frame(
-                egui::Frame::NONE
-                    .fill(pal.bg_main)
-                    .stroke(egui::Stroke::new(1.0, pal.border))
-                    .corner_radius(6_u8)
-                    .inner_margin(egui::Margin::same(20)),
-            )
+            .fixed_size(egui::vec2(400.0, 236.0))
+            .frame(crate::widgets::modal_window_frame(&pal))
             .show(ctx, |ui| {
+                crate::widgets::dialog_header(
+                    ui,
+                    &pal,
+                    tr(lang, "Smart Folder Baru"),
+                    &mut open,
+                );
+                crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 8.0;
                 ui.label(
                     egui::RichText::new(tr(lang, "Nama Smart Folder"))
@@ -2635,6 +2765,7 @@ impl SitasiRsApp {
                             cancel_clicked = true;
                         }
                     });
+                });
                 });
             });
 

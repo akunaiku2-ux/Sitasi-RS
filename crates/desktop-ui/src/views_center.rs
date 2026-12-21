@@ -561,7 +561,7 @@ impl SitasiRsApp {
                                         .color(pal.text_main),
                                 )
                                 .truncate()
-                                .sense(Sense::hover()),
+                                .selectable(false),
                             );
                         });
                     });
@@ -582,7 +582,7 @@ impl SitasiRsApp {
                                                     .strong()
                                                     .color(pal.unresolved),
                                             )
-                                            .sense(Sense::hover()),
+                                            .selectable(false),
                                         );
                                     });
                             }
@@ -591,7 +591,7 @@ impl SitasiRsApp {
                                     RichText::new(&rd.title).size(12.5).color(pal.text_main),
                                 )
                                 .truncate()
-                                .sense(Sense::hover()),
+                                .selectable(false),
                             );
                         });
                     });
@@ -599,14 +599,14 @@ impl SitasiRsApp {
                         ui.add(
                             Label::new(RichText::new(&rd.authors).size(12.0).color(pal.text_main))
                                 .truncate()
-                                .sense(Sense::hover()),
+                                .selectable(false),
                         );
                     });
                     row.col(|ui| {
                         ui.add(
                             Label::new(RichText::new(&rd.year).size(12.0).color(pal.text_main))
                                 .truncate()
-                                .sense(Sense::hover()),
+                                .selectable(false),
                         );
                     });
                     row.col(|ui| {
@@ -617,7 +617,7 @@ impl SitasiRsApp {
                                     .color(pal.text_secondary),
                             )
                             .truncate()
-                            .sense(Sense::hover()),
+                            .selectable(false),
                         );
                     });
 
@@ -845,7 +845,11 @@ impl SitasiRsApp {
                 );
                 self.checked_ids = next_sel.checked;
                 self.sel_anchor = next_sel.anchor;
+                let has_primary = next_sel.primary.is_some();
                 self.select_reference(next_sel.primary);
+                if has_primary {
+                    self.show_right_panel = true;
+                }
             }
         }
 
