@@ -22,7 +22,6 @@ pub use naming::{
     build_pdf_stem_from_template, sanitize_windows_stem, truncate_stem_for_max_path,
     unique_pdf_filename, unique_pdf_target_on_disk,
 };
-pub use xmp::{XmpMetadata, extract_xmp_metadata};
 pub use pdfium_layer::{
     RawPdfiumData, RenderedBitmap, extract_with_pdfium, find_pdfium_library_in_dir, global_pdfium,
     render_pages_from_bytes, render_thumbnail_from_path, search_text_in_pdf_bytes,
@@ -32,6 +31,7 @@ pub use score::{
     ConfidenceAssessment, clean_title_hint, detect_scanned_from_text, is_junk_pdf_info_title,
     score_pdf_metadata_match,
 };
+pub use xmp::{XmpMetadata, extract_xmp_metadata};
 
 use std::fs;
 use std::path::Path;

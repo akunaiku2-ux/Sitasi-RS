@@ -259,11 +259,8 @@ pub fn run_gui_app_with_signal(
             if let Ok(mut guard) = ui_ctx_slot.lock() {
                 *guard = Some(cc.egui_ctx.clone());
             }
-            let mut app = SitasiRsApp::try_new(
-                cc.egui_ctx.clone(),
-                data_root.clone(),
-                is_portable,
-            )?;
+            let mut app =
+                SitasiRsApp::try_new(cc.egui_ctx.clone(), data_root.clone(), is_portable)?;
             app.external_focus_flag = Some(focus_flag);
             Ok(Box::new(app))
         }),

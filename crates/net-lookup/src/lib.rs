@@ -344,16 +344,13 @@ impl LookupClient {
             .and_then(url::Url::host_str)
             .map(str::to_ascii_lowercase)
             .unwrap_or_default();
-        let path_str = parsed_url
-            .as_ref()
-            .map(url::Url::path)
-            .unwrap_or_default();
+        let path_str = parsed_url.as_ref().map(url::Url::path).unwrap_or_default();
         let is_local = host_low == "127.0.0.1" || host_low == "localhost";
 
         // OpenAlex API key: hanya kirim ke host `api.openalex.org` (atau mock lokal `/openalex`).
         let key = self.creds().openalex_api_key.trim();
-        let is_openalex_target = host_low == "api.openalex.org"
-            || (is_local && path_str.contains("/openalex"));
+        let is_openalex_target =
+            host_low == "api.openalex.org" || (is_local && path_str.contains("/openalex"));
         if !key.is_empty() && is_openalex_target {
             if let Ok(v) = HeaderValue::from_str(&format!("Bearer {key}")) {
                 map.insert(AUTHORIZATION, v);
@@ -362,8 +359,8 @@ impl LookupClient {
         // Semantic Scholar API key: hanya kirim ke host `api.semanticscholar.org` (atau mock lokal)
         // agar kunci tidak pernah bocor ke halaman penerbit/OJS yang path-nya kebetulan memuat `/paper/`.
         let s2 = self.creds().semantic_scholar_api_key.trim();
-        let is_s2_target = host_low == "api.semanticscholar.org"
-            || (is_local && path_str.contains("/paper/"));
+        let is_s2_target =
+            host_low == "api.semanticscholar.org" || (is_local && path_str.contains("/paper/"));
         if !s2.is_empty() && is_s2_target {
             if let Ok(name) = "x-api-key".parse::<reqwest::header::HeaderName>() {
                 if let Ok(v) = HeaderValue::from_str(s2) {

@@ -1114,14 +1114,14 @@ fn swap_authors_text(raw: &str) -> String {
         }
         let parsed = sitasirs_id_norm::parse_bibtex_author(trimmed);
         let swapped = sitasirs_id_norm::swap_person_parts(&parsed);
-        let formatted = if !swapped.given_name.trim().is_empty()
-            && !swapped.family_name.trim().is_empty()
-        {
-            format!("{}, {}", swapped.family_name.trim(), swapped.given_name.trim())
-        } else if !swapped.family_name.trim().is_empty() {
-            swapped.family_name.trim().to_string()
+        let fam = swapped.family_name.trim();
+        let giv = swapped.given_name.trim();
+        let formatted = if !giv.is_empty() && !fam.is_empty() {
+            format!("{fam}, {giv}")
+        } else if !fam.is_empty() {
+            fam.to_string()
         } else {
-            swapped.given_name.trim().to_string()
+            giv.to_string()
         };
         if !formatted.is_empty() {
             lines_out.push(formatted);

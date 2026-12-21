@@ -866,16 +866,18 @@ fn apply_span_font(
     put_prop(&font, "Italic", v_i32(if sp.italic { -1 } else { 0 }))?;
     put_prop(&font, "Bold", v_i32(if sp.bold { -1 } else { 0 }))?;
     put_prop(&font, "Underline", v_i32(i32::from(sp.underline)))?;
-    let _ = put_prop(&font, "Superscript", v_i32(if sp.superscript { -1 } else { 0 }));
+    let _ = put_prop(
+        &font,
+        "Superscript",
+        v_i32(if sp.superscript { -1 } else { 0 }),
+    );
     let _ = put_prop(&font, "Subscript", v_i32(if sp.subscript { -1 } else { 0 }));
     Ok(())
 }
 
 fn ctx_err(e: WordPortError, action: &str) -> WordPortError {
     match e {
-        WordPortError::BusyOrRejected(m) => {
-            WordPortError::BusyOrRejected(format!("{action}: {m}"))
-        }
+        WordPortError::BusyOrRejected(m) => WordPortError::BusyOrRejected(format!("{action}: {m}")),
         WordPortError::NotRunning(m) => WordPortError::NotRunning(format!("{action}: {m}")),
         WordPortError::ComError(m) => WordPortError::ComError(format!("{action}: {m}")),
         other => WordPortError::ComError(format!("{action}: {other}")),

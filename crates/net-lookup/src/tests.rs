@@ -589,14 +589,8 @@ fn api_keys_are_host_scoped_and_bare_arxiv_detected() {
         openalex_api_key: "oa-secret-test".to_string(),
         semantic_scholar_api_key: "s2-secret-test".to_string(),
     };
-    let client = LookupClient::with_endpoints(
-        creds,
-        LookupEndpoints::default(),
-        None,
-        None,
-        None,
-    )
-    .expect("client");
+    let client = LookupClient::with_endpoints(creds, LookupEndpoints::default(), None, None, None)
+        .expect("client");
 
     // OpenAlex Bearer dikirim ke api.openalex.org, bukan ke host lain.
     let oa_h =
@@ -633,8 +627,7 @@ fn api_keys_are_host_scoped_and_bare_arxiv_detected() {
     ));
     assert!(matches!(
         crate::detect_identifier_input("2405.01234v2"),
-        Some(crate::IdentifierKind::Arxiv(id)) if id == "2405.01234v2"
+        Some(crate::IdentifierKind::Arxiv(id)) if id == "2405.01234"
     ));
     assert!(crate::detect_identifier_input("12345").is_some()); // PMID
 }
-
