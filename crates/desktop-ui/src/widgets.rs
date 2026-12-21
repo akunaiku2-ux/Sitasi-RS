@@ -812,13 +812,16 @@ pub(crate) fn dialog_header(ui: &mut Ui, pal: &AppPalette, title: &str, open: &m
     );
     let close_resp = ui.interact(
         close_rect,
-        ui.id().with(("dlg_close", title)),
+        ui.scope_id().with(("dlg_close", title)),
         Sense::click(),
     );
     let hover = close_resp.hovered();
     if hover {
-        ui.painter()
-            .rect_filled(close_rect, 5.0, mix_color(pal.bg_sidebar, pal.unresolved, 0.14));
+        ui.painter().rect_filled(
+            close_rect,
+            5.0,
+            mix_color(pal.bg_sidebar, pal.unresolved, 0.14),
+        );
     }
     paint_icon(
         ui.painter(),

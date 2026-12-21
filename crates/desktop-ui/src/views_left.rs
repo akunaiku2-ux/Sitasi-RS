@@ -272,31 +272,22 @@ impl SitasiRsApp {
                                 let selected =
                                     matches!(&self.nav, NavSelection::Smart(id) if *id == sf.id);
                                 let (sf_icon, sf_color) =
-                                    match serde_json::from_str::<sitasirs_core_model::SmartFilter>(
-                                        &sf.filter_json,
-                                    ) {
-                                        Ok(sitasirs_core_model::SmartFilter::WithoutPdf) => {
-                                            (IconKind::FileX, pal.text_secondary)
-                                        }
-                                        Ok(sitasirs_core_model::SmartFilter::NeedsVerification) => {
-                                            (IconKind::AlertCircle, pal.needs_review)
-                                        }
-                                        Ok(sitasirs_core_model::SmartFilter::RetractionAlert) => {
-                                            (IconKind::ShieldAlert, pal.unresolved)
-                                        }
-                                        Ok(sitasirs_core_model::SmartFilter::Duplicates) => {
-                                            (IconKind::Copy, pal.text_secondary)
-                                        }
-                                        Ok(sitasirs_core_model::SmartFilter::LastFiveYears) => {
-                                            (IconKind::Calendar, pal.text_secondary)
-                                        }
-                                        Ok(sitasirs_core_model::SmartFilter::Unread) => {
-                                            (IconKind::BookOpen, pal.text_secondary)
-                                        }
-                                        Ok(
-                                            sitasirs_core_model::SmartFilter::AddedWithinDays(_),
-                                        ) => (IconKind::Clock, pal.text_secondary),
-                                        Err(_) => (IconKind::Filter, pal.text_secondary),
+                                    if sf.filter_json.contains("without_pdf") {
+                                        (IconKind::FileX, pal.text_secondary)
+                                    } else if sf.filter_json.contains("needs_verification") {
+                                        (IconKind::AlertCircle, pal.needs_review)
+                                    } else if sf.filter_json.contains("retraction_alert") {
+                                        (IconKind::ShieldAlert, pal.unresolved)
+                                    } else if sf.filter_json.contains("duplicates") {
+                                        (IconKind::Copy, pal.text_secondary)
+                                    } else if sf.filter_json.contains("recent_years") {
+                                        (IconKind::Calendar, pal.text_secondary)
+                                    } else if sf.filter_json.contains("unread") {
+                                        (IconKind::BookOpen, pal.text_secondary)
+                                    } else if sf.filter_json.contains("added_last_days") {
+                                        (IconKind::Clock, pal.text_secondary)
+                                    } else {
+                                        (IconKind::Filter, pal.text_secondary)
                                     };
                                 let (resp, _) = tree_row(
                                     ui,

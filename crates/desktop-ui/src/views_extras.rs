@@ -35,93 +35,96 @@ impl SitasiRsApp {
                     &mut is_open,
                 );
                 crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
-                ui.label(
-                    RichText::new(
-                        "Ambil metadata otomatis dari Crossref, DataCite, PubMed, atau OpenAlex.",
-                    )
-                    .size(12.0)
-                    .color(pal.text_secondary),
-                );
-                ui.add_space(6.0);
-                ui.label(RichText::new("DOI, URL DOI, PMID, atau judul artikel:").strong());
-                let input = ui.add(
-                    egui::TextEdit::singleline(&mut self.quick_add_input)
-                        .hint_text(
-                            "Contoh: https://doi.org/10.1093/jopart/muag033 atau judul lengkap artikel",
+                    ui.label(
+                        RichText::new(
+                            "Ambil metadata otomatis dari Crossref, DataCite, PubMed, atau OpenAlex.",
                         )
-                        .desired_width(ui.available_width()),
-                );
-                if self.focus_quick_add_requested {
-                    input.request_focus();
-                    self.focus_quick_add_requested = false;
-                }
-                let enter_pressed =
-                    ui.input(|i| i.key_pressed(Key::Enter)) && input.has_focus();
-                if enter_pressed && !self.quick_add_input.trim().is_empty() {
-                    do_submit = true;
-                }
-
-                ui.add_space(8.0);
-                ui.horizontal(|ui| {
-                    ui.label("Koleksi tujuan:");
-                    let cur_label = match &self.quick_add_target_col {
-                        Some(cid) => self
-                            .collections
-                            .iter()
-                            .find(|c| &c.id == cid)
-                            .map(|c| c.name.clone())
-                            .unwrap_or_else(|| "Koleksi aktif".to_string()),
-                        None => "Otomatis (koleksi aktif, jika ada)".to_string(),
-                    };
-                    egui::ComboBox::from_id_salt("quick_add_modal_target_col")
-                        .width(245.0)
-                        .selected_text(RichText::new(cur_label).size(12.0))
-                        .show_ui(ui, |ui| {
-                            ui.set_min_width(260.0);
-                            if ui
-                                .selectable_label(self.quick_add_target_col.is_none(), "Otomatis")
-                                .clicked()
-                            {
-                                self.quick_add_target_col = None;
-                                ui.close();
-                            }
-                            for c in self.collections.clone() {
-                                let sel = self.quick_add_target_col.as_deref() == Some(&c.id);
-                                if ui.selectable_label(sel, &c.name).clicked() {
-                                    self.quick_add_target_col = Some(c.id);
-                                    ui.close();
-                                }
-                            }
-                        });
-                });
-                ui.label(
-                    RichText::new(
-                        "Setelah tersimpan, filter lama dibersihkan dan item baru langsung dibuka & disorot.",
-                    )
-                    .size(11.0)
-                    .color(pal.text_secondary),
-                );
-
-                ui.add_space(10.0);
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 8.0;
-                    let can = !self.quick_add_input.trim().is_empty();
-                    if label_tool_button(
-                        ui,
-                        &pal,
-                        crate::icons::IconKind::Globe,
-                        "Ambil & Tambahkan",
-                        can,
-                        true,
-                    )
-                    .clicked()
-                    {
+                        .size(12.0)
+                        .color(pal.text_secondary),
+                    );
+                    ui.add_space(6.0);
+                    ui.label(RichText::new("DOI, URL DOI, PMID, atau judul artikel:").strong());
+                    let input = ui.add(
+                        egui::TextEdit::singleline(&mut self.quick_add_input)
+                            .hint_text(
+                                "Contoh: https://doi.org/10.1093/jopart/muag033 atau judul lengkap artikel",
+                            )
+                            .desired_width(ui.available_width()),
+                    );
+                    if self.focus_quick_add_requested {
+                        input.request_focus();
+                        self.focus_quick_add_requested = false;
+                    }
+                    let enter_pressed =
+                        ui.input(|i| i.key_pressed(Key::Enter)) && input.has_focus();
+                    if enter_pressed && !self.quick_add_input.trim().is_empty() {
                         do_submit = true;
                     }
-                    if ui.button("Batal").clicked() {
-                        do_cancel_qa = true;
-                    }
-                });
+
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        ui.label("Koleksi tujuan:");
+                        let cur_label = match &self.quick_add_target_col {
+                            Some(cid) => self
+                                .collections
+                                .iter()
+                                .find(|c| &c.id == cid)
+                                .map(|c| c.name.clone())
+                                .unwrap_or_else(|| "Koleksi aktif".to_string()),
+                            None => "Otomatis (koleksi aktif, jika ada)".to_string(),
+                        };
+                        egui::ComboBox::from_id_salt("quick_add_modal_target_col")
+                            .width(245.0)
+                            .selected_text(RichText::new(cur_label).size(12.0))
+                            .show_ui(ui, |ui| {
+                                ui.set_min_width(260.0);
+                                if ui
+                                    .selectable_label(
+                                        self.quick_add_target_col.is_none(),
+                                        "Otomatis",
+                                    )
+                                    .clicked()
+                                {
+                                    self.quick_add_target_col = None;
+                                    ui.close();
+                                }
+                                for c in self.collections.clone() {
+                                    let sel = self.quick_add_target_col.as_deref() == Some(&c.id);
+                                    if ui.selectable_label(sel, &c.name).clicked() {
+                                        self.quick_add_target_col = Some(c.id);
+                                        ui.close();
+                                    }
+                                }
+                            });
+                    });
+                    ui.label(
+                        RichText::new(
+                            "Setelah tersimpan, filter lama dibersihkan dan item baru langsung dibuka & disorot.",
+                        )
+                        .size(11.0)
+                        .color(pal.text_secondary),
+                    );
+
+                    ui.add_space(10.0);
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 8.0;
+                        let can = !self.quick_add_input.trim().is_empty();
+                        if label_tool_button(
+                            ui,
+                            &pal,
+                            crate::icons::IconKind::Globe,
+                            "Ambil & Tambahkan",
+                            can,
+                            true,
+                        )
+                        .clicked()
+                        {
+                            do_submit = true;
+                        }
+                        if ui.button("Batal").clicked() {
+                            do_cancel_qa = true;
+                        }
+                    });
                 });
             });
 
@@ -511,54 +514,54 @@ impl SitasiRsApp {
                         &mut is_open,
                     );
                     crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
-                    let rows: &[(&str, &str)] = &[
-                        ("Ctrl+F / Ctrl+K", "Fokus ke kolom pencarian cepat"),
-                        ("Ctrl+N", "Buka dialog Quick Add (DOI / PMID / Judul)"),
-                        ("Ctrl+Shift+M", "Buka formulir Tambah Item Manual"),
-                        ("Ctrl+Shift+C", "Salin sitasi referensi terpilih ke clipboard"),
-                        ("Ctrl+,", "Buka Pengaturan Aplikasi"),
-                        ("Ctrl+Z / Ctrl+Y", "Urungkan (Undo) / Ulangi (Redo)"),
-                        ("Panah Atas / Bawah", "Pindahkan pilihan item di tabel"),
-                        ("Enter", "Buka tab Detail & Edit untuk referensi terpilih"),
-                        ("Delete", "Pindah ke Sampah"),
-                        ("F5", "Segarkan daftar pustaka"),
-                        ("Esc", "Bersihkan pencarian / tutup dialog"),
-                        ("Ctrl+Q", "Keluar sepenuhnya dari aplikasi"),
-                    ];
-                    for (keys, desc) in rows {
-                        ui.horizontal(|ui| {
-                            let sz = Vec2::new(142.0, 21.0);
-                            let (rect, _) = ui.allocate_exact_size(sz, egui::Sense::hover());
-                            ui.painter().text(
-                                egui::Pos2::new(rect.left(), rect.center().y),
-                                egui::Align2::LEFT_CENTER,
-                                *keys,
-                                FontId::monospace(11.5),
-                                pal.accent,
-                            );
-                            ui.label(RichText::new(*desc).size(12.0).color(pal.text_main));
-                        });
-                    }
-                    ui.add_space(6.0);
-                    ui.separator();
-                    ui.label(
-                        RichText::new(format!("Pintasan Microsoft Word: {}", self.hotkey_info))
+                        let rows: &[(&str, &str)] = &[
+                            ("Ctrl+F / Ctrl+K", "Fokus ke kolom pencarian cepat"),
+                            ("Ctrl+N", "Buka dialog Quick Add (DOI / PMID / Judul)"),
+                            ("Ctrl+Shift+M", "Buka formulir Tambah Item Manual"),
+                            ("Ctrl+Shift+C", "Salin sitasi referensi terpilih ke clipboard"),
+                            ("Ctrl+,", "Buka Pengaturan Aplikasi"),
+                            ("Ctrl+Z / Ctrl+Y", "Urungkan (Undo) / Ulangi (Redo)"),
+                            ("Panah Atas / Bawah", "Pindahkan pilihan item di tabel"),
+                            ("Enter", "Buka tab Detail & Edit untuk referensi terpilih"),
+                            ("Delete", "Pindah ke Sampah"),
+                            ("F5", "Segarkan daftar pustaka"),
+                            ("Esc", "Bersihkan pencarian / tutup dialog"),
+                            ("Ctrl+Q", "Keluar sepenuhnya dari aplikasi"),
+                        ];
+                        for (keys, desc) in rows {
+                            ui.horizontal(|ui| {
+                                let sz = Vec2::new(142.0, 21.0);
+                                let (rect, _) = ui.allocate_exact_size(sz, egui::Sense::hover());
+                                ui.painter().text(
+                                    egui::Pos2::new(rect.left(), rect.center().y),
+                                    egui::Align2::LEFT_CENTER,
+                                    *keys,
+                                    FontId::monospace(11.5),
+                                    pal.accent,
+                                );
+                                ui.label(RichText::new(*desc).size(12.0).color(pal.text_main));
+                            });
+                        }
+                        ui.add_space(6.0);
+                        ui.separator();
+                        ui.label(
+                            RichText::new(format!("Pintasan Microsoft Word: {}", self.hotkey_info))
+                                .size(11.0)
+                                .color(pal.text_secondary),
+                        );
+                        ui.label(
+                            RichText::new(
+                                "Seret berkas .pdf, .bib, atau .ris langsung ke jendela untuk mengimpor.",
+                            )
                             .size(11.0)
                             .color(pal.text_secondary),
-                    );
-                    ui.label(
-                        RichText::new(
-                            "Seret berkas .pdf, .bib, atau .ris langsung ke jendela untuk mengimpor.",
-                        )
-                        .size(11.0)
-                        .color(pal.text_secondary),
-                    );
-                    ui.add_space(8.0);
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.button("Tutup").clicked() {
-                            close_btn = true;
-                        }
-                    });
+                        );
+                        ui.add_space(8.0);
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui.button("Tutup").clicked() {
+                                close_btn = true;
+                            }
+                        });
                     });
                 });
             self.shortcuts_open = is_open && !close_btn;
