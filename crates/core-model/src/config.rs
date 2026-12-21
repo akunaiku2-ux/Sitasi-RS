@@ -314,8 +314,10 @@ mod tests {
 
     #[test]
     fn legacy_config_defaults_layout_fields_cleanly() {
-        let dir = std::env::temp_dir()
-            .join(format!("sitasirs-cfg-legacy-{}", crate::generate_short_id()));
+        let dir = std::env::temp_dir().join(format!(
+            "sitasirs-cfg-legacy-{}",
+            crate::generate_short_id()
+        ));
         fs::create_dir_all(&dir).expect("temp dir");
         fs::write(
             dir.join("config.toml"),
