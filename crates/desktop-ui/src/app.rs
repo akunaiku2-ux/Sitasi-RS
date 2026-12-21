@@ -1945,7 +1945,7 @@ impl SitasiRsApp {
             .iter()
             .filter(|r| {
                 r.verification_status == sitasirs_core_model::VerificationStatus::NeedsReview
-                    && r.doi.as_deref().is_some_and(|d| !d.trim().is_empty())
+                    && r.doi.as_ref().is_some_and(|d| !d.trim().is_empty())
                     && !r.title.trim().is_empty()
             })
             .cloned()

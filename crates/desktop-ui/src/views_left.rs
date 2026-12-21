@@ -266,6 +266,7 @@ impl SitasiRsApp {
                             self.smart_folder_dialog_open = true;
                         }
                         if self.sidebar_sec_smart {
+                            let ui_lang = self.cfg.language;
                             let mut del_sf_id: Option<String> = None;
                             for sf in self.smart_folders.clone() {
                                 let selected =
@@ -287,7 +288,10 @@ impl SitasiRsApp {
                                 }
                                 if !sf.id.starts_with("builtin-") {
                                     resp.context_menu(|ui| {
-                                        if ui.button(tr(lang, "Hapus Smart Folder")).clicked() {
+                                        if ui
+                                            .button(crate::i18n::tr(ui_lang, "Hapus Smart Folder"))
+                                            .clicked()
+                                        {
                                             del_sf_id = Some(sf.id.clone());
                                             ui.close();
                                         }
@@ -300,7 +304,9 @@ impl SitasiRsApp {
                                     self.navigate_to(NavSelection::All);
                                 }
                                 self.refresh_library_view();
-                                self.show_toast(tr(lang, "Smart Folder dihapus.").to_string());
+                                self.show_toast(
+                                    crate::i18n::tr(ui_lang, "Smart Folder dihapus.").to_string(),
+                                );
                             }
                         }
 
