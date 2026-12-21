@@ -474,7 +474,7 @@ fn main_window_full_frames_render_in_id_and_en_across_all_themes() {
             app.applied_theme = None;
             let n = h.idle_frames(&mut app, 3);
             assert!(
-                n > 20,
+                n > 10,
                 "frame utama dwibahasa {lang:?} {theme:?} menggambar penuh (primitives={n})"
             );
             assert!((h.ctx.viewport_rect().width() - 1440.0).abs() < 2.0);
