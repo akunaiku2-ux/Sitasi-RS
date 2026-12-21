@@ -129,8 +129,11 @@ jobs:
           if (Test-Path $verErr) { Get-Content $verErr | Write-Host }
           if ($pv1.ExitCode -ne 0) { throw "SitasiRS.exe --version failed (exit $($pv1.ExitCode))" }
           if (-not (Test-Path $verOut)) { throw "Release --version did not produce stdout file" }
+          $cargoToml = Get-Content (Join-Path $env:GITHUB_WORKSPACE "Cargo.toml") -Raw
+          if ($cargoToml -notmatch '(?ms)\[workspace\.package\].*?^\s*version\s*=\s*"([^"]+)"') { throw "Failed to read workspace version from Cargo.toml" }
+          $expectedVersion = "SitasiRS " + $Matches[1]
           $verText = Get-Content $verOut -Raw
-          if ($verText -notmatch [regex]::Escape("SitasiRS 0.2.0")) { throw "Expected 'SitasiRS 0.2.0' in release --version output, got: $verText" }
+          if ($verText -notmatch [regex]::Escape($expectedVersion)) { throw "Expected '$expectedVersion' in release --version output, got: $verText" }
 
           Write-Host "=== Release Smoke 2: Folder berisi HANYA SitasiRS.exe menjalankan .\SitasiRS.exe --self-check ==="
           if (@(Get-ChildItem -Path $exeOnlyDir -Force).Count -ne 1) {
