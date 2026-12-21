@@ -1754,7 +1754,7 @@ impl SitasiRsApp {
         let mut cancel_clicked = false;
 
         egui::Window::new(tr(lang, "Pengaturan Aplikasi"))
-            .id(egui::Id::new("sitasirs_settings_modal_v2"))
+            .id(egui::Id::unique("sitasirs_settings_modal_v2"))
             .title_bar(false)
             .collapsible(false)
             .resizable(false)
@@ -1783,8 +1783,11 @@ impl SitasiRsApp {
                     egui::pos2(hdr.right() - 14.0, hdr.center().y),
                     egui::vec2(28.0, 28.0),
                 );
-                let close_resp =
-                    ui.interact(close_box, egui::Id::new("settings_modal_close_btn"), egui::Sense::click());
+                let close_resp = ui.interact(
+                    close_box,
+                    egui::Id::unique("settings_modal_close_btn"),
+                    egui::Sense::click(),
+                );
                 if close_resp.hovered() {
                     ui.painter().rect_filled(close_box, 5_u8, pal.row_hover);
                 }
@@ -1794,8 +1797,7 @@ impl SitasiRsApp {
                     crate::icons::IconKind::Close,
                     pal.text_main,
                 );
-                close_resp.on_hover_text(tr(lang, "Tutup"));
-                if close_resp.clicked() {
+                if close_resp.on_hover_text(tr(lang, "Tutup")).clicked() {
                     cancel_clicked = true;
                 }
 
@@ -2274,6 +2276,7 @@ fn settings_note(ui: &mut egui::Ui, pal: &crate::theme::AppPalette, text: &str) 
     let (rect, r) = ui.allocate_exact_size(egui::vec2(max_w, 16.0), egui::Sense::hover());
     let font = egui::FontId::proportional(11.0);
     let shown = crate::widgets::ellipsize_text(ui.painter(), text, &font, max_w);
+    let is_truncated = shown.as_str() != text;
     ui.painter().text(
         egui::pos2(rect.left(), rect.center().y),
         egui::Align2::LEFT_CENTER,
@@ -2281,7 +2284,7 @@ fn settings_note(ui: &mut egui::Ui, pal: &crate::theme::AppPalette, text: &str) 
         font,
         pal.text_secondary,
     );
-    if shown != text {
+    if is_truncated {
         r.on_hover_text(text);
     }
     ui.add_space(4.0);
@@ -2333,7 +2336,7 @@ fn bool_setting_cell(
     } else {
         egui::Sense::hover()
     };
-    let resp = ui.interact(track, ui.id().with(("bool_switch", salt)), sense);
+    let resp = ui.interact(track, ui.scope_id().with(("bool_switch", salt)), sense);
     if resp.clicked() && enabled {
         *value = !*value;
     }
@@ -2457,7 +2460,7 @@ fn settings_chips_row(
             egui::pos2(x + w, rect.center().y + 13.0),
         );
         x += w + 8.0;
-        let resp = ui.interact(btn_rect, ui.id().with(salt), egui::Sense::click());
+        let resp = ui.interact(btn_rect, ui.scope_id().with(salt), egui::Sense::click());
         let bg = if resp.hovered() {
             pal.row_hover
         } else {

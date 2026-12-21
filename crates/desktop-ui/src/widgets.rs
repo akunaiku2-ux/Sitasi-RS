@@ -235,7 +235,7 @@ pub(crate) fn segmented_choice<T: Copy + PartialEq, L: AsRef<str>>(
         );
         x += seg_w;
 
-        let seg_id = ui.id().with(("segmented_opt", id_salt, i));
+        let seg_id = ui.scope_id().with(("segmented_opt", id_salt, i));
         let resp = ui.interact(seg_rect, seg_id, Sense::click());
         let is_sel = *val == current;
         let hov_t =
