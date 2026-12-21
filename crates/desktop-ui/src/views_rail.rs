@@ -2,7 +2,7 @@
 //! Menyediakan akses 1-klik ke seluruh ruang kerja utama, siklus tema, panel detail, & pengaturan.
 
 use egui::{Align, Align2, Color32, FontId, Layout, Pos2, Rect, Sense, Ui, Vec2};
-use sitasirs_core_model::{Theme as CoreTheme, save_config};
+use sitasirs_core_model::Theme as CoreTheme;
 
 use crate::app::SitasiRsApp;
 use crate::i18n::tr;
@@ -198,6 +198,8 @@ impl SitasiRsApp {
                     false,
                 ) {
                     self.show_right_panel = !self.show_right_panel;
+                    self.cfg.show_right_panel = self.show_right_panel;
+                    self.persist_cfg();
                 }
 
                 let (theme_icon, theme_tip, next_theme) = match self.cfg.theme {
@@ -208,11 +210,10 @@ impl SitasiRsApp {
                     }
                 };
                 if rail_button(ui, &pal, theme_icon, tr(lang, theme_tip), false, false) {
-                    self.cfg.theme = next_theme;
                     self.settings_draft.theme = next_theme;
                     self.applied_theme = None;
                     apply_theme(ui.ctx(), next_theme);
-                    let _ = save_config(&self.data_root, &self.cfg);
+                    self.set_theme(next_theme);
                 }
             });
         });

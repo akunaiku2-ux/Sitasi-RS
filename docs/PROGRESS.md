@@ -411,3 +411,13 @@ Menindaklanjuti entri di atas yang saat pertama ditulis berstatus `in-progress` 
   6. `views_extras.rs`: selaraskan label pintasan `Ctrl+N / Ctrl+Shift+A` dengan lebar kolom `168 px`.
   7. `i18n.rs` & `headless_ui_tests.rs`: terjemahan bahasa Inggris baru & tes regresi `escape_closes_modals_ctrl_f_blocked_when_modal_open_and_cards_consume_scroll`.
 - **Bump versi:** `0.5.0` → **`0.6.0`** (`Cargo.toml` + `Cargo.lock`), pembaruan `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`.
+
+### 2026-12-21 — Rilis `v0.7.0`: Persistensi Tata Letak & Penanganan Error Eksplisit
+- **Branch:** `arena/a4a0f2c6-sitasi-rs` → PR ke `main` & rilis tag **`v0.7.0`**.
+- **Perubahan utama:**
+  1. `core-model/src/config.rs`: tambah field `compact_table_view`, `show_left_panel`, dan `show_right_panel` (`#[serde(default)]`) dengan dukungan penuh konfigurasi lama + tes unit `legacy_config_defaults_layout_fields_cleanly`.
+  2. `app.rs`, `views_center.rs`, `views_menu.rs`, `views_rail.rs`: muat dan simpan otomatis mode tampilan **Kartu Editorial / Tabel Kompak** serta status tampil **Panel Kiri & Kanan**; lindungi ketiganya agar tidak tertimpa saat `save_settings_draft()` dijalankan.
+  3. `app.rs` & `views_rail.rs`: tangani error eksplisit pada `save_config` tema Activity Rail, `add_to_collections`, `set_reference_tags`, pembukaan `pdf_reader`, dan `rename_pdf_attachment` (hilangkan `let _ =` diam-diam).
+  4. `views_right.rs`: tampilkan toast langsung saat mengklik **Unduh PDF Open Access** pada referensi tanpa DOI.
+  5. `headless_ui_tests.rs`: tes regresi `layout_view_mode_and_panel_visibility_persist_across_restart`.
+- **Bump versi:** `0.6.0` → **`0.7.0`** (`Cargo.toml` + `Cargo.lock`), pembaruan `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`.

@@ -162,6 +162,8 @@ impl SitasiRsApp {
                 .clicked()
                 {
                     self.list_view_mode = ListViewMode::Cards;
+                    self.cfg.compact_table_view = false;
+                    self.persist_cfg();
                 }
                 if icon_tool_button(
                     ui,
@@ -174,6 +176,8 @@ impl SitasiRsApp {
                 .clicked()
                 {
                     self.list_view_mode = ListViewMode::Table;
+                    self.cfg.compact_table_view = true;
+                    self.persist_cfg();
                 }
             },
         );

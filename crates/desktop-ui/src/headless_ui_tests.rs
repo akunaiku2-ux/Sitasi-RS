@@ -3383,3 +3383,37 @@ fn escape_closes_modals_ctrl_f_blocked_when_modal_open_and_cards_consume_scroll(
     h.key(&mut app, Key::Escape, Modifiers::NONE);
     assert!(!app.new_collection_dialog_open);
 }
+
+#[test]
+fn layout_view_mode_and_panel_visibility_persist_across_restart() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("persist-layout-v070");
+    let mut h = Harness::new();
+    {
+        let mut app = open_test_app(&ws, &h);
+        assert_eq!(app.list_view_mode, crate::state::ListViewMode::Cards);
+        assert!(app.show_left_panel);
+        assert!(app.show_right_panel);
+
+        app.cfg.compact_table_view = true;
+        app.cfg.show_right_panel = false;
+        app.cfg.show_left_panel = false;
+        app.persist_cfg();
+        h.frame(&mut app, vec![]);
+
+        // Simpan Pengaturan tidak boleh menimpa preferensi layout aktif.
+        app.settings_draft.compact_table_view = false;
+        app.settings_draft.show_right_panel = true;
+        app.settings_draft.show_left_panel = true;
+        app.save_settings_draft();
+        assert!(app.cfg.compact_table_view);
+        assert!(!app.cfg.show_right_panel);
+        assert!(!app.cfg.show_left_panel);
+    }
+
+    // Instance baru harus memuat ulang mode tabel dan status panel dari config.toml.
+    let reopened = open_test_app(&ws, &h);
+    assert_eq!(reopened.list_view_mode, crate::state::ListViewMode::Table);
+    assert!(!reopened.show_left_panel);
+    assert!(!reopened.show_right_panel);
+}

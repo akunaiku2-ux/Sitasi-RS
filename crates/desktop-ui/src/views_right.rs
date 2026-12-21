@@ -420,9 +420,10 @@ impl SitasiRsApp {
                     .clicked()
                 {
                     if r.doi.trim().is_empty() {
-                        self.status_message =
+                        self.show_toast(
                             "Referensi ini belum memiliki DOI — isi DOI di Detail & Edit agar pencarian PDF Open Access dapat berjalan."
-                                .to_string();
+                                .to_string(),
+                        );
                     } else {
                         let dir = self.layout.cache_dir().join("oa_download");
                         let _ = std::fs::create_dir_all(&dir);
