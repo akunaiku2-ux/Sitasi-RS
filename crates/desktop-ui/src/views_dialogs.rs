@@ -1742,7 +1742,7 @@ impl SitasiRsApp {
         };
 
         let bounds = crate::widgets::modal_bounds(ctx);
-        let scroll_h = (((bounds.height() - 204.0).min(464.0)).max(192.0) / 4.0).floor() * 4.0;
+        let scroll_h = ((bounds.height() - 204.0).clamp(192.0, 464.0) / 4.0).floor() * 4.0;
 
         let frame = egui::Frame::NONE
             .fill(pal.bg_main)
@@ -2017,7 +2017,7 @@ impl SitasiRsApp {
                                 egui::ComboBox::from_id_salt("settings_hotkey_cb")
                                     .width(SETTINGS_FIELD_W)
                                     .truncate()
-                                    .selected_text(egui::RichText::new(crate::widgets::ellipsize_text(ui.painter(), &self.settings_draft.word_hotkey.label(), &egui::FontId::proportional(12.0), SETTINGS_FIELD_W - 48.0)).size(12.0))
+                                    .selected_text(egui::RichText::new(crate::widgets::ellipsize_text(ui.painter(), self.settings_draft.word_hotkey.label(), &egui::FontId::proportional(12.0), SETTINGS_FIELD_W - 48.0)).size(12.0))
                                     .show_ui(ui, |ui| {
                                         ui.set_min_width(SETTINGS_FIELD_W);
                                         for hk in [
