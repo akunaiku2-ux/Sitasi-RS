@@ -544,7 +544,9 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Lookup Metadata Massal (Maks. 10)" => "Batch Metadata Lookup (Max 10)",
             "Sentence case" => "Sentence case",
             "Tangkap PDF Terbaru dari Downloads" => "Capture Latest PDF from Downloads",
-            "Tidak ada berkas PDF di folder Downloads." => "No PDF files found in Downloads folder.",
+            "Tidak ada berkas PDF di folder Downloads." => {
+                "No PDF files found in Downloads folder."
+            }
             "Title Case" => "Title Case",
             "Ubah judul ke huruf kalimat (nama diri & akronim terlindungi)." => {
                 "Convert title to sentence case (proper nouns & acronyms protected)."
