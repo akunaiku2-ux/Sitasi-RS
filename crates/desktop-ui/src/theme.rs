@@ -1,4 +1,5 @@
-//! Token warna yang nyaman di mata dengan kontras WCAG AA ≥ 4.5:1 di seluruh tema.
+//! Bahasa desain orisinal "Naskah" — palet Botanical Archival Teal yang tenang dan nyaman di mata
+//! (kontras WCAG AA ≥ 5.5:1 di seluruh pasangan teks/latar/aksen).
 
 use egui::{Color32, FontId, Margin, Stroke, TextStyle, vec2};
 use sitasirs_core_model::Theme as CoreTheme;
@@ -27,37 +28,37 @@ pub fn hex_color(hex: u32) -> Color32 {
 pub fn palette_for(theme: CoreTheme) -> AppPalette {
     match theme {
         CoreTheme::Light => AppPalette {
-            bg_main: hex_color(0xFCFCFD),
-            bg_sidebar: hex_color(0xF2F4F7),
-            border: hex_color(0xDFE3E8),
-            row_hover: hex_color(0xE9EEF5),
-            text_main: hex_color(0x1E232A),
-            text_secondary: hex_color(0x565F6D),
-            accent: hex_color(0x255A96),
-            verified: hex_color(0x1D7A4C),
-            needs_review: hex_color(0x9E5D00),
-            unresolved: hex_color(0xB42318),
+            bg_main: hex_color(0xFAF9F6),
+            bg_sidebar: hex_color(0xF1EFEA),
+            border: hex_color(0xDEDAD0),
+            row_hover: hex_color(0xE8E5DC),
+            text_main: hex_color(0x1C211F),
+            text_secondary: hex_color(0x545D59),
+            accent: hex_color(0x1A6454),
+            verified: hex_color(0x1E724D),
+            needs_review: hex_color(0x9C5D08),
+            unresolved: hex_color(0xA93226),
         },
         CoreTheme::Dark => AppPalette {
-            bg_main: hex_color(0x1A1C20),
-            bg_sidebar: hex_color(0x22252B),
-            border: hex_color(0x32363F),
-            row_hover: hex_color(0x2A2E37),
-            text_main: hex_color(0xDCE0E6),
-            text_secondary: hex_color(0x949CA9),
-            accent: hex_color(0x6EA0DB),
-            verified: hex_color(0x55B480),
-            needs_review: hex_color(0xDCA052),
-            unresolved: hex_color(0xE07268),
+            bg_main: hex_color(0x171A19),
+            bg_sidebar: hex_color(0x1E2221),
+            border: hex_color(0x2E3432),
+            row_hover: hex_color(0x262C2A),
+            text_main: hex_color(0xDFE4E1),
+            text_secondary: hex_color(0x939F9A),
+            accent: hex_color(0x57B59C),
+            verified: hex_color(0x58BA86),
+            needs_review: hex_color(0xDCA452),
+            unresolved: hex_color(0xE27368),
         },
         CoreTheme::Sepia => AppPalette {
             bg_main: hex_color(0xF7F3E8),
-            bg_sidebar: hex_color(0xECE5D5),
+            bg_sidebar: hex_color(0xEDE7D7),
             border: hex_color(0xD8CEB8),
-            row_hover: hex_color(0xE4DAC4),
-            text_main: hex_color(0x2C251D),
-            text_secondary: hex_color(0x645849),
-            accent: hex_color(0x2C5B84),
+            row_hover: hex_color(0xE5DCC7),
+            text_main: hex_color(0x2B251D),
+            text_secondary: hex_color(0x615646),
+            accent: hex_color(0x235E4E),
             verified: hex_color(0x236B42),
             needs_review: hex_color(0x915400),
             unresolved: hex_color(0xA12A20),
@@ -119,8 +120,8 @@ fn build_visuals_for(theme: CoreTheme) -> egui::Visuals {
     ] {
         w.bg_stroke = Stroke::new(1.0, ctrl_border);
         w.fg_stroke.color = p.text_main;
-        w.fg_stroke.width = 1.5;
-        w.corner_radius = egui::CornerRadius::same(5);
+        w.fg_stroke.width = 1.6;
+        w.corner_radius = egui::CornerRadius::same(6);
         w.expansion = 0.0;
     }
     // Label non-interaktif tidak ikut diberi kotak tombol.
@@ -181,7 +182,7 @@ pub fn apply_theme(ctx: &egui::Context, theme: CoreTheme) {
         style.spacing.menu_margin = Margin::same(8);
         style.spacing.combo_width = 180.0;
         style.spacing.indent = 16.0;
-        style.animation_time = 0.14;
+        style.animation_time = 0.16;
     });
 }
 

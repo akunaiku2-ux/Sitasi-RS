@@ -386,3 +386,16 @@ Menindaklanjuti entri di atas yang saat pertama ditulis berstatus `in-progress` 
   - `icons.rs` & `views_left.rs`: ikon baru `FileX`, `AlertCircle`, `Calendar`, `BookOpen`, `Zap` dengan bobot garis optik lebih tegas; setiap Smart Folder bawaan kini punya ikon berbeda.
   - `views_menu.rs`, `views_right.rs`, `i18n.rs`: menu konsisten **Berkas** & **Alat**, tombol **Detail** langsung di toolbar kanan, label **Terverifikasi** / **Artikel Jurnal** / **APA 7th**, hapus tooltip title bar yang mengganggu & hapus teks catatan internal dari `Tentang SitasiRS`.
 - **Bump versi:** `0.3.0` → **`0.4.0`** (`Cargo.toml` + `Cargo.lock`), pembaruan `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, dan `docs/PROGRESS.md`.
+
+### 2026-12-21 — Rilis `v0.5.0`: Bahasa Desain Orisinal "Naskah" (Total UI Overhaul)
+- **Branch:** `arena/a4a0f2c6-sitasi-rs` → PR ke `main` & rilis tag **`v0.5.0`**.
+- **Perombakan UI menyeluruh:**
+  1. `theme.rs`: palet **Botanical Archival Teal** (*Kertas Arsip*, *Batu Malam*, *Buku Klasik*), kontras WCAG AA `5.01:1 – 15.50:1`, radius `6 px`, animasi `0.16s`.
+  2. `icons.rs`: ikon vektor baru `Menu`, `LayoutCards`, `LayoutTable`, `Layers`.
+  3. `views_rail.rs` (baru): Activity Rail vertikal `52 px` dengan monogram `SR`, tombol cepat (`Pustaka`, `Quick Add`, `Kutip Cepat`, `Alat & Audit`, `Duplikat`), serta utilitas bawah (**siklus tema**, **Panel Detail**, **Pengaturan**).
+  4. `views_menu.rs` & `app.rs`: menyatukan 7 menu klasik (`Berkas`–`Bantuan`) ke satu tombol `Menu` berikon vektor di *title bar* `38 px` + badge gaya CSL, menghapus strip menu teks lama `sitasi_menu_bar`.
+  5. `views_center.rs` & `state.rs`: tampilan ganda **Kartu Editorial** (default, tervirtualisasi via `ScrollArea::show_rows`) ↔ **Tabel Kompak** dengan paritas penuh interaksi, multi-select, klik kanan, & drag-and-drop.
+  6. `views_right.rs`: blok kutipan pratinjau beraksen garis kiri teal.
+  7. `i18n.rs`: terjemahan Inggris untuk kontrol/tooltip baru.
+  8. `headless_ui_tests.rs`: menambah `naskah_view_mode_switches_cards_and_table_and_all_themes_render`.
+- **Bump versi:** `0.4.0` → **`0.5.0`** (`Cargo.toml` + `Cargo.lock`), pembaruan `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`.

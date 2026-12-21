@@ -18,6 +18,7 @@ mod views_dialogs;
 mod views_extras;
 mod views_left;
 mod views_menu;
+mod views_rail;
 mod views_right;
 mod widgets;
 mod word_ops;

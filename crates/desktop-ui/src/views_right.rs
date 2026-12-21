@@ -1,5 +1,5 @@
-//! Panel kanan modern bergaya Mendeley/Zotero:
-//! - Tab Preview: sitasi/daftar pustaka read-only (Label selectable — bukan TextEdit yang seolah dapat diedit),
+//! Panel kanan inspektor bergaya editorial "Naskah":
+//! - Tab Preview: kartu kutipan beraksen kiri untuk sitasi/daftar pustaka read-only (Label selectable),
 //!   aksi Salin, Verifikasi, Buka/Unduh PDF, koleksi anggota + Keluarkan + ComboBox khusus non-anggota, dan Tag.
 //! - Tab Notes: catatan per halaman dengan kutipan & sitasi otomatis, tersusun dalam kartu rapi.
 //! - Tab Details: formulir metadata terstruktur yang responsif dan lampiran PDF.
@@ -16,7 +16,7 @@ use crate::icons::{IconKind, icon_for_item_type, paint_icon, paint_status_dot};
 use crate::logic::parse_hex_color;
 use crate::state::{EditForm, NavSelection, PICKABLE_ITEM_TYPES, PreviewKind, RightTab};
 use crate::theme::{AppPalette, palette_for, verification_color, verification_status_label};
-use crate::widgets::{label_tool_button, primary_button, secondary_button, tab_button};
+use crate::widgets::{label_tool_button, mix_color, primary_button, secondary_button, tab_button};
 use crate::worker::WorkerJob;
 
 pub(crate) fn form_label(ui: &mut Ui, text: &str) {
@@ -335,11 +335,16 @@ impl SitasiRsApp {
                         .size(12.8)
                         .color(pal.text_main)
                 };
-                Frame::NONE
-                    .fill(pal.bg_sidebar)
-                    .stroke(Stroke::new(1.0, pal.border))
-                    .corner_radius(5_u8)
-                    .inner_margin(egui::Margin::same(9))
+                let q_resp = Frame::NONE
+                    .fill(mix_color(pal.bg_main, pal.accent, 0.045))
+                    .stroke(Stroke::new(1.0, mix_color(pal.border, pal.accent, 0.22)))
+                    .corner_radius(7_u8)
+                    .inner_margin(egui::Margin {
+                        left: 14,
+                        right: 11,
+                        top: 10,
+                        bottom: 10,
+                    })
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.add(
@@ -349,6 +354,15 @@ impl SitasiRsApp {
                                 .sense(Sense::click_and_drag()),
                         );
                     });
+                let qr = q_resp.response.rect;
+                ui.painter().rect_filled(
+                    Rect::from_min_max(
+                        Pos2::new(qr.left() + 1.0, qr.top() + 7.0),
+                        Pos2::new(qr.left() + 4.5, qr.bottom() - 7.0),
+                    ),
+                    2.0,
+                    pal.accent,
+                );
                 if !self.preview_layout_note.is_empty() {
                     ui.label(
                         RichText::new(&self.preview_layout_note)

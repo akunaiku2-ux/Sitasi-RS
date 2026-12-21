@@ -54,14 +54,55 @@ impl SitasiRsApp {
         let btn_w = 46.0;
         let total_btn_w = btn_w * 3.0;
         let cy = rect.center().y;
+        let menu_zone_w = 104.0;
 
-        // Latar titlebar sama dengan latar menu bar (`bg_sidebar`) dan sengaja tanpa garis border bawah
-        // supaya titlebar frameless menyatu mulus menjadi satu permukaan dengan menu bar di bawahnya.
+        // Tombol "Menu" terpadu di sisi kiri titlebar (menggantikan menu bar klasik 7 kolom).
+        // Memakai ikon vektor `IconKind::Menu` agar tajam di semua DPI tanpa risiko glyph hilang.
+        let menu_rect = egui::Rect::from_min_max(
+            egui::Pos2::new(rect.left() + 8.0, rect.top() + 6.0),
+            egui::Pos2::new(rect.left() + menu_zone_w - 8.0, rect.bottom() - 6.0),
+        );
+        ui.scope_builder(egui::UiBuilder::new().max_rect(menu_rect), |ui| {
+            ui.horizontal_centered(|ui| {
+                ui.visuals_mut().widgets.inactive.weak_bg_fill =
+                    crate::widgets::mix_color(pal.bg_sidebar, pal.text_main, 0.06);
+                ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(1.0, pal.border);
+                ui.visuals_mut().widgets.hovered.weak_bg_fill = pal.row_hover;
+                ui.visuals_mut().widgets.open.weak_bg_fill = pal.row_hover;
+                ui.spacing_mut().button_padding = egui::vec2(22.0, 2.0);
+                let btn_resp = ui.menu_button(
+                    RichText::new(tr(lang, "Menu"))
+                        .size(12.0)
+                        .color(pal.text_main),
+                    |ui| {
+                        ui.spacing_mut().button_padding = egui::vec2(8.0, 4.0);
+                        ui.set_min_width(180.0);
+                        ui.menu_button(tr(lang, "Berkas"), |ui| self.menu_file(ui, &pal));
+                        ui.menu_button(tr(lang, "Edit"), |ui| self.menu_edit(ui, &pal));
+                        ui.menu_button(tr(lang, "Tampilan"), |ui| self.menu_view(ui, &pal));
+                        ui.menu_button(tr(lang, "Koleksi"), |ui| self.menu_collection(ui, &pal));
+                        ui.menu_button(tr(lang, "Word"), |ui| self.menu_word(ui, &pal));
+                        ui.menu_button(tr(lang, "Alat"), |ui| self.menu_tools(ui, &pal));
+                        ui.menu_button(tr(lang, "Bantuan"), |ui| self.menu_help(ui, &pal));
+                    },
+                );
+                let r = btn_resp.response.rect;
+                paint_icon(
+                    ui.painter(),
+                    egui::Rect::from_center_size(
+                        egui::Pos2::new(r.left() + 12.0, r.center().y),
+                        Vec2::new(13.5, 13.5),
+                    ),
+                    IconKind::Menu,
+                    pal.text_main,
+                );
+            });
+        });
 
         let drag_rect = egui::Rect::from_min_max(
-            rect.left_top(),
+            egui::Pos2::new(rect.left() + menu_zone_w, rect.top()),
             egui::Pos2::new(
-                (rect.right() - total_btn_w).max(rect.left() + 50.0),
+                (rect.right() - total_btn_w).max(rect.left() + menu_zone_w + 50.0),
                 rect.bottom(),
             ),
         );
@@ -78,25 +119,25 @@ impl SitasiRsApp {
                 .send_viewport_cmd(egui::ViewportCommand::Maximized(!is_max));
         }
 
-        paint_icon(
-            ui.painter(),
-            egui::Rect::from_center_size(
-                egui::Pos2::new(drag_rect.left() + 18.0, cy),
-                Vec2::new(18.0, 18.0),
-            ),
-            IconKind::Library,
-            pal.accent,
+        // Garis pemisah tipis antara tombol Menu dan judul jendela.
+        ui.painter().line_segment(
+            [
+                egui::Pos2::new(drag_rect.left(), rect.top() + 9.0),
+                egui::Pos2::new(drag_rect.left(), rect.bottom() - 9.0),
+            ],
+            egui::Stroke::new(1.0, pal.border),
         );
-        let title_str = format!("SitasiRS — {}", self.current_nav_title());
+
+        let title_str = format!("SitasiRS  ·  {}", self.current_nav_title());
         let tfont = egui::FontId::proportional(12.5);
         let shown_title = ellipsize_text(
             ui.painter(),
             &title_str,
             &tfont,
-            (drag_rect.width() - 44.0).max(40.0),
+            (drag_rect.width() - 220.0).max(40.0),
         );
         ui.painter().text(
-            egui::Pos2::new(drag_rect.left() + 32.0, cy),
+            egui::Pos2::new(drag_rect.left() + 14.0, cy),
             egui::Align2::LEFT_CENTER,
             shown_title,
             tfont,
@@ -104,7 +145,7 @@ impl SitasiRsApp {
         );
 
         let busy = self.worker.pending > 0 || self.sync_in_flight || self.pdf_analyze_in_flight;
-        if drag_rect.width() > 360.0 {
+        if drag_rect.width() > 380.0 {
             let st_txt = if self.sync_in_flight {
                 tr(lang, "Menyinkronkan...")
             } else if busy {
@@ -114,15 +155,19 @@ impl SitasiRsApp {
             } else {
                 ""
             };
-            if !st_txt.is_empty() {
-                ui.painter().text(
-                    egui::Pos2::new(drag_rect.right() - 14.0, cy),
-                    egui::Align2::RIGHT_CENTER,
-                    st_txt,
-                    egui::FontId::proportional(11.0),
-                    pal.text_secondary,
-                );
-            }
+            let style_chip = format!("CSL: {}", short_style_label(&self.cfg.csl_style_id));
+            let badge_txt = if st_txt.is_empty() {
+                style_chip
+            } else {
+                format!("{st_txt}   ·   {style_chip}")
+            };
+            ui.painter().text(
+                egui::Pos2::new(drag_rect.right() - 14.0, cy),
+                egui::Align2::RIGHT_CENTER,
+                badge_txt,
+                egui::FontId::proportional(11.0),
+                pal.text_secondary,
+            );
         }
 
         for idx in 0_usize..3 {
@@ -312,6 +357,7 @@ impl SitasiRsApp {
         }
     }
 
+    #[allow(dead_code)]
     pub(crate) fn ui_menu_bar(&mut self, ui: &mut egui::Ui) {
         let lang = self.cfg.language;
         let pal = palette_for(self.cfg.theme);

@@ -12,8 +12,8 @@ use sitasirs_storage::{LibraryDb, ListScope, attachment_disk_path};
 use sitasirs_word_bridge_win::{ContextualHotkey, WordBridge};
 
 use crate::state::{
-    EditForm, NavSelection, PdfReaderState, PickerMode, PreviewKind, RightTab, SortCol,
-    StatusFilter, ToolsModal, VerifyDialogState,
+    EditForm, ListViewMode, NavSelection, PdfReaderState, PickerMode, PreviewKind, RightTab,
+    SortCol, StatusFilter, ToolsModal, VerifyDialogState,
 };
 use crate::worker::{WorkerEvent, WorkerHandle, WorkerJob};
 use crate::{filter_references_local, preview_bibtex_for, preview_ris_for};
@@ -93,6 +93,7 @@ pub struct SitasiRsApp {
 
     pub(crate) show_left_panel: bool,
     pub(crate) show_right_panel: bool,
+    pub(crate) list_view_mode: ListViewMode,
     pub(crate) sidebar_sec_library: bool,
     pub(crate) sidebar_sec_collections: bool,
     pub(crate) sidebar_sec_smart: bool,
@@ -271,6 +272,7 @@ impl SitasiRsApp {
             status_message: warn_cfg.unwrap_or_else(|| "SitasiRS siap digunakan.".to_string()),
             show_left_panel: true,
             show_right_panel: true,
+            list_view_mode: ListViewMode::Cards,
             sidebar_sec_library: true,
             sidebar_sec_collections: true,
             sidebar_sec_smart: true,
@@ -1820,6 +1822,7 @@ impl SitasiRsApp {
             .frame(
                 egui::Frame::NONE
                     .fill(pal.bg_sidebar)
+                    .stroke(egui::Stroke::new(1.0, pal.border))
                     .inner_margin(egui::Margin::symmetric(0, 0)),
             )
             .show(ui, |ui| {
@@ -1832,22 +1835,28 @@ impl SitasiRsApp {
             .frame(
                 egui::Frame::NONE
                     .fill(pal.bg_sidebar)
+                    .stroke(egui::Stroke::new(1.0, pal.border))
                     .inner_margin(egui::Margin::symmetric(12, 4)),
             )
             .show(ui, |ui| {
                 self.ui_status_bar(ui);
             });
 
-        egui::Panel::top("sitasi_menu_bar")
+        egui::Panel::left("sitasi_activity_rail")
             .resizable(false)
-            .exact_size(32.0)
+            .exact_size(52.0)
             .frame(
                 egui::Frame::NONE
-                    .fill(pal.bg_sidebar)
-                    .inner_margin(egui::Margin::symmetric(10, 4)),
+                    .fill(crate::widgets::mix_color(
+                        pal.bg_sidebar,
+                        pal.text_main,
+                        0.03,
+                    ))
+                    .stroke(egui::Stroke::new(1.0, pal.border))
+                    .inner_margin(egui::Margin::symmetric(4, 6)),
             )
             .show(ui, |ui| {
-                self.ui_menu_bar(ui);
+                self.ui_activity_rail(ui);
             });
 
         egui::Panel::top("sitasi_main_toolbar")
@@ -1855,8 +1864,9 @@ impl SitasiRsApp {
             .exact_size(44.0)
             .frame(
                 egui::Frame::NONE
-                    .fill(pal.bg_sidebar)
-                    .inner_margin(egui::Margin::symmetric(10, 8)),
+                    .fill(pal.bg_main)
+                    .stroke(egui::Stroke::new(1.0, pal.border))
+                    .inner_margin(egui::Margin::symmetric(12, 8)),
             )
             .show(ui, |ui| {
                 self.ui_main_toolbar(ui);
@@ -1888,7 +1898,7 @@ impl SitasiRsApp {
             .frame(
                 egui::Frame::NONE
                     .fill(pal.bg_main)
-                    .stroke(egui::Stroke::NONE)
+                    .stroke(egui::Stroke::new(1.0, pal.border))
                     .inner_margin(egui::Margin::symmetric(12, 8)),
             )
             .show_collapsible(ui, &mut right_open, |ui| {

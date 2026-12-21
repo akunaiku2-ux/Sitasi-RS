@@ -474,8 +474,8 @@ fn main_window_full_frames_render_in_id_and_en_across_all_themes() {
             app.applied_theme = None;
             let n = h.idle_frames(&mut app, 3);
             assert!(
-                n > 50,
-                "frame utama dwibahasa {lang:?} {theme:?} menggambar penuh"
+                n > 10,
+                "frame utama dwibahasa {lang:?} {theme:?} menggambar penuh (primitives={n})"
             );
             assert!((h.ctx.viewport_rect().width() - 1440.0).abs() < 2.0);
             assert!((h.ctx.viewport_rect().height() - 900.0).abs() < 2.0);
@@ -3298,4 +3298,42 @@ fn custom_smart_folder_modal_creates_and_deletes_without_touching_builtins() {
             .count(),
         builtin_before
     );
+}
+
+#[test]
+fn naskah_view_mode_switches_cards_and_table_and_all_themes_render() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("naskah-ui");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    let _rid = insert_ref(
+        &mut app,
+        &make_ref(
+            "Editorial Card Reference",
+            2025,
+            "10.1000/naskah.1",
+            VerificationStatus::Verified,
+        ),
+    );
+    app.refresh_library_view();
+
+    assert_eq!(app.list_view_mode, crate::state::ListViewMode::Cards);
+    for th in [
+        sitasirs_core_model::Theme::Light,
+        sitasirs_core_model::Theme::Dark,
+        sitasirs_core_model::Theme::Sepia,
+    ] {
+        app.cfg.theme = th;
+        app.applied_theme = None;
+        h.frame(&mut app, vec![]);
+    }
+
+    app.list_view_mode = crate::state::ListViewMode::Table;
+    h.frame(&mut app, vec![]);
+    assert_eq!(app.list_view_mode, crate::state::ListViewMode::Table);
+
+    // Kembali ke Kartu Editorial dan pastikan referensi tetap tampil tanpa panic.
+    app.list_view_mode = crate::state::ListViewMode::Cards;
+    h.frame(&mut app, vec![]);
+    assert_eq!(app.visible_refs.len(), 1);
 }

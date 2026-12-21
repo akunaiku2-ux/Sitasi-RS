@@ -4,6 +4,22 @@ Semua perubahan mencolok dicatat di file ini, mengikuti prinsip [Keep a Changelo
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-21
+
+Perombakan menyeluruh antarmuka ke bahasa desain orisinal **"Naskah"** (Editorial Scholarly Atelier) — menjauh dari tata letak klasik bergaya Zotero dengan tetap mempertahankan 100% fungsi yang ada.
+
+### Added
+- **Activity Rail vertikal `52 px` (`views_rail.rs`):** navigasi cepat satu klik berisi monogram `SR`, tombol **Pustaka**, **Quick Add** beraksen teal, **Kutip Cepat (Word)**, **Alat & Audit**, **Gabungkan Duplikat**, serta utilitas bawah (**Siklus Tema Terang → Gelap → Sepia**, **Panel Detail**, **Pengaturan**) dengan indikator aktif beranimasi halus.
+- **Tampilan ganda *Kartu Editorial* ↔ *Tabel Kompak* (`views_center.rs`, `state.rs`):** kartu editorial bervirtualisasi (`ScrollArea::show_rows`) kini menjadi tampilan default dengan garis aksen kiri aktif, hierarki judul/penulis/jurnal yang lega, micro-pill status (`Terverifikasi`, `Perlu Cek`, `Belum Jelas`, `Retraksi`, `PDF`), chip DOI, serta paritas penuh interaksi (klik pilih & buka panel kanan, `Ctrl`/`Shift` multi-select, klik ganda buka PDF/edit, seret ke koleksi, dan menu konteks klik kanan).
+- **Ikon vektor baru (`icons.rs`):** menambah `Menu`, `LayoutCards`, `LayoutTable`, dan `Layers` yang tajam di semua DPI tanpa risiko glyph hilang.
+- **Pengujian headless baru (`headless_ui_tests.rs`):** `naskah_view_mode_switches_cards_and_table_and_all_themes_render` memverifikasi default *Kartu Editorial*, perpindahan *Cards ↔ Table*, dan render bersih ketiga tema.
+
+### Changed
+- **Palet *Botanical Archival Teal* "Naskah" (`theme.rs`):** tiga tema editorial terkalibrasi — **Terang (*Kertas Arsip*)**, **Gelap (*Batu Malam*)**, dan **Sepia (*Buku Klasik*)** — seluruh pasangan teks/latar/aksen melampaui WCAG AA (5.01:1 – 15.50:1).
+- **Header terpadu dengan tombol `Menu` (`views_menu.rs`, `app.rs`):** menghapus strip menu teks 7 kolom klasik (`Berkas Edit Tampilan Koleksi Word Alat Bantuan`) dan menyatukan seluruh menu tersebut ke dalam satu dropdown `Menu` berikon vektor pada *title bar* `38 px` beserta indikator gaya CSL aktif.
+- **Kartu kutipan editorial di Panel Kanan (`views_right.rs`):** pratinjau sitasi/bibliografi kini tampil sebagai blok kutipan beraksen garis kiri teal yang tenang.
+- **Lokalisasi (`i18n.rs`):** menambahkan terjemahan bahasa Inggris untuk seluruh kontrol dan tooltip baru pada `v0.5.0`.
+
 ## [0.4.0] — 2026-12-21
 
 Pembaruan besar desain antarmuka, kenyamanan visual, tata letak dialog, dan seleksi tabel berdasarkan umpan balik langsung penggunaan Windows Desktop.

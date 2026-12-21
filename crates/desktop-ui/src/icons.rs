@@ -57,6 +57,10 @@ pub(crate) enum IconKind {
     Calendar,
     BookOpen,
     Zap,
+    Menu,
+    LayoutCards,
+    LayoutTable,
+    Layers,
 }
 
 fn rect_pts(pnt: &impl Fn(f32, f32) -> Pos2, x0: f32, y0: f32, x1: f32, y1: f32) -> Vec<Pos2> {
@@ -667,6 +671,33 @@ pub(crate) fn paint_icon(p: &Painter, rect: Rect, kind: IconKind, color: Color32
                 pnt(19.2, 10.4),
                 pnt(12.6, 10.4),
             ]);
+        }
+        IconKind::Menu => {
+            seg((4.0, 7.0), (20.0, 7.0));
+            seg((4.0, 12.0), (20.0, 12.0));
+            seg((4.0, 17.0), (14.5, 17.0));
+        }
+        IconKind::LayoutCards => {
+            closed(rect_pts(&pnt, 3.5, 4.0, 20.5, 10.2));
+            closed(rect_pts(&pnt, 3.5, 13.6, 20.5, 19.8));
+            seg((7.0, 7.1), (14.5, 7.1));
+            seg((7.0, 16.7), (12.5, 16.7));
+        }
+        IconKind::LayoutTable => {
+            closed(rect_pts(&pnt, 3.5, 4.5, 20.5, 19.5));
+            seg((3.5, 9.5), (20.5, 9.5));
+            seg((3.5, 14.5), (20.5, 14.5));
+            seg((9.5, 4.5), (9.5, 19.5));
+        }
+        IconKind::Layers => {
+            closed(vec![
+                pnt(12.0, 3.5),
+                pnt(20.5, 8.2),
+                pnt(12.0, 12.9),
+                pnt(3.5, 8.2),
+            ]);
+            line(vec![pnt(3.5, 12.5), pnt(12.0, 17.2), pnt(20.5, 12.5)]);
+            line(vec![pnt(3.5, 16.3), pnt(12.0, 21.0), pnt(20.5, 16.3)]);
         }
     }
 }

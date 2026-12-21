@@ -30,6 +30,13 @@ pub enum RightTab {
     Details,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ListViewMode {
+    #[default]
+    Cards,
+    Table,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PreviewKind {
     Citation,
