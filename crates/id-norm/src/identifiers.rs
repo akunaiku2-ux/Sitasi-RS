@@ -28,8 +28,10 @@ fn strip_surrounding_wrappers(s: &str) -> &str {
     loop {
         let prev = t;
         for pair in [('<', '>'), ('"', '"'), ('\'', '\''), ('“', '”'), ('`', '`')] {
-            if t.starts_with(pair.0) && t.ends_with(pair.1) && t.len() >= 2 {
-                t = t[1..t.len() - pair.1.len_utf8()].trim();
+            let lead = pair.0.len_utf8();
+            let trail = pair.1.len_utf8();
+            if t.starts_with(pair.0) && t.ends_with(pair.1) && t.len() >= lead + trail {
+                t = t[lead..t.len() - trail].trim();
             }
         }
         if t == prev {
@@ -122,7 +124,8 @@ fn doi_char_allowed(b: u8) -> bool {
 /// Menormalkan input pengguna (`https://doi.org/...`, `doi:...`, atau DOI bersih) menjadi DOI lowercase kanonis.
 pub fn normalize_doi(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
-    let cleaned = strip_doi_prefixes(trimmed);
+    let cleaned = strip_surrounding_wrappers(trimmed);
+    let cleaned = strip_doi_prefixes(cleaned);
     let cleaned = strip_surrounding_wrappers(cleaned);
     if !cleaned.chars().any(char::is_whitespace) {
         let direct = trim_doi_end(cleaned).to_ascii_lowercase();
@@ -686,5 +689,13 @@ mod tests {
             Some("cs.lg/0309136")
         );
         assert_eq!(normalize_arxiv_id("bukan arxiv"), None);
+        assert_eq!(
+            normalize_doi("“https://doi.org/10.1234/curly.2026”").as_deref(),
+            Some("10.1234/curly.2026")
+        );
+        assert_eq!(
+            normalize_doi("“10.1234/wrapped.2026”").as_deref(),
+            Some("10.1234/wrapped.2026")
+        );
     }
 }

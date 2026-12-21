@@ -4,12 +4,30 @@ Semua perubahan mencolok dicatat di file ini, mengikuti prinsip [Keep a Changelo
 
 ## [Unreleased]
 
-### Added
-- Menetapkan fondasi dokumen tata kelola dan Single Source of Truth proyek (`docs/MASTER_PROMPT.md`) beserta sistem memori hidup `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/STATE.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md` (ADR-0001..0009), `docs/BLOCKERS.md`, `docs/RESEARCH_LOG.md`, `docs/UAT_CHECKLIST_WINDOWS_WORD.md`, `SECURITY.md`, `CONTRIBUTING.md`, dan `README.md`.
-- Menetapkan lisensi ganda **`MIT OR Apache-2.0`** dengan `LICENSE-MIT` dan `LICENSE-APACHE` teks standar utuh (menggantikan `LICENSE` GPL-3.0 awal yang berasal dari template repo).
+## [0.3.0] — 2026-12-21
 
-### Security
-- Menetapkan `.gitignore` yang memblokir direktori data lokal (`data/`), `config.toml` lokal, basis data SQLite pribadi, log, token/berkas `.env`, serta seluruh artefak hasil build (`*.exe`, `*.dll`, `*.zip`, `*.msi`) agar tidak masuk ke pohon Git.
+Rilis besar dengan **PDFium tertaut statis langsung di dalam `SitasiRS.exe`** (tanpa `pdfium.dll` terpisah), **baki sistem Windows**, **antarmuka tanpa bingkai (*frameless custom title bar*) yang dipoles**, serta perbaikan menyeluruh hasil audit penuh seluruh 11 crate.
+
+### Added
+- **PDFium statis tunggal (`SitasiRS.exe`):** `pdfium.lib` (`kernoeb/pdfium-static` `chromium/8196`, `+crt-static`) tertaut langsung di dalam biner rilis Windows. Paket portabel `.zip` berisi tepat 6 berkas flat tanpa `pdfium.dll`.
+- **Baki sistem Windows (*system tray*) & pemulihan *single-instance*:** aplikasi dapat berjalan siap di latar belakang untuk pintasan `Alt+M`; menjalankan instance kedua langsung memulihkan & memfokuskan jendela yang aktif.
+- **Ekstraksi metadata XMP murni Rust (`pdf-pipeline/src/xmp.rs`):** membaca `prism:doi`, `pdfx:doi`, `dc:identifier`, `dc:title`, dan `dc:creator` dari paket XMP tertanam di PDF (dengan unit test).
+- **Logger diagnostik berotasi (`core-model/src/logger.rs`):** `<data_root>/logs/sitasirs.log` (1 MB × 3 arsip) dengan penyamaran otomatis rahasia (`Bearer`, `api_key=`, `x-api-key`) terintegrasi di startup, konfigurasi, worker, dan shutdown.
+- **UI *Smart Folder* kustom:** tombol `+` di samping header **Smart Folder** membuka modal **Smart Folder Baru** (7 preset filter bawaan) dan klik kanan memungkinkan penghapusan folder kustom (folder `builtin-` terlindungi).
+- **Alat produktivitas peneliti:** tombol 1-klik **Tukar Nama** penulis (`swap_person_parts`), **Sentence case** & **Title Case** (`to_sentence_case` / `to_title_case`), **Terima Semua Hijau (DOI Lengkap)**, **Lookup Metadata Massal (Maks. 10)**, serta **Tangkap PDF Terbaru dari Downloads**.
+- **Pintasan keyboard baru:** `Ctrl+K` (fokus pencarian), `Ctrl+N` (Tambah Cepat), dan `Ctrl+,` (Pengaturan Aplikasi).
+- **Widget bantuan `(?)` & penyempurnaan visual:** tombol `info_help_dot` untuk menyembunyikan istilah teknis ke dalam *tooltip*, garis pemisah header kolom tabel referensi, serta pembaruan `README.md` dan `README_PORTABLE.txt`.
+- **Pengujian baru:** total **25 test integrasi UI headless** dan **134+ test otomatis** di seluruh workspace (termasuk regresi DOI berkutip kurawal, rotasi logger, isolasi API key, arXiv polos, retry backoff, dan XMP).
+
+### Fixed
+- **`id-norm` (kritis — panic UTF-8):** memperbaiki `strip_surrounding_wrappers` yang sebelumnya mengiris `t[1..]` pada kutip kurawal multi-byte (`“...”`) sehingga berpotensi `panic!` saat menempel DOI dari Word/PDF; menambahkan proteksi batas byte Unicode di `citekey.rs`.
+- **`word-bridge-win`:** memakai `Paragraph.Format` (fallback `Paragraph.Range.ParagraphFormat`) untuk *hanging indent*, `get_prop("Duplicate")` alih-alih `call_method`, reset `Superscript`/`Subscript` ke `0`, mempertahankan `BusyOrRejected` di `ctx_err()`, menghubungkan `run_with_retry` (`RetryPolicy`) ke `StaBridgeHandle::run_sync`, serta menghapus kode non-busy `0x8004_0171`.
+- **`net-lookup` (keamanan & akurasi):** isolasi host untuk `x-api-key` Semantic Scholar dan `Authorization: Bearer` OpenAlex, meneruskan `?api_key=` pada pencarian judul OpenAlex, menambahkan `mailto:` di `User-Agent` dan lookup DOI Crossref saat email *polite pool* valid terisi, deteksi arXiv ID modern polos (`YYMM.NNNN`/`YYMM.NNNNN`/`vN`), dan status jujur `NeedsReview` untuk *fallback* pencarian judul.
+- **`desktop-ui`:** mengganti `panic!` saat `LibraryDb::open()` gagal dengan dialog pemilihan folder alternatif (`SitasiRsApp::try_new()`), dan menghapus `.expect()` pada spawn thread worker.
+- **`formats` & `storage`:** `normalize_access_date` tidak lagi mengarang tahun `2024` bila input bukan angka tahun valid; rentang perangkat terlarang Windows diperketat menjadi `COM1..=COM9` dan `LPT1..=LPT9`.
+
+### Known Limits (`needs-manual-uat`)
+- Uji terima interaktif pada **Windows + Microsoft Word Desktop asli** (COM *Field Shading*, *hanging indent* langsung, fokus `Alt+M`, UIPI *Run as Admin*, dan inspeksi visual tema/baki sistem) tetap berstatus `needs-manual-uat`.
 
 ## [0.2.0] — 2026-12-20
 

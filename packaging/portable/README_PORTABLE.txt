@@ -4,34 +4,27 @@ SITASIRS PORTABLE - PANDUAN CEPAT
 1. Ekstrak SELURUH isi file .zip ini ke satu folder (mis. D:\SitasiRS atau flashdisk USB).
    Paket ini berisi tepat 6 berkas: SitasiRS.exe, PORTABLE_MODE.txt, README_PORTABLE.txt,
    THIRD_PARTY_NOTICES.md, LICENSE-MIT, dan LICENSE-APACHE.
-   Pada paket dari kode sumber terbaru (CI / main), PDFium sudah tertaut statis di dalam
-   SitasiRS.exe (Windows), sehingga TIDAK ada dan TIDAK memerlukan pdfium.dll.
-   Catatan arsip lama: paket rilis bertag v0.1.0/v0.2.0 yang sudah terbit terdahulu
-   memang berisi pdfium.dll di dalam zip-nya.
+   PDFium sudah tertaut statis di dalam SitasiRS.exe (Windows), sehingga TIDAK ada dan
+   TIDAK memerlukan berkas pdfium.dll terpisah.
 2. Klik dua kali SitasiRS.exe.
-   - Tanpa instalasi. Tanpa Administrator. Tanpa menulis Registry Windows.
-   - Karena PORTABLE_MODE.txt ada di sebelah SitasiRS.exe, data dibuat di folder .\data\
-     di sebelah SitasiRS.exe (bukan di %LOCALAPPDATA%\SitasiRS).
+   - Mode portabel aktif otomatis karena PORTABLE_MODE.txt ada di sebelah SitasiRS.exe:
+     seluruh data disimpan di folder .\data\ di sebelah SitasiRS.exe (bukan %LOCALAPPDATA%).
 3. Jika Windows menampilkan "Windows protected your PC" (SmartScreen):
-   - Biner aplikasi tidak ditandatangani sertifikat kode (unsigned).
-   - Untuk paket rilis resmi bertag v0.2.0 yang diunduh dari halaman GitHub Releases,
-     SHA256SUMS.txt di rilis itu berisi hash SHA-256 dari berkas ZIP rilis (bukan hash
-     file .exe). Cocokkan hash dari file .zip unduhan Anda sebelum diekstrak:
-     Get-FileHash .\SitasiRS-v0.2.0-windows-x64-portable.zip -Algorithm SHA256
-     (SHA256SUMS.txt hanya ada di halaman rilis bertag, bukan di dalam zip ini.)
+   - Biner aplikasi belum ditandatangani sertifikat kode komersial (unsigned).
+   - Cocokkan hash SHA-256 berkas ZIP unduhan Anda dengan SHA256SUMS.txt dari halaman rilis:
+     Get-FileHash .\SitasiRS-v0.3.0-windows-x64-portable.zip -Algorithm SHA256
    - Setelah yakin berkas berasal dari sumber resmi, klik "More info" -> "Run anyway".
 4. Memindahkan ke USB atau PC lain (mode portabel):
-   Tutup aplikasi SEPENUHNYA lewat File -> Keluar (Ctrl+Q) atau menu Keluar pada ikon baki
-   sistem (pada paket yang sudah memuat fitur baki sistem, tombol X dapat menutup jendela ke
-   baki sistem, bukan mematikan proses), lalu salin SELURUH folder beserta subfolder data\.
-   Path PDF di basis data disimpan relatif terhadap folder data.
+   Tutup aplikasi SEPENUHNYA lewat Berkas -> Keluar (Ctrl+Q) atau menu Keluar pada ikon baki
+   sistem (tombol X dapat menyembunyikan jendela ke baki sistem), lalu salin SELURUH folder
+   beserta subfolder data\. Path PDF di basis data disimpan relatif terhadap folder data.
 5. Integrasi Microsoft Word Desktop di Windows:
    Buka Microsoft Word secara normal (jangan Run as administrator agar selevel izinnya
    dengan SitasiRS). Saat Word menjadi jendela aktif, tekan Alt+M untuk membuka Quick
    Citation Picker. Jika bentrok dengan KeyTip Mailings bawaan Word, ganti pintasan di
    Pengaturan bagian Word & Jendela menjadi Alt+Shift+M (pilihan lain: Ctrl+Shift+M atau
    F9), lalu klik Simpan Pengaturan.
-6. Mematikan minimalkan ke baki sistem (untuk paket yang sudah memuat fitur baki sistem):
+6. Mematikan minimalkan ke baki sistem:
    Buka Pengaturan -> Word & Jendela, nonaktifkan opsi "Minimalkan ke baki sistem",
    lalu klik Simpan Pengaturan. Setelah itu tombol X langsung menutup aplikasi.
 

@@ -356,11 +356,21 @@ Menindaklanjuti entri di atas yang saat pertama ditulis berstatus `in-progress` 
 - **Status UAT:** Uji terima interaktif Windows + Microsoft Word asli tetap `needs-manual-uat`.
 
 ### 2026-12-21 — Batch 3: Sentence/Title Case, Tangkap PDF Downloads, Lookup Massal & Uji UI Headless Baru (PR #22)
-- **Branch:** `arena/a4a0f2c6-sitasi-rs` → PR #22 (`main`, setelah PR #20 `de9005a` & PR #21 `d50e870` ter-merge).
+- **Branch:** `arena/a4a0f2c6-sitasi-rs` → PR #22 (`main`, merged as `bf2355e`, CI run `50735848454` lulus 3/3 job).
 - **`core-model` (`paths.rs`, `lib.rs`):** helper `default_downloads_dir()` & `find_latest_pdf_in_dir()` (pencocokan `.pdf` *case-insensitive*) + unit test.
 - **`desktop-ui`:**
   - Tombol 1-klik **Sentence case** & **Title Case** di bawah kolom Judul (`views_right.rs`) terhubung ke `sitasirs_id_norm::to_sentence_case` / `to_title_case`.
   - Tombol **Dari Downloads** di panel Detail & menu **Berkas → Tangkap PDF Terbaru dari Downloads** (`views_right.rs`, `views_menu.rs`, `app.rs`).
   - Menu **Edit → Lookup Metadata Massal (Maks. 10)** (`batch_lookup_selected_or_needs_review()` pada `WorkerHandle`).
   - 2 pengujian integrasi UI headless baru (`headless_ui_tests.rs`): `accept_all_green_promotes_only_needs_review_items_with_doi_and_title` dan `custom_smart_folder_modal_creates_and_deletes_without_touching_builtins`.
+- **Status UAT:** Uji terima interaktif Windows + Microsoft Word asli tetap `needs-manual-uat`.
+
+### 2026-12-21 — Audit Penuh & Persiapan Rilis `v0.3.0` (Static PDFium)
+- **Audit menyeluruh (11 crate, 85 `.rs`, 47.402 LOC):** 0 `TODO`/`FIXME`/`HACK`/`todo!`/`unimplemented!`/`dbg!`, 0 non-test `panic!`/`.unwrap()`/`.expect()`, 0 rahasia/token, 0 emoji di UI produksi.
+- **Perbaikan bug nyata hasil audit:**
+  - `id-norm/src/identifiers.rs`: memperbaiki panic batas byte UTF-8 pada `strip_surrounding_wrappers` saat input memakai kutip kurawal multi-byte (`“...”`) + unit test `normalize_doi("“https://doi.org/10.1234/curly.2026”")`.
+  - `id-norm/src/citekey.rs`: guard batas byte Unicode pada pencarian *case-insensitive* `apply_term_braces`.
+  - `formats/src/bibtex.rs`: `normalize_access_date` mempertahankan input asli bila tahun bukan angka valid (tidak lagi mengarang `2024`).
+  - `storage/src/import_pdf.rs`: rentang perangkat terlarang Windows diperketat menjadi `COM1..=COM9` dan `LPT1..=LPT9`.
+- **Persiapan rilis `v0.3.0`:** menaikkan versi workspace `Cargo.toml` + `Cargo.lock` (12 crate internal) dari `0.2.0` → `0.3.0`, memperbarui `packaging/portable/README_PORTABLE.txt`, `CHANGELOG.md`, dan `docs/STATE.md` untuk rilis PDFium statis tunggal tanpa `pdfium.dll`.
 - **Status UAT:** Uji terima interaktif Windows + Microsoft Word asli tetap `needs-manual-uat`.
