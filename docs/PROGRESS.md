@@ -373,4 +373,16 @@ Menindaklanjuti entri di atas yang saat pertama ditulis berstatus `in-progress` 
   - `formats/src/bibtex.rs`: `normalize_access_date` mempertahankan input asli bila tahun bukan angka valid (tidak lagi mengarang `2024`).
   - `storage/src/import_pdf.rs`: rentang perangkat terlarang Windows diperketat menjadi `COM1..=COM9` dan `LPT1..=LPT9`.
 - **Persiapan rilis `v0.3.0`:** menaikkan versi workspace `Cargo.toml` + `Cargo.lock` (12 crate internal) dari `0.2.0` → `0.3.0`, memperbarui `packaging/portable/README_PORTABLE.txt`, `CHANGELOG.md`, dan `docs/STATE.md` untuk rilis PDFium statis tunggal tanpa `pdfium.dll`.
-- **Status UAT:** Uji terima interaktif Windows + Microsoft Word asli tetap `needs-manual-uat`.
+- **Rilis `v0.3.0` terbit:** PR #23 merged (`256ba11`, CI run `50738057194` lulus 3/3 job), tag `v0.3.0`, `release-windows.yml` run `50738737870` sukses (`SitasiRS-v0.3.0-windows-x64-portable.zip`, `13,968,102` byte, SHA-256 `5672d6cd6f4efe55b51912019d2fa873ec979d1e9d10b5ab66509cc0bf879768`).
+
+### 2026-12-21 — Rilis `v0.4.0`: Perbaikan UI/UX Nyata dari Screenshot Windows Pengguna
+- **Branch:** `arena/a4a0f2c6-sitasi-rs` → PR ke `main` & rilis tag **`v0.4.0`**.
+- **Perbaikan bug kritis dari screenshot Windows asli:**
+  - `views_center.rs`: klik baris kini otomatis membuka `show_right_panel = true` & mengganti `.sense(Sense::hover())` dengan `.selectable(false)` agar klik di atas teks tidak pernah meleset.
+  - `views_dialogs.rs`: rebuild total `Verifikasi Metadata (Side-by-Side)` sebagai modal terpusat responsif tanpa overlap, memakai `egui::Grid` berbungkus otomatis (Abstrak tidak terpotong, DOI rapi), serta tombol kontekstual **Terapkan Perubahan** / **Terapkan & Lampirkan PDF**.
+  - `widgets.rs`, `views_dialogs.rs`, `views_extras.rs`: header modal kompak proporsional (`dialog_header`, `36 px`) + `modal_window_frame`/`modal_body_frame` pada seluruh modal utama (`Tentang SitasiRS`, `Verifikasi Metadata`, `Gabungkan Duplikat`, `Alat SitasiRS`, `Quick Add`, `Tambah Manual`, `Smart Folder Baru`, `Pintasan Keyboard`).
+- **Penyempurnaan visual & konsistensi produk final:**
+  - `theme.rs`: palet warna **Gelap** (grafit hangat), **Terang** (kertas netral), dan **Sepia** (kertas buku) yang lebih nyaman di mata (tetap WCAG AA ≥ 4.5:1 & `Sepia.bg_main == 0xF7F3E8`).
+  - `icons.rs` & `views_left.rs`: ikon baru `FileX`, `AlertCircle`, `Calendar`, `BookOpen`, `Zap` dengan bobot garis optik lebih tegas; setiap Smart Folder bawaan kini punya ikon berbeda.
+  - `views_menu.rs`, `views_right.rs`, `i18n.rs`: menu konsisten **Berkas** & **Alat**, tombol **Detail** langsung di toolbar kanan, label **Terverifikasi** / **Artikel Jurnal** / **APA 7th**, hapus tooltip title bar yang mengganggu & hapus teks catatan internal dari `Tentang SitasiRS`.
+- **Bump versi:** `0.3.0` → **`0.4.0`** (`Cargo.toml` + `Cargo.lock`), pembaruan `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, dan `docs/PROGRESS.md`.

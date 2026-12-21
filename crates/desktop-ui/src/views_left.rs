@@ -271,12 +271,30 @@ impl SitasiRsApp {
                             for sf in self.smart_folders.clone() {
                                 let selected =
                                     matches!(&self.nav, NavSelection::Smart(id) if *id == sf.id);
+                                let (sf_icon, sf_color) =
+                                    if sf.filter_json.contains("without_pdf") {
+                                        (IconKind::FileX, pal.text_secondary)
+                                    } else if sf.filter_json.contains("needs_verification") {
+                                        (IconKind::AlertCircle, pal.needs_review)
+                                    } else if sf.filter_json.contains("retraction_alert") {
+                                        (IconKind::ShieldAlert, pal.unresolved)
+                                    } else if sf.filter_json.contains("duplicates") {
+                                        (IconKind::Copy, pal.text_secondary)
+                                    } else if sf.filter_json.contains("recent_years") {
+                                        (IconKind::Calendar, pal.text_secondary)
+                                    } else if sf.filter_json.contains("unread") {
+                                        (IconKind::BookOpen, pal.text_secondary)
+                                    } else if sf.filter_json.contains("added_last_days") {
+                                        (IconKind::Clock, pal.text_secondary)
+                                    } else {
+                                        (IconKind::Filter, pal.text_secondary)
+                                    };
                                 let (resp, _) = tree_row(
                                     ui,
                                     &pal,
                                     0,
-                                    IconKind::Filter,
-                                    pal.text_secondary,
+                                    sf_icon,
+                                    sf_color,
                                     &sf.name,
                                     "",
                                     selected,

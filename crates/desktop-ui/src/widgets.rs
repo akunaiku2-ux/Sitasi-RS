@@ -782,6 +782,200 @@ pub(crate) fn info_help_dot(ui: &mut Ui, pal: &AppPalette, tooltip: &str) {
     resp.on_hover_text(tooltip);
 }
 
+/// Header kompak & proporsional untuk semua jendela modal tanpa bingkai OS (`36 px`).
+pub(crate) fn dialog_header(ui: &mut Ui, pal: &AppPalette, title: &str, open: &mut bool) {
+    let w = ui.available_width();
+    let h = 36.0;
+    let (hdr_rect, _) = ui.allocate_exact_size(Vec2::new(w, h), Sense::hover());
+    ui.painter().rect_filled(hdr_rect, 0.0, pal.bg_sidebar);
+    ui.painter().line_segment(
+        [
+            Pos2::new(hdr_rect.left(), hdr_rect.bottom()),
+            Pos2::new(hdr_rect.right(), hdr_rect.bottom()),
+        ],
+        Stroke::new(1.0, pal.border),
+    );
+    let close_size = Vec2::new(26.0, 26.0);
+    let close_rect = Rect::from_center_size(
+        Pos2::new(hdr_rect.right() - 20.0, hdr_rect.center().y),
+        close_size,
+    );
+    let title_max_w = (close_rect.left() - hdr_rect.left() - 24.0).max(40.0);
+    let title_font = FontId::proportional(13.0);
+    let title_shown = ellipsize_text(ui.painter(), title, &title_font, title_max_w);
+    ui.painter().text(
+        Pos2::new(hdr_rect.left() + 14.0, hdr_rect.center().y),
+        Align2::LEFT_CENTER,
+        title_shown,
+        title_font,
+        pal.text_main,
+    );
+    let close_resp = ui.interact(
+        close_rect,
+        ui.scope_id().with(("dlg_close", title)),
+        Sense::click(),
+    );
+    let hover = close_resp.hovered();
+    if hover {
+        ui.painter().rect_filled(
+            close_rect,
+            5.0,
+            mix_color(pal.bg_sidebar, pal.unresolved, 0.14),
+        );
+    }
+    paint_icon(
+        ui.painter(),
+        Rect::from_center_size(close_rect.center(), Vec2::new(13.0, 13.0)),
+        IconKind::Close,
+        if hover {
+            pal.unresolved
+        } else {
+            pal.text_secondary
+        },
+    );
+    if close_resp.clicked() {
+        *open = false;
+    }
+}
+
+/// Frame luar modal tanpa bingkai OS (margin 0 agar `dialog_header` menempel penuh ke tepi atas).
+pub(crate) fn modal_window_frame(pal: &AppPalette) -> egui::Frame {
+    egui::Frame::NONE
+        .fill(pal.bg_main)
+        .stroke(Stroke::new(1.0, pal.border))
+        .corner_radius(8_u8)
+        .inner_margin(egui::Margin::ZERO)
+}
+
+/// Frame isi modal standar dengan margin nyaman dan rapi.
+pub(crate) fn modal_body_frame(pal: &AppPalette) -> egui::Frame {
+    egui::Frame::NONE
+        .fill(pal.bg_main)
+        .inner_margin(egui::Margin::symmetric(16, 12))
+}
+
+/// Label ramah pengguna untuk gaya sitasi CSL (bukan slug mentah seperti `apa`).
+pub(crate) fn style_display_label(id: &str) -> String {
+    let base = id.trim_end_matches(".csl").trim().to_ascii_lowercase();
+    match base.as_str() {
+        "apa" | "apa-7th" | "apa7" => "APA 7th".to_string(),
+        "ieee" => "IEEE".to_string(),
+        "vancouver" => "Vancouver".to_string(),
+        "chicago-author-date" | "chicago" => "Chicago".to_string(),
+        "harvard" | "harvard-cite-them-right" => "Harvard".to_string(),
+        "mla" | "modern-language-association" => "MLA 9th".to_string(),
+        "nature" => "Nature".to_string(),
+        "" => "APA 7th".to_string(),
+        other => other
+            .split(['-', '_'])
+            .filter(|s| !s.is_empty())
+            .map(|w| {
+                let mut ch = w.chars();
+                match ch.next() {
+                    Some(c) => c.to_ascii_uppercase().to_string() + ch.as_str(),
+                    None => String::new(),
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" "),
+    }
+}
+
+/// Label ramah pengguna untuk tipe referensi CSL (bukan slug mentah seperti `article-journal`).
+pub(crate) fn item_type_display_label(
+    item_type: &sitasirs_core_model::ItemType,
+    lang: sitasirs_core_model::UiLanguage,
+) -> &'static str {
+    let id_mode = matches!(lang, sitasirs_core_model::UiLanguage::Indonesian);
+    match item_type.as_str() {
+        "article-journal" => {
+            if id_mode {
+                "Artikel Jurnal"
+            } else {
+                "Journal Article"
+            }
+        }
+        "article-magazine" => {
+            if id_mode {
+                "Artikel Majalah"
+            } else {
+                "Magazine Article"
+            }
+        }
+        "article-newspaper" => {
+            if id_mode {
+                "Artikel Surat Kabar"
+            } else {
+                "Newspaper Article"
+            }
+        }
+        "book" => {
+            if id_mode {
+                "Buku"
+            } else {
+                "Book"
+            }
+        }
+        "chapter" => {
+            if id_mode {
+                "Bab Buku"
+            } else {
+                "Book Chapter"
+            }
+        }
+        "paper-conference" => {
+            if id_mode {
+                "Prosiding Konferensi"
+            } else {
+                "Conference Paper"
+            }
+        }
+        "thesis" => {
+            if id_mode {
+                "Skripsi / Tesis"
+            } else {
+                "Thesis"
+            }
+        }
+        "report" => {
+            if id_mode {
+                "Laporan"
+            } else {
+                "Report"
+            }
+        }
+        "webpage" | "post" | "post-weblog" => {
+            if id_mode {
+                "Halaman Web"
+            } else {
+                "Web Page"
+            }
+        }
+        "dataset" => "Dataset",
+        "software" => {
+            if id_mode {
+                "Perangkat Lunak"
+            } else {
+                "Software"
+            }
+        }
+        "manuscript" => {
+            if id_mode {
+                "Naskah / Pracetak"
+            } else {
+                "Manuscript"
+            }
+        }
+        _ => {
+            if id_mode {
+                "Dokumen"
+            } else {
+                "Document"
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

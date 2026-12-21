@@ -4,6 +4,20 @@ Semua perubahan mencolok dicatat di file ini, mengikuti prinsip [Keep a Changelo
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-21
+
+Pembaruan besar desain antarmuka, kenyamanan visual, tata letak dialog, dan seleksi tabel berdasarkan umpan balik langsung penggunaan Windows Desktop.
+
+### Fixed
+- **Seleksi baris tabel & Panel Detail (`views_center.rs`):** mengklik baris mana pun di tabel kini selalu menampilkan panel detail/pratinjau di sisi kanan secara otomatis (`show_right_panel = true`). Menghapus `.sense(Sense::hover())` pada sel label agar klik tepat di atas teks judul/penulis/tahun/jurnal tidak pernah meleset.
+- **Dialog `Verifikasi Metadata (Side-by-Side)` (`views_dialogs.rs`):** dibangun ulang sebagai modal terpusat yang responsif dengan header proporsional. Saat tidak ada pratinjau PDF, lebar penuh diberikan ke tabel perbandingan; mengganti baris tetap `48 px` dengan `egui::Grid` berbungkus otomatis agar **Abstrak** tidak terpotong dan **DOI** terbaca wajar tanpa jarak antar-karakter melebar. Tombol aksi berubah sesuai konteks (**Terapkan Perubahan** vs **Terapkan & Lampirkan PDF**).
+- **Ukuran *title bar* seluruh dialog (`widgets.rs`, `views_dialogs.rs`, `views_extras.rs`):** menambahkan komponen header modal kompak (`36 px`) tanpa bingkai OS pada `Tentang SitasiRS`, `Verifikasi Metadata`, `Gabungkan Duplikat`, `Alat SitasiRS`, `Tambah Referensi Cepat`, `Tambah Referensi Manual`, `Smart Folder Baru`, dan `Pintasan Keyboard & Tips`.
+
+### Changed
+- **Palet warna nyaman di mata (`theme.rs`):** menyempurnakan tema **Gelap** (grafit hangat, tanpa silau biru tajam), **Terang** (kertas netral dengan pemisahan panel jelas), dan **Sepia** (kertas buku hangat), sambil menjaga kontras teks WCAG AA ≥ 4.5:1 di seluruh kombinasi.
+- **Ikon vektor modern (`icons.rs`, `views_left.rs`, `views_menu.rs`):** menaikkan bobot optik garis ikon serta menambah ikon baru (`FileX`, `AlertCircle`, `Calendar`, `BookOpen`, `Zap`) sehingga ketujuh *Smart Folder* bawaan memiliki ikon yang berbeda dan mudah dikenali.
+- **Konsistensi bahasa & tampilan final:** menyamakan label menu **Berkas** dan **Alat**, menampilkan label **Terverifikasi**, tipe referensi ramah pengguna (`Artikel Jurnal`, `Buku`, `Prosiding`, dll.), dan nama gaya sitasi (`APA 7th`, `IEEE`, dll.); menambahkan tombol **Detail** langsung di toolbar kanan; menghapus tooltip pemindahan jendela yang mengganggu serta teks catatan internal dari dialog `Tentang SitasiRS`.
+
 ## [0.3.0] — 2026-12-21
 
 Rilis besar dengan **PDFium tertaut statis langsung di dalam `SitasiRS.exe`** (tanpa `pdfium.dll` terpisah), **baki sistem Windows**, **antarmuka tanpa bingkai (*frameless custom title bar*) yang dipoles**, serta perbaikan menyeluruh hasil audit penuh seluruh 11 crate.

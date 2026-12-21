@@ -187,7 +187,16 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Ekspor Referensi Terpilih" => "Export Selected References",
             "Ekspor Seluruh Pustaka" => "Export Entire Library",
             "Email Polite Pool (Crossref/OpenAlex)" => "Polite Pool Email (Crossref/OpenAlex)",
+            "Gabungkan Duplikat" => "Merge Duplicates",
+            "Alat SitasiRS" => "SitasiRS Tools",
+            "Status saat ini" => "Current status",
+            "Pilih Semua Online" => "Select All Online",
             "File" => "File",
+            "Berkas" => "File",
+            "Alat" => "Tools",
+            "Detail" => "Details",
+            "Terapkan Perubahan" => "Apply Changes",
+            "Terapkan & Lampirkan PDF" => "Apply & Attach PDF",
             "Folder Sampah masih kosong — tidak ada item untuk dikosongkan." => {
                 "Trash is empty — there are no items to delete permanently."
             }

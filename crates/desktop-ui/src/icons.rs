@@ -52,6 +52,11 @@ pub(crate) enum IconKind {
     Note,
     OpenExternal,
     Word,
+    FileX,
+    AlertCircle,
+    Calendar,
+    BookOpen,
+    Zap,
 }
 
 fn rect_pts(pnt: &impl Fn(f32, f32) -> Pos2, x0: f32, y0: f32, x1: f32, y1: f32) -> Vec<Pos2> {
@@ -65,8 +70,8 @@ pub(crate) fn paint_icon(p: &Painter, rect: Rect, kind: IconKind, color: Color32
     let oy = rect.top() + (rect.height() - size) * 0.5;
     let u = size / 24.0;
     let pnt = move |x: f32, y: f32| -> Pos2 { Pos2::new(ox + x * u, oy + y * u) };
-    let st = Stroke::new((size / 16.0).max(0.85) * 1.35, color);
-    let thin = Stroke::new((size / 16.0).max(0.7) * 1.05, color);
+    let st = Stroke::new((size / 16.0).max(0.95) * 1.48, color);
+    let thin = Stroke::new((size / 16.0).max(0.75) * 1.15, color);
 
     let line = |pts: Vec<Pos2>| {
         p.add(egui::Shape::line(pts, st));
@@ -606,6 +611,61 @@ pub(crate) fn paint_icon(p: &Painter, rect: Rect, kind: IconKind, color: Color32
                 pnt(12.0, 13.2),
                 pnt(14.8, 17.0),
                 pnt(16.0, 11.0),
+            ]);
+        }
+        IconKind::FileX => {
+            closed(vec![
+                pnt(6.0, 3.0),
+                pnt(14.5, 3.0),
+                pnt(19.0, 7.5),
+                pnt(19.0, 21.0),
+                pnt(6.0, 21.0),
+            ]);
+            line(vec![pnt(14.5, 3.0), pnt(14.5, 7.5), pnt(19.0, 7.5)]);
+            seg((9.5, 11.5), (15.0, 17.0));
+            seg((15.0, 11.5), (9.5, 17.0));
+        }
+        IconKind::AlertCircle => {
+            circle(12.0, 12.0, 9.0);
+            seg((12.0, 7.5), (12.0, 13.0));
+            p.circle_filled(pnt(12.0, 16.5), (1.15 * u).max(0.9), color);
+        }
+        IconKind::Calendar => {
+            closed(rect_pts(&pnt, 3.5, 5.5, 20.5, 20.5));
+            seg((3.5, 10.0), (20.5, 10.0));
+            seg((8.0, 3.0), (8.0, 7.0));
+            seg((16.0, 3.0), (16.0, 7.0));
+            seg((8.0, 14.2), (10.5, 14.2));
+            seg((13.5, 14.2), (16.0, 14.2));
+            seg((8.0, 17.2), (10.5, 17.2));
+        }
+        IconKind::BookOpen => {
+            line(vec![
+                pnt(12.0, 6.5),
+                pnt(7.0, 5.0),
+                pnt(3.0, 6.5),
+                pnt(3.0, 18.5),
+                pnt(7.0, 17.5),
+                pnt(12.0, 19.0),
+            ]);
+            line(vec![
+                pnt(12.0, 6.5),
+                pnt(17.0, 5.0),
+                pnt(21.0, 6.5),
+                pnt(21.0, 18.5),
+                pnt(17.0, 17.5),
+                pnt(12.0, 19.0),
+            ]);
+            seg((12.0, 6.5), (12.0, 19.0));
+        }
+        IconKind::Zap => {
+            closed(vec![
+                pnt(13.2, 2.5),
+                pnt(4.8, 13.2),
+                pnt(11.4, 13.2),
+                pnt(10.4, 21.5),
+                pnt(19.2, 10.4),
+                pnt(12.6, 10.4),
             ]);
         }
     }
