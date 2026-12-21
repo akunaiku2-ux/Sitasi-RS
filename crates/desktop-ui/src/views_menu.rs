@@ -35,6 +35,7 @@ impl SitasiRsApp {
             || self.settings_open
             || self.pdf_reader.open
             || self.new_collection_dialog_open
+            || self.smart_folder_dialog_open
             || self.rename_collection_open
             || self.delete_collection_confirm.is_some()
             || self.empty_trash_confirm_open
@@ -632,6 +633,20 @@ impl SitasiRsApp {
             ),
         ) {
             self.open_verify_for_ids(&ids);
+        }
+        if menu_item_tip(
+            ui,
+            pal,
+            Some(IconKind::Check),
+            tr(lang, "Terima Semua Hijau (DOI Lengkap)"),
+            "",
+            true,
+            tr(
+                lang,
+                "Tandai semua referensi Perlu Tinjau yang memiliki DOI & judul lengkap sebagai Terverifikasi.",
+            ),
+        ) {
+            self.accept_all_green_references();
         }
         ui.separator();
 
@@ -1627,18 +1642,24 @@ impl SitasiRsApp {
         let consume = |sc: KeyboardShortcut| -> bool { ctx.input_mut(|i| i.consume_shortcut(&sc)) };
 
         let sc_quick_add = KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::SHIFT, Key::A);
+        let sc_quick_add_n = KeyboardShortcut::new(Modifiers::COMMAND, Key::N);
         let sc_manual = KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::SHIFT, Key::M);
         let sc_search = KeyboardShortcut::new(Modifiers::COMMAND, Key::F);
+        let sc_search_k = KeyboardShortcut::new(Modifiers::COMMAND, Key::K);
+        let sc_settings = KeyboardShortcut::new(Modifiers::COMMAND, Key::Comma);
         let sc_copy_cit = KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::SHIFT, Key::C);
         let sc_undo = KeyboardShortcut::new(Modifiers::COMMAND, Key::Z);
         let sc_redo = KeyboardShortcut::new(Modifiers::COMMAND, Key::Y);
         let sc_redo2 = KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::SHIFT, Key::Z);
 
-        if consume(sc_search) {
+        if consume(sc_search) || consume(sc_search_k) {
             self.focus_search_requested = true;
         }
+        if consume(sc_settings) && !self.picker_open {
+            self.open_settings_modal();
+        }
         if !self.any_modal_open() {
-            if consume(sc_quick_add) {
+            if consume(sc_quick_add) || consume(sc_quick_add_n) {
                 self.open_quick_add_modal(None);
             }
             if consume(sc_manual) {
@@ -1685,6 +1706,8 @@ impl SitasiRsApp {
         if ctx.input(|i| i.key_pressed(Key::Escape)) {
             if self.shortcuts_open {
                 self.shortcuts_open = false;
+            } else if self.smart_folder_dialog_open {
+                self.smart_folder_dialog_open = false;
             } else if self.about_open {
                 self.about_open = false;
             } else if self.settings_open && !self.picker_open {

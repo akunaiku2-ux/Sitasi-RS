@@ -130,6 +130,7 @@ impl WorkerHandle {
         let (tx_job, rx_job) = channel::<WorkerJob>();
         let (tx_evt, rx_evt) = channel::<WorkerEvent>();
 
+        let log_root = default_cache_root.clone();
         if let Err(err) = thread::Builder::new()
             .name("sitasirs-lookup-worker".to_string())
             .spawn(move || {
@@ -148,6 +149,12 @@ impl WorkerHandle {
             })
         {
             eprintln!("Peringatan: gagal memulai thread worker SitasiRS: {err}");
+            sitasirs_core_model::append_log(
+                &log_root,
+                "ERROR",
+                "worker",
+                &format!("gagal memulai thread worker SitasiRS: {err}"),
+            );
         }
 
         Self {

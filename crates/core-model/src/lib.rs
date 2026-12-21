@@ -5,6 +5,7 @@ mod config;
 mod error;
 mod ids;
 mod item;
+mod logger;
 mod paths;
 mod single_instance;
 mod time;
@@ -17,6 +18,9 @@ pub use item::{
     Attachment, Author, AuthorRole, Collection, FilterContext, ItemType, MetadataSource, Note,
     ReadingStatus, Reference, RetractionStatus, SmartFilter, SmartFolder, Tag, VerificationStatus,
     builtin_smart_folders,
+};
+pub use logger::{
+    MAX_LOG_FILE_BYTES, append_log, append_log_with_limit, log_file_path, redact_secrets,
 };
 pub use paths::{
     DataDirSource, DataLayout, DataRootDecision, normalize_relative_pdf_path, resolve_data_root,

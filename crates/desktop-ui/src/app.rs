@@ -111,6 +111,9 @@ pub struct SitasiRsApp {
     pub(crate) quick_add_dialog_open: bool,
     pub(crate) new_collection_dialog_open: bool,
     pub(crate) new_collection_parent: Option<String>,
+    pub(crate) smart_folder_dialog_open: bool,
+    pub(crate) smart_folder_name_input: String,
+    pub(crate) smart_folder_preset_idx: usize,
     pub(crate) rename_collection_open: bool,
     pub(crate) rename_collection_id: Option<String>,
     pub(crate) rename_collection_input: String,
@@ -144,10 +147,22 @@ impl SitasiRsApp {
             let layout = DataLayout::new(&data_root);
             if let Err(e) = layout.ensure_initialized() {
                 eprintln!("Peringatan: gagal inisialisasi folder data {data_root:?}: {e}");
+                sitasirs_core_model::append_log(
+                    &data_root,
+                    "WARN",
+                    "startup",
+                    &format!("gagal inisialisasi folder data: {e}"),
+                );
             }
             match LibraryDb::open(&data_root) {
                 Ok(db) => break db,
                 Err(err) => {
+                    sitasirs_core_model::append_log(
+                        &data_root,
+                        "ERROR",
+                        "startup",
+                        &format!("gagal membuka basis data: {err}"),
+                    );
                     let msg = format!(
                         "SitasiRS tidak dapat membuka basis data di:\n{}\n\nDetail: {err}\n\nPilih OK untuk menentukan folder data lain yang dapat ditulis, atau Cancel untuk keluar.",
                         data_root.display()
@@ -175,6 +190,18 @@ impl SitasiRsApp {
         };
         let layout = DataLayout::new(&data_root);
         let (cfg, warn_cfg) = load_config(&data_root);
+        if let Some(w) = &warn_cfg {
+            sitasirs_core_model::append_log(&data_root, "WARN", "config", w);
+        }
+        sitasirs_core_model::append_log(
+            &data_root,
+            "INFO",
+            "startup",
+            &format!(
+                "SitasiRS {} dimulai (portable={is_portable})",
+                env!("CARGO_PKG_VERSION")
+            ),
+        );
         let (htx, hrx) = channel::<()>();
 
         let scope_refs = db.list_references(ListScope::All).unwrap_or_default();
@@ -262,6 +289,9 @@ impl SitasiRsApp {
             quick_add_dialog_open: false,
             new_collection_dialog_open: false,
             new_collection_parent: None,
+            smart_folder_dialog_open: false,
+            smart_folder_name_input: String::new(),
+            smart_folder_preset_idx: 0,
             rename_collection_open: false,
             rename_collection_id: None,
             rename_collection_input: String::new(),
@@ -1886,6 +1916,7 @@ impl SitasiRsApp {
         self.show_settings_window(&ctx);
         self.show_quick_add_window(&ctx);
         self.show_collection_dialogs(&ctx);
+        self.show_smart_folder_dialog(&ctx);
         self.show_confirm_dialogs(&ctx);
         self.show_about_and_shortcuts(&ctx);
         self.show_window_resize_handles(ui);
@@ -1901,5 +1932,38 @@ impl eframe::App for SitasiRsApp {
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         self.tray.shutdown();
         let _ = self.db.checkpoint_wal();
+        sitasirs_core_model::append_log(&self.data_root, "INFO", "shutdown", "SitasiRS ditutup.");
+    }
+}
+
+impl SitasiRsApp {
+    /// Menerima massal referensi `NeedsReview` yang sudah memiliki DOI dan judul lengkap
+    /// menjadi `Verified` (tidak menyentuh entri tanpa DOI agar status tetap jujur).
+    pub(crate) fn accept_all_green_references(&mut self) {
+        let candidates: Vec<_> = self
+            .scope_refs
+            .iter()
+            .filter(|r| {
+                r.verification_status == sitasirs_core_model::VerificationStatus::NeedsReview
+                    && !r.doi.trim().is_empty()
+                    && !r.title.trim().is_empty()
+            })
+            .cloned()
+            .collect();
+        let mut accepted = 0_usize;
+        for mut item in candidates {
+            item.verification_status = sitasirs_core_model::VerificationStatus::Verified;
+            if self.db.save_reference(&mut item).is_ok() {
+                accepted += 1;
+            }
+        }
+        let msg = if accepted > 0 {
+            format!("{accepted} referensi ber-DOI diterima sebagai Terverifikasi.")
+        } else {
+            "Tidak ada referensi Perlu Tinjau yang memiliki DOI lengkap.".to_string()
+        };
+        sitasirs_core_model::append_log(&self.data_root, "INFO", "verify", &msg);
+        self.show_toast(msg);
+        self.refresh_library_view();
     }
 }

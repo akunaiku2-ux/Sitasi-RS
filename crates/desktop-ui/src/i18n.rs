@@ -515,6 +515,24 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
                 "Reads embedded citation metadata inside .docx files so references can be imported without the author's original database."
             }
             "Tukar Nama" => "Swap Name",
+            "5 Tahun Terakhir" => "Last 5 Years",
+            "Aturan Filter" => "Filter Rule",
+            "Belum Dibaca" => "Unread",
+            "Buat Smart Folder" => "Create Smart Folder",
+            "Contoh: Referensi Belum Punya PDF" => "Example: References Without PDF",
+            "Ditambahkan 30 Hari Terakhir" => "Added Last 30 Days",
+            "Hapus Smart Folder" => "Delete Smart Folder",
+            "Nama Smart Folder" => "Smart Folder Name",
+            "Perlu Verifikasi" => "Needs Verification",
+            "Peringatan Retraksi" => "Retraction Alerts",
+            "Potensi Duplikat" => "Potential Duplicates",
+            "Smart Folder Baru" => "New Smart Folder",
+            "Smart Folder dihapus." => "Smart Folder deleted.",
+            "Tandai semua referensi Perlu Tinjau yang memiliki DOI & judul lengkap sebagai Terverifikasi." => {
+                "Mark all Needs Review references that have a DOI & title as Verified."
+            }
+            "Tanpa Lampiran PDF" => "Without PDF Attachment",
+            "Terima Semua Hijau (DOI Lengkap)" => "Accept All Green (Complete DOI)",
             "Satu nama penulis per baris (contoh: Mukhlis, A.)." => {
                 "One author per line (for example: Mukhlis, A.)."
             }

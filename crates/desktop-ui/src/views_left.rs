@@ -248,39 +248,65 @@ impl SitasiRsApp {
                             }
                         }
 
-                        // Bagian 3: Smart Folder (tersimpan di database)
-                        if !self.smart_folders.is_empty() {
-                            ui.add_space(4.0);
-                            let (tog_sf, _) = section_header(
-                                ui,
-                                &pal,
-                                "Smart Folder",
-                                self.sidebar_sec_smart,
-                                false,
-                            );
-                            if tog_sf {
-                                self.sidebar_sec_smart = !self.sidebar_sec_smart;
-                            }
-                            if self.sidebar_sec_smart {
-                                for sf in self.smart_folders.clone() {
-                                    let selected =
-                                        matches!(&self.nav, NavSelection::Smart(id) if *id == sf.id);
-                                    let (resp, _) = tree_row(
-                                        ui,
-                                        &pal,
-                                        0,
-                                        IconKind::Filter,
-                                        pal.text_secondary,
-                                        &sf.name,
-                                        "",
-                                        selected,
-                                        false,
-                                        false,
-                                    );
-                                    if resp.clicked() {
-                                        self.navigate_to(NavSelection::Smart(sf.id.clone()));
-                                    }
+                        // Bagian 3: Smart Folder (bawaan & kustom tersimpan di database)
+                        ui.add_space(4.0);
+                        let (tog_sf, add_sf) = section_header(
+                            ui,
+                            &pal,
+                            "Smart Folder",
+                            self.sidebar_sec_smart,
+                            true,
+                        );
+                        if tog_sf {
+                            self.sidebar_sec_smart = !self.sidebar_sec_smart;
+                        }
+                        if add_sf {
+                            self.smart_folder_name_input.clear();
+                            self.smart_folder_preset_idx = 0;
+                            self.smart_folder_dialog_open = true;
+                        }
+                        if self.sidebar_sec_smart {
+                            let ui_lang = self.cfg.language;
+                            let mut del_sf_id: Option<String> = None;
+                            for sf in self.smart_folders.clone() {
+                                let selected =
+                                    matches!(&self.nav, NavSelection::Smart(id) if *id == sf.id);
+                                let (resp, _) = tree_row(
+                                    ui,
+                                    &pal,
+                                    0,
+                                    IconKind::Filter,
+                                    pal.text_secondary,
+                                    &sf.name,
+                                    "",
+                                    selected,
+                                    false,
+                                    false,
+                                );
+                                if resp.clicked() {
+                                    self.navigate_to(NavSelection::Smart(sf.id.clone()));
                                 }
+                                if !sf.id.starts_with("builtin-") {
+                                    resp.context_menu(|ui| {
+                                        if ui
+                                            .button(crate::i18n::tr(ui_lang, "Hapus Smart Folder"))
+                                            .clicked()
+                                        {
+                                            del_sf_id = Some(sf.id.clone());
+                                            ui.close();
+                                        }
+                                    });
+                                }
+                            }
+                            if let Some(id) = del_sf_id {
+                                let _ = self.db.delete_smart_folder(&id);
+                                if matches!(&self.nav, NavSelection::Smart(cur) if *cur == id) {
+                                    self.navigate_to(NavSelection::All);
+                                }
+                                self.refresh_library_view();
+                                self.show_toast(
+                                    crate::i18n::tr(ui_lang, "Smart Folder dihapus.").to_string(),
+                                );
                             }
                         }
 

@@ -50,7 +50,7 @@ Jika Windows SmartScreen menampilkan peringatan karena aplikasi belum menggunaka
 | Pintasan | Fungsi |
 | :--- | :--- |
 | `Alt+M` | Buka pemilih sitasi cepat di Microsoft Word (dapat disesuaikan di Pengaturan) |
-| `Ctrl+F` | Fokus ke kolom pencarian pustaka |
+| `Ctrl+F` / `Ctrl+K` | Fokus ke kolom pencarian pustaka |
 | `Ctrl+N` | Buka dialog Tambah Cepat (DOI / PMID / ISBN / Judul) |
 | `Ctrl+Z` / `Ctrl+Y` | Urungkan (*Undo*) / Ulangi (*Redo*) perubahan metadata |
 | `Ctrl+,` | Buka Pengaturan Aplikasi |
