@@ -593,8 +593,10 @@ fn api_keys_are_host_scoped_and_bare_arxiv_detected() {
         .expect("client");
 
     // OpenAlex Bearer dikirim ke api.openalex.org, bukan ke host lain.
-    let oa_h =
-        client.extra_headers("https://api.openalex.org/works?search=test", "application/json");
+    let oa_h = client.extra_headers(
+        "https://api.openalex.org/works?search=test",
+        "application/json",
+    );
     assert_eq!(
         oa_h.get(reqwest::header::AUTHORIZATION)
             .and_then(|v| v.to_str().ok()),

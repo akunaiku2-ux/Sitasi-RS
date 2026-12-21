@@ -520,7 +520,7 @@ impl SitasiRsApp {
                                     Pos2::new(r.right(), r.top() + 5.0),
                                     Pos2::new(r.right(), r.bottom() - 5.0),
                                 ],
-                                Stroke::new(1.0, pal.border.gamma_multiply(0.7)),
+                                egui::Stroke::new(1.0, pal.border.gamma_multiply(0.7)),
                             );
                         }
                         if resp.clicked() {
