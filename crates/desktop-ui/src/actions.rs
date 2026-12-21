@@ -629,7 +629,7 @@ impl SitasiRsApp {
                 ) {
                     Ok(cit) => {
                         self.status_message = format!(
-                            "Sitasi {} item ditambahkan ke Word (1 UndoRecord): {}",
+                            "Sitasi {} referensi berhasil dimasukkan ke dokumen Word: {}",
                             refs.len(),
                             cit
                         );
@@ -790,12 +790,13 @@ impl SitasiRsApp {
 
     pub(crate) fn open_settings_modal(&mut self) {
         self.settings_draft = self.cfg.clone();
+        self.settings_epoch = self.settings_epoch.wrapping_add(1);
         self.settings_open = true;
     }
 
     pub(crate) fn persist_cfg(&mut self) {
         if let Err(e) = save_config(&self.data_root, &self.cfg) {
-            self.status_message = format!("Gagal menyimpan file pengaturan: {e}");
+            self.status_message = format!("Gagal menyimpan pengaturan: {e}");
         }
     }
 
@@ -808,7 +809,14 @@ impl SitasiRsApp {
         self.cfg.csl_style_id = style_id.to_string();
         self.preview_cache_key.clear();
         self.persist_cfg();
-        self.status_message = format!("Gaya sitasi aktif diubah ke '{style_id}'.");
+        let pretty = self
+            .available_styles
+            .iter()
+            .find(|(id, _)| id == style_id)
+            .map(|(_, label)| label.as_str())
+            .unwrap_or(style_id);
+        let msg = format!("Gaya sitasi diubah ke {pretty}");
+        self.show_toast(msg);
     }
 
     pub(crate) fn set_items_reading_status(&mut self, ids: &[String], status: ReadingStatus) {

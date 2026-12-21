@@ -453,7 +453,7 @@ impl SitasiRsApp {
             .column(Column::initial(104.0).at_least(92.0).clip(true))
             .column(Column::remainder().at_least(180.0).clip(true))
             .column(Column::initial(190.0).at_least(110.0).clip(true))
-            .column(Column::initial(56.0).at_least(48.0).clip(true))
+            .column(Column::initial(64.0).at_least(56.0).clip(true))
             .column(Column::initial(180.0).at_least(90.0).clip(true));
 
         if let Some(r_idx) = self.pending_scroll_row.take() {
@@ -463,14 +463,16 @@ impl SitasiRsApp {
         tbuilder
             .header(26.0, |mut header| {
                 header.col(|ui| {
-                    ui.add(
-                        Label::new(
-                            RichText::new(tr(lang, "Status"))
-                                .size(11.5)
-                                .strong()
-                                .color(pal.text_secondary),
-                        )
-                        .truncate(),
+                    // Kolom Status: isi menggambar titik status (slot 11px + gap 4px = 15px);
+                    // header digambar di x teks isi itu sendiri (r.left() + 15.0).
+                    let cw = ui.available_width().max(40.0);
+                    let (r, _) = ui.allocate_exact_size(Vec2::new(cw, 24.0), Sense::hover());
+                    ui.painter().text(
+                        Pos2::new(r.left() + 15.0, r.center().y),
+                        Align2::LEFT_CENTER,
+                        tr(lang, "Status"),
+                        FontId::proportional(11.5),
+                        pal.text_secondary,
                     );
                 });
                 for (ck, lbl) in [
@@ -485,10 +487,17 @@ impl SitasiRsApp {
                     } else {
                         pal.text_secondary
                     };
-                    let (_rect, _) = header.col(|ui| {
+                    header.col(|ui| {
                         let cw = ui.available_width().max(24.0);
-                        let (r, resp) = ui.allocate_exact_size(Vec2::new(cw, 22.0), Sense::click());
+                        let (r, resp) = ui.allocate_exact_size(Vec2::new(cw, 24.0), Sense::click());
+                        // Posisi x galley judul di r.left() — sama dengan awal teks Label isi kolom.
+                        // Tidak ada widget lain di baris ini, jadi cursor & lebar galley judul utuh.
                         let font = FontId::proportional(11.5);
+                        let title_w = ui
+                            .painter()
+                            .layout_no_wrap(lbl.to_string(), font.clone(), fg)
+                            .size()
+                            .x;
                         ui.painter().text(
                             Pos2::new(r.left(), r.center().y),
                             Align2::LEFT_CENTER,
@@ -497,9 +506,11 @@ impl SitasiRsApp {
                             fg,
                         );
                         if active {
+                            // Penanda urut digambar murni lewat painter di samping judul (tidak menggeser teks).
+                            let mx = (r.left() + title_w + 11.0).min(r.right() - 5.0);
                             let mr = Rect::from_center_size(
-                                Pos2::new(r.right() - 5.0, r.center().y),
-                                Vec2::new(10.0, 11.0),
+                                Pos2::new(mx.max(r.left() + 2.0), r.center().y),
+                                Vec2::new(8.0, 9.0),
                             );
                             paint_sort_marker(ui.painter(), mr, sort_asc_now, pal.accent);
                         }

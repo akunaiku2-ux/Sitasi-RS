@@ -12,6 +12,7 @@ mod i18n;
 mod icons;
 mod logic;
 mod state;
+mod tray;
 mod views_center;
 mod views_dialogs;
 mod views_extras;

@@ -1,23 +1,39 @@
-SITASIRS PORTABLE — PANDUAN CEPAT
+SITASIRS PORTABLE - PANDUAN CEPAT
 ================================
 
 1. Ekstrak SELURUH isi file .zip ini ke satu folder (mis. D:\SitasiRS atau flashdisk USB).
-   PDFium sudah tertaut statis DI DALAM SitasiRS.exe pada Windows — paket ini TIDAK memuat dan
-   TIDAK memerlukan file pdfium.dll terpisah (karena itu SitasiRS.exe juga dapat disalin sendiri).
    Paket ini berisi tepat 6 berkas: SitasiRS.exe, PORTABLE_MODE.txt, README_PORTABLE.txt,
    THIRD_PARTY_NOTICES.md, LICENSE-MIT, dan LICENSE-APACHE.
+   Pada paket dari kode sumber terbaru (CI / main), PDFium sudah tertaut statis di dalam
+   SitasiRS.exe (Windows), sehingga TIDAK ada dan TIDAK memerlukan pdfium.dll.
+   Catatan arsip lama: paket rilis bertag v0.1.0/v0.2.0 yang sudah terbit terdahulu
+   memang berisi pdfium.dll di dalam zip-nya.
 2. Klik dua kali SitasiRS.exe.
    - Tanpa instalasi. Tanpa Administrator. Tanpa menulis Registry Windows.
-   - Data otomatis dibuat di folder .\data\ di sebelah SitasiRS.exe.
+   - Karena PORTABLE_MODE.txt ada di sebelah SitasiRS.exe, data dibuat di folder .\data\
+     di sebelah SitasiRS.exe (bukan di %LOCALAPPDATA%\SitasiRS).
 3. Jika Windows menampilkan "Windows protected your PC" (SmartScreen):
-   - Biner rilis gratis ini tidak code-signed.
-   - Verifikasi SHA-256 dengan SHA256SUMS.txt terlebih dahulu di halaman GitHub Releases.
-   - Klik "More info" -> "Run anyway".
-4. Ingin memindahkan ke USB/PC lain? Tutup SitasiRS, lalu salin SELURUH folder beserta data\.
-   Path PDF di database disimpan relatif terhadap folder data.
-5. Integrasi Microsoft Word: buka Word (normal, tanpa Run as administrator), lalu tekan Alt+M.
-   Jika bentrok dengan KeyTip Mailings bawaan Word, ganti pintasan di Pengaturan menjadi
-   Alt+Shift+M atau Ctrl+Shift+M. Untuk laporan hasil uji lihat docs/UAT_CHECKLIST_WINDOWS_WORD.md.
+   - Biner aplikasi tidak ditandatangani sertifikat kode (unsigned).
+   - Untuk paket rilis resmi bertag v0.2.0 yang diunduh dari halaman GitHub Releases,
+     SHA256SUMS.txt di rilis itu berisi hash SHA-256 dari berkas ZIP rilis (bukan hash
+     file .exe). Cocokkan hash dari file .zip unduhan Anda sebelum diekstrak:
+     Get-FileHash .\SitasiRS-v0.2.0-windows-x64-portable.zip -Algorithm SHA256
+     (SHA256SUMS.txt hanya ada di halaman rilis bertag, bukan di dalam zip ini.)
+   - Setelah yakin berkas berasal dari sumber resmi, klik "More info" -> "Run anyway".
+4. Memindahkan ke USB atau PC lain (mode portabel):
+   Tutup aplikasi SEPENUHNYA lewat File -> Keluar (Ctrl+Q) atau menu Keluar pada ikon baki
+   sistem (pada paket yang sudah memuat fitur baki sistem, tombol X dapat menutup jendela ke
+   baki sistem, bukan mematikan proses), lalu salin SELURUH folder beserta subfolder data\.
+   Path PDF di basis data disimpan relatif terhadap folder data.
+5. Integrasi Microsoft Word Desktop di Windows:
+   Buka Microsoft Word secara normal (jangan Run as administrator agar selevel izinnya
+   dengan SitasiRS). Saat Word menjadi jendela aktif, tekan Alt+M untuk membuka Quick
+   Citation Picker. Jika bentrok dengan KeyTip Mailings bawaan Word, ganti pintasan di
+   Pengaturan bagian Word & Jendela menjadi Alt+Shift+M (pilihan lain: Ctrl+Shift+M atau
+   F9), lalu klik Simpan Pengaturan.
+6. Mematikan minimalkan ke baki sistem (untuk paket yang sudah memuat fitur baki sistem):
+   Buka Pengaturan -> Word & Jendela, nonaktifkan opsi "Minimalkan ke baki sistem",
+   lalu klik Simpan Pengaturan. Setelah itu tombol X langsung menutup aplikasi.
 
 ==============================================================
 ATRIBUSI DAN LISENSI ASET BAWAAN DI DALAM SitasiRS.exe
