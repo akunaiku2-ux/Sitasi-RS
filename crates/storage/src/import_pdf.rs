@@ -44,10 +44,10 @@ pub fn sanitize_pdf_filename_stem(raw: &str) -> String {
     let reserved = matches!(upper.as_str(), "CON" | "PRN" | "AUX" | "NUL")
         || (upper.starts_with("COM")
             && upper[3..].len() == 1
-            && upper.as_bytes()[3].is_ascii_digit())
+            && matches!(upper.as_bytes()[3], b'1'..=b'9'))
         || (upper.starts_with("LPT")
             && upper[3..].len() == 1
-            && upper.as_bytes()[3].is_ascii_digit());
+            && matches!(upper.as_bytes()[3], b'1'..=b'9'));
     let stem = if reserved || trimmed.is_empty() {
         format!("{trimmed}_dokumen")
     } else {

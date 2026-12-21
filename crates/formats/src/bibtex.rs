@@ -740,13 +740,13 @@ fn parse_month_number(s: &str) -> Option<u32> {
 
 fn normalize_access_date(raw: &str) -> String {
     let parts: Vec<&str> = raw.trim().split(['-', '/', '.']).collect();
-    if parts.len() >= 3 && parts[0].len() == 4 {
+    if parts.len() >= 3
+        && parts[0].len() == 4
+        && let Ok(year) = parts[0].trim().parse::<i32>()
+    {
         let m = parts[1].trim().parse::<u32>().unwrap_or(1).clamp(1, 12);
         let d = parts[2].trim().parse::<u32>().unwrap_or(1).clamp(1, 31);
-        return format!(
-            "{:04}-{m:02}-{d:02}",
-            parts[0].trim().parse::<i32>().unwrap_or(2024)
-        );
+        return format!("{year:04}-{m:02}-{d:02}");
     }
     raw.trim().to_string()
 }

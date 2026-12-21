@@ -439,12 +439,25 @@ pub fn bibtex_protect_case(title: &str, protected_terms: &[&str]) -> String {
         let mut search_from = 0_usize;
         let mut out = String::new();
         while search_from <= result.len() {
-            let slice = &result[search_from..];
+            let Some(slice) = result.get(search_from..) else {
+                break;
+            };
             let lower_slice = slice.to_lowercase();
             let lower_term = term_str.to_lowercase();
+            if lower_slice.len() != slice.len() {
+                // Hindari mismatch byte-offset jika panjang lowercase Unicode berbeda.
+                out.push_str(slice);
+                search_from = result.len();
+                break;
+            }
             if let Some(rel) = lower_slice.find(&lower_term) {
                 let abs = search_from + rel;
                 let end = abs + term_str.len();
+                if !result.is_char_boundary(abs) || !result.is_char_boundary(end) {
+                    out.push_str(slice);
+                    search_from = result.len();
+                    break;
+                }
                 let before_ok = abs == 0 || !result.as_bytes()[abs - 1].is_ascii_alphanumeric();
                 let after_ok =
                     end >= result.len() || !result.as_bytes()[end].is_ascii_alphanumeric();
