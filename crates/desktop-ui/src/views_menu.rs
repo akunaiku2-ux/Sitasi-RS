@@ -187,8 +187,10 @@ impl SitasiRsApp {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.visuals_mut().widgets.inactive.weak_bg_fill =
                         crate::widgets::mix_color(pal.bg_sidebar, pal.accent, 0.09);
-                    ui.visuals_mut().widgets.inactive.bg_stroke =
-                        egui::Stroke::new(1.0, crate::widgets::mix_color(pal.border, pal.accent, 0.3));
+                    ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(
+                        1.0,
+                        crate::widgets::mix_color(pal.border, pal.accent, 0.3),
+                    );
                     ui.visuals_mut().widgets.hovered.weak_bg_fill =
                         crate::widgets::mix_color(pal.bg_sidebar, pal.accent, 0.16);
                     ui.visuals_mut().widgets.open.weak_bg_fill =
