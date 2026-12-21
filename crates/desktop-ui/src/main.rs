@@ -122,13 +122,14 @@ fn main() -> ExitCode {
     };
 
     match sitasirs_desktop_ui::run_gui_app_with_signal(
-        decision.root,
+        decision.root.clone(),
         decision.is_portable,
         focus_flag,
         ui_ctx_slot,
     ) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
+            sitasirs_core_model::append_log(&decision.root, "ERROR", "main", &e);
             eprintln!("SitasiRS gagal membuka jendela desktop: {e}");
             let _ = std::io::stderr().flush();
             ExitCode::FAILURE

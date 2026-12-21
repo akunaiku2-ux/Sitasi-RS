@@ -30,7 +30,7 @@
 
 ## Repositori Publik $0 & Sistem Memori Hidup
 - Setiap job di `.github/workflows/*.yml` hanya boleh memakai `runs-on: ubuntu-latest` atau `runs-on: windows-latest`. `ci.yml` wajib punya `concurrency` dengan `cancel-in-progress: true`; `release-windows.yml` **tidak** memakai `cancel-in-progress`.
-- Gunakan `Swatinem/rust-cache@v2` dan pin rilis PDFium + SHA-256 resmi (`chromium/8206` terpin sampai diperbarui dengan verifikasi baru).
+- Gunakan `Swatinem/rust-cache@v2` dan pin rilis PDFium statis + SHA-256 resmi (`kernoeb/pdfium-static` `chromium/8196`, tanpa `pdfium.dll` pada paket Windows portabel).
 - Jangan pernah commit email pribadi (contoh hanya `researcher@example.com` RFC 2606), API key, token, atau path lokal sensitif di kode, komentar, fixture, docs, maupun pesan commit. `data/` dan `config.toml` di-ignore.
 - Jangan commit `.exe`, `.dll`, `.zip`, `.msi` hasil build ke pohon Git (sudah di `.gitignore`). Distribusi hanya lewat GitHub Actions Artifacts (retensi pendek 7–14 hari) dan GitHub Releases, disertai `SHA256SUMS.txt`.
 - Transparan soal SmartScreen: rilis gratis tidak *code-signed*; jelaskan **More info → Run anyway** hanya setelah hash SHA-256 diverifikasi.
