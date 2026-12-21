@@ -1907,6 +1907,7 @@ impl SitasiRsApp {
             if ui.button(tr(lang, "Tutup")).clicked() {
                 self.tools.open = false;
             }
+        });
     }
 
     pub(crate) fn show_settings_window(&mut self, ctx: &egui::Context) {
