@@ -218,6 +218,18 @@ pub fn authors_short_text(r: &Reference) -> String {
 
 /// Membuka `eframe` desktop dan menjalankan `SitasiRsApp`.
 pub fn run_gui_app(data_root: PathBuf, is_portable: bool) -> Result<(), String> {
+    let flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let slot = std::sync::Arc::new(std::sync::Mutex::new(None));
+    run_gui_app_with_signal(data_root, is_portable, flag, slot)
+}
+
+/// Membuka `eframe` desktop dengan sinyal fokus lintas-instance (`SingleInstanceGuard`).
+pub fn run_gui_app_with_signal(
+    data_root: PathBuf,
+    is_portable: bool,
+    focus_flag: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    ui_ctx_slot: std::sync::Arc<std::sync::Mutex<Option<egui::Context>>>,
+) -> Result<(), String> {
     let native_options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_decorations(false)
@@ -244,11 +256,16 @@ pub fn run_gui_app(data_root: PathBuf, is_portable: bool) -> Result<(), String> 
                 .or_default()
                 .insert(0, "JetBrainsMono".to_string());
             cc.egui_ctx.set_fonts(fonts);
-            Ok(Box::new(SitasiRsApp::new(
+            if let Ok(mut guard) = ui_ctx_slot.lock() {
+                *guard = Some(cc.egui_ctx.clone());
+            }
+            let mut app = SitasiRsApp::try_new(
                 cc.egui_ctx.clone(),
                 data_root.clone(),
                 is_portable,
-            )))
+            )?;
+            app.external_focus_flag = Some(focus_flag);
+            Ok(Box::new(app))
         }),
     )
     .map_err(|e| e.to_string())

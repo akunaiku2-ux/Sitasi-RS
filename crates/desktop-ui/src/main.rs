@@ -96,9 +96,21 @@ fn main() -> ExitCode {
         }
     }
 
+    let focus_flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let ui_ctx_slot: std::sync::Arc<std::sync::Mutex<Option<egui::Context>>> =
+        std::sync::Arc::new(std::sync::Mutex::new(None));
+    let cb_flag = std::sync::Arc::clone(&focus_flag);
+    let cb_ctx_slot = std::sync::Arc::clone(&ui_ctx_slot);
     let _instance_guard = match sitasirs_core_model::SingleInstanceGuard::acquire_or_signal(
         &decision.root,
-        Box::new(|_command| {}),
+        Box::new(move |_command| {
+            cb_flag.store(true, std::sync::atomic::Ordering::Release);
+            if let Ok(guard) = cb_ctx_slot.lock() {
+                if let Some(ctx) = guard.as_ref() {
+                    ctx.request_repaint();
+                }
+            }
+        }),
     ) {
         sitasirs_core_model::InstanceDecision::Primary(guard) => guard,
         sitasirs_core_model::InstanceDecision::SentToExistingInstance => {
@@ -109,7 +121,12 @@ fn main() -> ExitCode {
         }
     };
 
-    match sitasirs_desktop_ui::run_gui_app(decision.root, decision.is_portable) {
+    match sitasirs_desktop_ui::run_gui_app_with_signal(
+        decision.root,
+        decision.is_portable,
+        focus_flag,
+        ui_ctx_slot,
+    ) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("SitasiRS gagal membuka jendela desktop: {e}");

@@ -268,14 +268,14 @@ impl StaBridgeHandle {
         winword_is_foreground()
     }
 
-    pub fn run_sync<R, F>(&self, f: F) -> Result<R, WordPortError>
+    pub fn run_sync<R, F>(&self, mut f: F) -> Result<R, WordPortError>
     where
         R: Send + 'static,
-        F: FnOnce(&mut ComSession) -> Result<R, WordPortError> + Send + 'static,
+        F: FnMut(&mut ComSession) -> Result<R, WordPortError> + Send + 'static,
     {
         let (otx, orx) = mpsc::sync_channel::<Result<R, WordPortError>>(1);
         let job: Job = Box::new(move |s| {
-            let res = f(s);
+            let res = crate::run_with_retry(crate::RetryPolicy::default(), || f(s));
             let _ = otx.send(res);
         });
         self.tx
@@ -648,7 +648,7 @@ impl ComSession {
                 let fields = as_dispatch(&fields_v)?;
                 let rng_method_args = {
                     let doc_dup: Result<IDispatch, _> =
-                        call_method(&content, "Duplicate", &[]).and_then(|v| as_dispatch(&v));
+                        get_prop(&content, "Duplicate").and_then(|v| as_dispatch(&v));
                     match doc_dup {
                         Ok(dup) => {
                             put_prop(&dup, "Start", v_i32(end_pos.saturating_sub(1).max(0)))?;
@@ -821,8 +821,15 @@ fn write_field_result(
                 let max_apply = (pcount as usize).min(paras_spans.len().max(1));
                 for k in 1..=max_apply {
                     if let Ok(pv) = get_prop1(&ps, "Item", k as i32) {
-                        if let Ok(p_rng) = as_dispatch(&pv) {
-                            if let Ok(pf_v) = get_prop(&p_rng, "ParagraphFormat") {
+                        if let Ok(p_obj) = as_dispatch(&pv) {
+                            // Di COM Microsoft Word, `Paragraph` memiliki properti `.Format`
+                            // (atau `.Range.ParagraphFormat`), bukan `.ParagraphFormat` langsung.
+                            let pf_res = get_prop(&p_obj, "Format").or_else(|_| {
+                                get_prop(&p_obj, "Range")
+                                    .and_then(|rv| as_dispatch(&rv))
+                                    .and_then(|rng| get_prop(&rng, "ParagraphFormat"))
+                            });
+                            if let Ok(pf_v) = pf_res {
                                 if let Ok(pf) = as_dispatch(&pf_v) {
                                     let left = VARIANT::from(para_fmt.left_indent_pt);
                                     let first = VARIANT::from(para_fmt.first_line_indent_pt);
@@ -859,17 +866,17 @@ fn apply_span_font(
     put_prop(&font, "Italic", v_i32(if sp.italic { -1 } else { 0 }))?;
     put_prop(&font, "Bold", v_i32(if sp.bold { -1 } else { 0 }))?;
     put_prop(&font, "Underline", v_i32(i32::from(sp.underline)))?;
-    if sp.superscript {
-        let _ = put_prop(&font, "Superscript", v_i32(-1));
-    }
-    if sp.subscript {
-        let _ = put_prop(&font, "Subscript", v_i32(-1));
-    }
+    let _ = put_prop(&font, "Superscript", v_i32(if sp.superscript { -1 } else { 0 }));
+    let _ = put_prop(&font, "Subscript", v_i32(if sp.subscript { -1 } else { 0 }));
     Ok(())
 }
 
 fn ctx_err(e: WordPortError, action: &str) -> WordPortError {
     match e {
+        WordPortError::BusyOrRejected(m) => {
+            WordPortError::BusyOrRejected(format!("{action}: {m}"))
+        }
+        WordPortError::NotRunning(m) => WordPortError::NotRunning(format!("{action}: {m}")),
         WordPortError::ComError(m) => WordPortError::ComError(format!("{action}: {m}")),
         other => WordPortError::ComError(format!("{action}: {other}")),
     }

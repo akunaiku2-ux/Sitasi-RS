@@ -77,6 +77,34 @@ pub fn pick_save_file(
     None
 }
 
+#[cfg(windows)]
+pub fn pick_folder(title: &str) -> Option<std::path::PathBuf> {
+    rfd::FileDialog::new().set_title(title).pick_folder()
+}
+
+#[cfg(not(windows))]
+pub fn pick_folder(title: &str) -> Option<std::path::PathBuf> {
+    let _ = title;
+    None
+}
+
+#[cfg(windows)]
+pub fn confirm_error_dialog(title: &str, description: &str) -> bool {
+    rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title(title)
+        .set_description(description)
+        .set_buttons(rfd::MessageButtons::OkCancel)
+        .show()
+        == rfd::MessageDialogResult::Ok
+}
+
+#[cfg(not(windows))]
+pub fn confirm_error_dialog(title: &str, description: &str) -> bool {
+    let _ = (title, description);
+    false
+}
+
 pub fn supports_native_dialog() -> bool {
     cfg!(windows)
 }

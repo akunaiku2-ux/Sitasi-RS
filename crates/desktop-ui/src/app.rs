@@ -129,21 +129,51 @@ pub struct SitasiRsApp {
     pub(crate) tray: crate::tray::TrayHandle,
     pub(crate) hidden_to_tray: bool,
     pub(crate) force_quit: bool,
+    pub(crate) external_focus_flag: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
 }
 
 impl SitasiRsApp {
-    pub fn new(ctx: egui::Context, data_root: PathBuf, is_portable: bool) -> Self {
-        let layout = DataLayout::new(&data_root);
-        if let Err(e) = layout.ensure_initialized() {
-            eprintln!("Peringatan: gagal inisialisasi folder data {data_root:?}: {e}");
-        }
-        let db = match LibraryDb::open(&data_root) {
-            Ok(db) => db,
-            Err(err) => panic!(
-                "SitasiRS tidak dapat membuka basis data di {}: {err}",
-                data_root.display()
-            ),
+    /// Membuka aplikasi secara aman tanpa `panic!`: bila folder data tidak dapat ditulis
+    /// (mis. diekstrak ke folder *read-only*), menawarkan pemilihan folder data lain lewat dialog OS.
+    pub fn try_new(
+        ctx: egui::Context,
+        mut data_root: PathBuf,
+        mut is_portable: bool,
+    ) -> Result<Self, String> {
+        let db = loop {
+            let layout = DataLayout::new(&data_root);
+            if let Err(e) = layout.ensure_initialized() {
+                eprintln!("Peringatan: gagal inisialisasi folder data {data_root:?}: {e}");
+            }
+            match LibraryDb::open(&data_root) {
+                Ok(db) => break db,
+                Err(err) => {
+                    let msg = format!(
+                        "SitasiRS tidak dapat membuka basis data di:\n{}\n\nDetail: {err}\n\nPilih OK untuk menentukan folder data lain yang dapat ditulis, atau Cancel untuk keluar.",
+                        data_root.display()
+                    );
+                    if crate::file_picker::supports_native_dialog()
+                        && crate::file_picker::confirm_error_dialog(
+                            "SitasiRS — Folder Data Tidak Dapat Dibuka",
+                            &msg,
+                        )
+                    {
+                        if let Some(alt_dir) =
+                            crate::file_picker::pick_folder("Pilih Folder Data SitasiRS")
+                        {
+                            data_root = alt_dir;
+                            is_portable = false;
+                            continue;
+                        }
+                    }
+                    return Err(format!(
+                        "SitasiRS tidak dapat membuka basis data di {}: {err}",
+                        data_root.display()
+                    ));
+                }
+            }
         };
+        let layout = DataLayout::new(&data_root);
         let (cfg, warn_cfg) = load_config(&data_root);
         let (htx, hrx) = channel::<()>();
 
@@ -250,10 +280,15 @@ impl SitasiRsApp {
             tray: crate::tray::TrayHandle::new(),
             hidden_to_tray: false,
             force_quit: false,
+            external_focus_flag: None,
         };
         app.rebind_hotkey();
         app.refresh_library_view();
-        app
+        Ok(app)
+    }
+
+    pub fn new(ctx: egui::Context, data_root: PathBuf, is_portable: bool) -> Self {
+        Self::try_new(ctx, data_root, is_portable).expect("gagal membuka SitasiRS")
     }
 
     pub(crate) fn rebind_hotkey(&mut self) {
@@ -1694,6 +1729,14 @@ impl SitasiRsApp {
         }
         if self.tray.poll_restored() && (self.hidden_to_tray || !self.picker_open) {
             self.restore_from_tray(&ctx);
+        }
+        if self
+            .external_focus_flag
+            .as_ref()
+            .is_some_and(|f| f.swap(false, std::sync::atomic::Ordering::AcqRel))
+        {
+            self.restore_from_tray(&ctx);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
         }
 
         let mut hotkey_triggered = false;

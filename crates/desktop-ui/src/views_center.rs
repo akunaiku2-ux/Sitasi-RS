@@ -514,6 +514,15 @@ impl SitasiRsApp {
                             );
                             paint_sort_marker(ui.painter(), mr, sort_asc_now, pal.accent);
                         }
+                        if ck != SortCol::Journal {
+                            ui.painter().line_segment(
+                                [
+                                    Pos2::new(r.right(), r.top() + 5.0),
+                                    Pos2::new(r.right(), r.bottom() - 5.0),
+                                ],
+                                Stroke::new(1.0, pal.border.gamma_multiply(0.7)),
+                            );
+                        }
                         if resp.clicked() {
                             sort_clicks.push(ck);
                         }

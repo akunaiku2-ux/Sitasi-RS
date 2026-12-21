@@ -47,14 +47,26 @@ pub(crate) fn render_edit_form_fields(
             .desired_rows(3)
             .desired_width(ui.available_width()),
     );
-    ui.label(
-        RichText::new(tr(
-            lang,
-            "Satu nama penulis per baris (contoh: Mukhlis, A.).",
-        ))
-        .size(11.0)
-        .color(ui.visuals().weak_text_color()),
-    );
+    ui.horizontal(|ui| {
+        ui.label(
+            RichText::new(tr(
+                lang,
+                "Satu nama penulis per baris (contoh: Mukhlis, A.).",
+            ))
+            .size(11.0)
+            .color(ui.visuals().weak_text_color()),
+        );
+        if ui
+            .small_button(tr(lang, "Tukar Nama"))
+            .on_hover_text(tr(
+                lang,
+                "Balik urutan nama depan dan belakang setiap baris penulis.",
+            ))
+            .clicked()
+        {
+            form.authors_text = swap_authors_text(&form.authors_text);
+        }
+    });
 
     form_label(ui, tr(lang, "Jenis Referensi"));
     egui::ComboBox::from_id_salt(format!("{id_salt}_item_type"))
@@ -793,14 +805,27 @@ impl SitasiRsApp {
                                 .desired_rows(3)
                                 .desired_width(ui.available_width()),
                         );
-                        ui.label(
-                            RichText::new(tr(
-                                lang,
-                                "Satu penulis per baris (contoh: Mukhlis, A.).",
-                            ))
-                            .size(11.0)
-                            .color(pal.text_secondary),
-                        );
+                        ui.horizontal(|ui| {
+                            ui.label(
+                                RichText::new(tr(
+                                    lang,
+                                    "Satu penulis per baris (contoh: Mukhlis, A.).",
+                                ))
+                                .size(11.0)
+                                .color(pal.text_secondary),
+                            );
+                            if ui
+                                .small_button(tr(lang, "Tukar Nama"))
+                                .on_hover_text(tr(
+                                    lang,
+                                    "Balik urutan nama depan dan belakang setiap baris penulis.",
+                                ))
+                                .clicked()
+                            {
+                                self.edit_form.authors_text =
+                                    swap_authors_text(&self.edit_form.authors_text);
+                            }
+                        });
 
                         form_label(ui, tr(lang, "Jenis Referensi"));
                         egui::ComboBox::from_id_salt(("details_item_type", r.id.clone()))
@@ -1077,4 +1102,30 @@ fn note_action_btn(
         pal.text_main,
     );
     resp
+}
+
+/// Membalik urutan nama depan dan belakang setiap baris penulis menggunakan `sitasirs_id_norm::swap_person_parts`.
+fn swap_authors_text(raw: &str) -> String {
+    let mut lines_out = Vec::new();
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let parsed = sitasirs_id_norm::parse_bibtex_author(trimmed);
+        let swapped = sitasirs_id_norm::swap_person_parts(&parsed);
+        let formatted = if !swapped.given_name.trim().is_empty()
+            && !swapped.family_name.trim().is_empty()
+        {
+            format!("{}, {}", swapped.family_name.trim(), swapped.given_name.trim())
+        } else if !swapped.family_name.trim().is_empty() {
+            swapped.family_name.trim().to_string()
+        } else {
+            swapped.given_name.trim().to_string()
+        };
+        if !formatted.is_empty() {
+            lines_out.push(formatted);
+        }
+    }
+    lines_out.join("\n")
 }

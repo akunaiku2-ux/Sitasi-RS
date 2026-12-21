@@ -130,7 +130,7 @@ impl WorkerHandle {
         let (tx_job, rx_job) = channel::<WorkerJob>();
         let (tx_evt, rx_evt) = channel::<WorkerEvent>();
 
-        thread::Builder::new()
+        if let Err(err) = thread::Builder::new()
             .name("sitasirs-lookup-worker".to_string())
             .spawn(move || {
                 let rt = tokio::runtime::Builder::new_multi_thread()
@@ -146,7 +146,9 @@ impl WorkerHandle {
                     ctx.request_repaint();
                 }
             })
-            .expect("gagal memulai thread worker SitasiRS");
+        {
+            eprintln!("Peringatan: gagal memulai thread worker SitasiRS: {err}");
+        }
 
         Self {
             tx: tx_job,

@@ -754,6 +754,34 @@ pub(crate) fn menu_item_tip(
     false
 }
 
+/// Ikon bantuan kompak `(?)` untuk menyembunyikan istilah teknis ke dalam *tooltip* bersih.
+pub(crate) fn info_help_dot(ui: &mut Ui, pal: &AppPalette, tooltip: &str) {
+    let sz = Vec2::splat(16.0);
+    let (rect, resp) = ui.allocate_exact_size(sz, Sense::hover());
+    let hovered = resp.hovered();
+    let bg = if hovered {
+        pal.accent_soft
+    } else {
+        pal.bg_sidebar
+    };
+    let stroke_c = if hovered { pal.accent } else { pal.border };
+    let text_c = if hovered {
+        pal.accent
+    } else {
+        pal.text_secondary
+    };
+    ui.painter()
+        .circle(rect.center(), 7.0, bg, Stroke::new(1.0, stroke_c));
+    ui.painter().text(
+        rect.center(),
+        Align2::CENTER_CENTER,
+        "?",
+        FontId::proportional(10.0),
+        text_c,
+    );
+    resp.on_hover_text(tooltip);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
