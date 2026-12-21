@@ -497,14 +497,10 @@ impl SitasiRsApp {
                     Pos2::new(slot_rect.right() - 4.0, slot_rect.top() + card_h),
                 );
 
-                let hov_t = ui.ctx().animate_bool_with_time(
-                    resp.id.with("card_h"),
-                    resp.hovered(),
-                    0.14,
-                );
-                let sel_t =
+                let hov_t =
                     ui.ctx()
-                        .animate_bool_with_time(resp.id.with("card_s"), is_sel, 0.16);
+                        .animate_bool_with_time(resp.id.with("card_h"), resp.hovered(), 0.14);
+                let sel_t = ui.ctx().animate_bool_with_time(resp.id.with("card_s"), is_sel, 0.16);
 
                 let base_bg = if self.cfg.theme == sitasirs_core_model::Theme::Dark {
                     mix_color(pal.bg_main, pal.bg_sidebar, 0.55)
@@ -593,8 +589,7 @@ impl SitasiRsApp {
                 );
 
                 // Baris 3: Micro-pill status verifikasi, PDF, retraksi, & chip DOI.
-                let pill_y =
-                    card_rect.bottom() - if self.cfg.compact_rows { 15.0 } else { 18.0 };
+                let pill_y = card_rect.bottom() - if self.cfg.compact_rows { 15.0 } else { 18.0 };
                 let mut px = x0;
 
                 // Pill status verifikasi.
@@ -622,11 +617,8 @@ impl SitasiRsApp {
 
                 // Pill PDF bila terlampir.
                 if rd.has_pdf {
-                    let pdf_galley = painter.layout_no_wrap(
-                        "PDF".to_string(),
-                        font_badge.clone(),
-                        pal.accent,
-                    );
+                    let pdf_galley =
+                        painter.layout_no_wrap("PDF".to_string(), font_badge.clone(), pal.accent);
                     let pdf_rect = Rect::from_min_size(
                         Pos2::new(px, pill_y - 9.0),
                         Vec2::new(pdf_galley.size().x + 24.0, 18.0),
