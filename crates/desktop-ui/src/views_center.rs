@@ -472,10 +472,15 @@ impl SitasiRsApp {
         let font_meta = FontId::proportional(11.4);
         let font_badge = FontId::proportional(10.3);
 
-        egui::ScrollArea::vertical()
+        let mut scroll_area = egui::ScrollArea::vertical()
             .id_salt("sitasi_refs_cards")
-            .auto_shrink([false, false])
-            .show_rows(ui, card_step, rows_data.len(), |ui, row_range| {
+            .auto_shrink([false, false]);
+        if let Some(r_idx) = self.pending_scroll_row.take() {
+            let view_h = ui.available_height().max(card_step);
+            let target_y = ((r_idx as f32 * card_step) - (view_h - card_step) * 0.5).max(0.0);
+            scroll_area = scroll_area.vertical_scroll_offset(target_y);
+        }
+        scroll_area.show_rows(ui, card_step, rows_data.len(), |ui, row_range| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 for idx in row_range {
                     let rd = &rows_data[idx];
@@ -664,15 +669,16 @@ impl SitasiRsApp {
                         px = ret_rect.right() + 7.0;
                     }
 
-                    // DOI chip ringkas di sisi kanan bila masih ada ruang.
+                    // DOI chip ringkas di sisi kanan bila masih ada ruang (hormati opsi `doi_as_url`).
                     let rem_w = card_rect.right() - pad_x - px;
                     if !rd.doi.is_empty() && rem_w > 90.0 {
-                        let doi_shown = ellipsize_text(
-                            painter,
-                            &format!("doi:{}", rd.doi),
-                            &font_badge,
-                            rem_w.min(260.0),
-                        );
+                        let doi_label = if self.cfg.doi_as_url {
+                            format!("https://doi.org/{}", rd.doi)
+                        } else {
+                            format!("doi:{}", rd.doi)
+                        };
+                        let doi_shown =
+                            ellipsize_text(painter, &doi_label, &font_badge, rem_w.min(260.0));
                         painter.text(
                             Pos2::new(card_rect.right() - pad_x, pill_y),
                             Align2::RIGHT_CENTER,

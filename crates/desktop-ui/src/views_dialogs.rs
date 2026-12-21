@@ -406,7 +406,15 @@ impl SitasiRsApp {
         let custom = self.layout.csl_styles_dir();
 
         if copy_now {
-            let refs_sel = self.picker_selected.clone();
+            let refs_sel: Vec<sitasirs_core_model::Reference> = if self.picker_selected.is_empty() {
+                self.picker_results
+                    .get(self.picker_cursor)
+                    .cloned()
+                    .into_iter()
+                    .collect()
+            } else {
+                self.picker_selected.clone()
+            };
             if refs_sel.is_empty() {
                 self.status_message =
                     "Pilih minimal satu referensi terlebih dahulu (klik '+' atau tekan Tab)."
@@ -424,8 +432,10 @@ impl SitasiRsApp {
                         match engine.format_citation(&inputs) {
                             Ok(ft) => {
                                 ctx.copy_text(ft.plain.clone());
-                                self.status_message =
-                                    format!("Sitasi disalin ke clipboard: {}", ft.plain);
+                                self.show_toast(format!(
+                                    "Sitasi disalin ke clipboard: {}",
+                                    ft.plain
+                                ));
                             }
                             Err(e) => self.status_message = format!("Gagal format sitasi: {e}"),
                         }

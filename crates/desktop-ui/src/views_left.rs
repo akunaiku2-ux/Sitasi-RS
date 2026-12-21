@@ -1,4 +1,4 @@
-//! Sidebar kiri bergaya Zotero/Mendeley: pohon koleksi bertingkat dengan indikator seleksi jelas,
+//! Sidebar navigasi kiri "Naskah": pohon koleksi bertingkat dengan indikator seleksi jelas,
 //! badge jumlah item dari cache (`refresh_sidebar`), menu konteks koleksi, dan target drag-and-drop.
 
 use egui::{Align, Align2, FontId, Layout, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2};
@@ -317,14 +317,23 @@ impl SitasiRsApp {
                                 }
                             }
                             if let Some(id) = del_sf_id {
-                                let _ = self.db.delete_smart_folder(&id);
-                                if matches!(&self.nav, NavSelection::Smart(cur) if *cur == id) {
-                                    self.navigate_to(NavSelection::All);
+                                match self.db.delete_smart_folder(&id) {
+                                    Ok(()) => {
+                                        if matches!(&self.nav, NavSelection::Smart(cur) if *cur == id)
+                                        {
+                                            self.navigate_to(NavSelection::All);
+                                        }
+                                        self.refresh_library_view();
+                                        self.show_toast(
+                                            crate::i18n::tr(ui_lang, "Smart Folder dihapus.")
+                                                .to_string(),
+                                        );
+                                    }
+                                    Err(e) => {
+                                        self.status_message =
+                                            format!("Gagal menghapus Smart Folder: {e}");
+                                    }
                                 }
-                                self.refresh_library_view();
-                                self.show_toast(
-                                    crate::i18n::tr(ui_lang, "Smart Folder dihapus.").to_string(),
-                                );
                             }
                         }
 

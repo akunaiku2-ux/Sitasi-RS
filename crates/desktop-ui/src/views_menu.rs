@@ -12,7 +12,7 @@ use crate::icons::{IconKind, paint_icon};
 use crate::state::{NavSelection, RightTab, ToolsTab};
 use crate::theme::palette_for;
 use crate::widgets::{
-    ellipsize_text, icon_tool_button, label_tool_button, menu_item, menu_item_tip, toolbar_divider,
+    ellipsize_text, label_tool_button, menu_item, menu_item_tip, toolbar_divider,
 };
 
 pub(crate) const EXPORT_FORMATS: [ReferenceFormat; 6] = [
@@ -44,8 +44,9 @@ impl SitasiRsApp {
             || !self.confirm_perm_delete_ids.is_empty()
     }
 
-    /// Title bar kustom setinggi `TITLE_BAR_HEIGHT` (33 px) untuk jendela `.with_decorations(false)`.
-    /// Area di luar 3 tombol kontrol jendela dapat digeser (drag native OS) dan klik ganda untuk maximize/restore.
+    /// Title bar kustom setinggi `TITLE_BAR_HEIGHT` (38 px) untuk jendela `.with_decorations(false)`.
+    /// Area di luar tombol Menu, pemilih CSL, dan 3 kontrol jendela dapat digeser (drag native OS)
+    /// serta diklik ganda untuk maximize/restore.
     pub(crate) fn ui_title_bar(&mut self, ui: &mut egui::Ui) {
         let lang = self.cfg.language;
         let pal = palette_for(self.cfg.theme);
@@ -54,13 +55,13 @@ impl SitasiRsApp {
         let btn_w = 46.0;
         let total_btn_w = btn_w * 3.0;
         let cy = rect.center().y;
-        let menu_zone_w = 104.0;
+        let menu_zone_w = 96.0;
 
         // Tombol "Menu" terpadu di sisi kiri titlebar (menggantikan menu bar klasik 7 kolom).
         // Memakai ikon vektor `IconKind::Menu` agar tajam di semua DPI tanpa risiko glyph hilang.
         let menu_rect = egui::Rect::from_min_max(
             egui::Pos2::new(rect.left() + 8.0, rect.top() + 6.0),
-            egui::Pos2::new(rect.left() + menu_zone_w - 8.0, rect.bottom() - 6.0),
+            egui::Pos2::new(rect.left() + menu_zone_w - 6.0, rect.bottom() - 6.0),
         );
         ui.scope_builder(egui::UiBuilder::new().max_rect(menu_rect), |ui| {
             ui.horizontal_centered(|ui| {
@@ -68,10 +69,13 @@ impl SitasiRsApp {
                     crate::widgets::mix_color(pal.bg_sidebar, pal.text_main, 0.06);
                 ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(1.0, pal.border);
                 ui.visuals_mut().widgets.hovered.weak_bg_fill = pal.row_hover;
+                ui.visuals_mut().widgets.hovered.bg_stroke =
+                    egui::Stroke::new(1.0, crate::widgets::mix_color(pal.border, pal.accent, 0.45));
                 ui.visuals_mut().widgets.open.weak_bg_fill = pal.row_hover;
-                ui.spacing_mut().button_padding = egui::vec2(22.0, 2.0);
+                ui.visuals_mut().widgets.open.bg_stroke = egui::Stroke::new(1.0, pal.accent);
+                ui.spacing_mut().button_padding = egui::vec2(18.0, 2.0);
                 let btn_resp = ui.menu_button(
-                    RichText::new(tr(lang, "Menu"))
+                    RichText::new(format!("  {}", tr(lang, "Menu")))
                         .size(12.0)
                         .color(pal.text_main),
                     |ui| {
@@ -90,7 +94,7 @@ impl SitasiRsApp {
                 paint_icon(
                     ui.painter(),
                     egui::Rect::from_center_size(
-                        egui::Pos2::new(r.left() + 12.0, r.center().y),
+                        egui::Pos2::new(r.left() + 14.0, r.center().y),
                         Vec2::new(13.5, 13.5),
                     ),
                     IconKind::Menu,
@@ -99,12 +103,12 @@ impl SitasiRsApp {
             });
         });
 
+        let style_zone_w = if rect.width() > 640.0 { 160.0 } else { 0.0 };
+        let drag_right =
+            (rect.right() - total_btn_w - style_zone_w).max(rect.left() + menu_zone_w + 50.0);
         let drag_rect = egui::Rect::from_min_max(
             egui::Pos2::new(rect.left() + menu_zone_w, rect.top()),
-            egui::Pos2::new(
-                (rect.right() - total_btn_w).max(rect.left() + menu_zone_w + 50.0),
-                rect.bottom(),
-            ),
+            egui::Pos2::new(drag_right, rect.bottom()),
         );
         let drag_resp = ui.interact(
             drag_rect,
@@ -128,13 +132,19 @@ impl SitasiRsApp {
             egui::Stroke::new(1.0, pal.border),
         );
 
+        let busy = self.worker.pending > 0 || self.sync_in_flight || self.pdf_analyze_in_flight;
+        let status_reserve = if drag_rect.width() > 360.0 {
+            116.0
+        } else {
+            16.0
+        };
         let title_str = format!("SitasiRS  ·  {}", self.current_nav_title());
         let tfont = egui::FontId::proportional(12.5);
         let shown_title = ellipsize_text(
             ui.painter(),
             &title_str,
             &tfont,
-            (drag_rect.width() - 220.0).max(40.0),
+            (drag_rect.width() - status_reserve - 20.0).max(40.0),
         );
         ui.painter().text(
             egui::Pos2::new(drag_rect.left() + 14.0, cy),
@@ -144,8 +154,7 @@ impl SitasiRsApp {
             pal.text_main,
         );
 
-        let busy = self.worker.pending > 0 || self.sync_in_flight || self.pdf_analyze_in_flight;
-        if drag_rect.width() > 380.0 {
+        if drag_rect.width() > 360.0 {
             let st_txt = if self.sync_in_flight {
                 tr(lang, "Menyinkronkan...")
             } else if busy {
@@ -155,19 +164,71 @@ impl SitasiRsApp {
             } else {
                 ""
             };
-            let style_chip = format!("CSL: {}", short_style_label(&self.cfg.csl_style_id));
-            let badge_txt = if st_txt.is_empty() {
-                style_chip
-            } else {
-                format!("{st_txt}   ·   {style_chip}")
-            };
-            ui.painter().text(
-                egui::Pos2::new(drag_rect.right() - 14.0, cy),
-                egui::Align2::RIGHT_CENTER,
-                badge_txt,
-                egui::FontId::proportional(11.0),
-                pal.text_secondary,
+            if !st_txt.is_empty() {
+                ui.painter().text(
+                    egui::Pos2::new(drag_rect.right() - 12.0, cy),
+                    egui::Align2::RIGHT_CENTER,
+                    st_txt,
+                    egui::FontId::proportional(11.0),
+                    pal.text_secondary,
+                );
+            }
+        }
+
+        // Pemilih gaya CSL interaktif (klik untuk langsung mengganti gaya sitasi aktif).
+        if style_zone_w > 0.0 {
+            let style_rect = egui::Rect::from_min_max(
+                egui::Pos2::new(drag_rect.right(), rect.top() + 6.0),
+                egui::Pos2::new(rect.right() - total_btn_w - 8.0, rect.bottom() - 6.0),
             );
+            let styles = self.available_styles.clone();
+            let style_chip = format!("CSL: {}", short_style_label(&self.cfg.csl_style_id));
+            ui.scope_builder(egui::UiBuilder::new().max_rect(style_rect), |ui| {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.visuals_mut().widgets.inactive.weak_bg_fill =
+                        crate::widgets::mix_color(pal.bg_sidebar, pal.accent, 0.09);
+                    ui.visuals_mut().widgets.inactive.bg_stroke =
+                        egui::Stroke::new(1.0, crate::widgets::mix_color(pal.border, pal.accent, 0.3));
+                    ui.visuals_mut().widgets.hovered.weak_bg_fill =
+                        crate::widgets::mix_color(pal.bg_sidebar, pal.accent, 0.16);
+                    ui.visuals_mut().widgets.open.weak_bg_fill =
+                        crate::widgets::mix_color(pal.bg_sidebar, pal.accent, 0.18);
+                    ui.spacing_mut().button_padding = egui::vec2(8.0, 2.0);
+                    ui.menu_button(
+                        RichText::new(style_chip).size(11.0).color(pal.accent),
+                        |ui| {
+                            ui.spacing_mut().button_padding = egui::vec2(8.0, 4.0);
+                            ui.set_min_width(250.0);
+                            for (id, label) in &styles {
+                                let active = self.cfg.csl_style_id == *id;
+                                if menu_item(
+                                    ui,
+                                    &pal,
+                                    if active { Some(IconKind::Check) } else { None },
+                                    label,
+                                    "",
+                                    true,
+                                ) {
+                                    self.set_csl_style_id(id);
+                                }
+                            }
+                            ui.separator();
+                            let custom_dir = self.layout.csl_styles_dir().display().to_string();
+                            if menu_item_tip(
+                                ui,
+                                &pal,
+                                Some(IconKind::FolderOpen),
+                                tr(lang, "Buka Folder Gaya Sitasi…"),
+                                "",
+                                true,
+                                &custom_dir,
+                            ) {
+                                self.open_folder_in_file_manager(&self.layout.csl_styles_dir());
+                            }
+                        },
+                    );
+                });
+            });
         }
 
         for idx in 0_usize..3 {
@@ -357,63 +418,6 @@ impl SitasiRsApp {
         }
     }
 
-    #[allow(dead_code)]
-    pub(crate) fn ui_menu_bar(&mut self, ui: &mut egui::Ui) {
-        let lang = self.cfg.language;
-        let pal = palette_for(self.cfg.theme);
-        egui::MenuBar::new().ui(ui, |ui| {
-            ui.spacing_mut().item_spacing.x = 8.0;
-            ui.spacing_mut().button_padding = egui::vec2(7.0, 0.0);
-            ui.visuals_mut().widgets.hovered.bg_fill = pal.row_hover;
-            ui.visuals_mut().widgets.open.bg_fill = pal.row_hover;
-            ui.menu_button(tr(lang, "Berkas"), |ui| self.menu_file(ui, &pal));
-            ui.menu_button(tr(lang, "Edit"), |ui| self.menu_edit(ui, &pal));
-            ui.menu_button(tr(lang, "Tampilan"), |ui| self.menu_view(ui, &pal));
-            ui.menu_button(tr(lang, "Koleksi"), |ui| self.menu_collection(ui, &pal));
-            ui.menu_button(tr(lang, "Word"), |ui| self.menu_word(ui, &pal));
-            ui.menu_button(tr(lang, "Alat"), |ui| self.menu_tools(ui, &pal));
-            ui.menu_button(tr(lang, "Bantuan"), |ui| self.menu_help(ui, &pal));
-
-            let avail = ui.available_width();
-            if avail > 190.0 {
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if icon_tool_button(
-                        ui,
-                        &pal,
-                        IconKind::Settings,
-                        tr(lang, "Pengaturan"),
-                        true,
-                        false,
-                    )
-                    .clicked()
-                    {
-                        self.open_settings_modal();
-                    }
-                    let style_txt = format!(
-                        "{}: {}",
-                        tr(lang, "Gaya"),
-                        short_style_label(&self.cfg.csl_style_id)
-                    );
-                    ui.add(
-                        egui::Label::new(
-                            RichText::new(style_txt)
-                                .size(12.0)
-                                .color(pal.text_secondary),
-                        )
-                        .truncate(),
-                    )
-                    .on_hover_text(format!(
-                        "{}: {} — {} > {}.",
-                        tr(lang, "Gaya sitasi aktif"),
-                        self.cfg.csl_style_id,
-                        tr(lang, "Tampilan"),
-                        tr(lang, "Gaya Sitasi (CSL)")
-                    ));
-                });
-            }
-        });
-    }
-
     fn menu_file(&mut self, ui: &mut egui::Ui, pal: &crate::theme::AppPalette) {
         let lang = self.cfg.language;
         if menu_item(
@@ -421,7 +425,7 @@ impl SitasiRsApp {
             pal,
             Some(IconKind::Globe),
             tr(lang, "Tambah via DOI / PMID / Judul…"),
-            "Ctrl+Shift+A",
+            "Ctrl+N",
             true,
         ) {
             self.open_quick_add_modal(None);
@@ -471,18 +475,16 @@ impl SitasiRsApp {
         ) {
             self.open_import_reference_picker();
         }
-        ui.menu_button(tr(lang, "Impor dari Zotero / Mendeley (.sqlite)…"), |ui| {
-            if menu_item(
-                ui,
-                pal,
-                Some(IconKind::Database),
-                tr(lang, "Buka Impor & Migrasi"),
-                "",
-                true,
-            ) {
-                self.open_tools_tab(ToolsTab::ImportMigrate);
-            }
-        });
+        if menu_item(
+            ui,
+            pal,
+            Some(IconKind::Database),
+            tr(lang, "Impor dari Zotero / Mendeley (.sqlite)…"),
+            "",
+            true,
+        ) {
+            self.open_tools_tab(ToolsTab::ImportMigrate);
+        }
         ui.separator();
 
         let ids = self.action_ids();
@@ -573,7 +575,7 @@ impl SitasiRsApp {
             pal,
             Some(IconKind::Settings),
             tr(lang, "Pengaturan…"),
-            "",
+            "Ctrl+,",
             true,
         ) {
             self.open_settings_modal();
@@ -811,17 +813,13 @@ impl SitasiRsApp {
                 }
             }
             ui.separator();
-            if menu_item_tip(
+            if menu_item(
                 ui,
                 pal,
                 Some(IconKind::FolderPlus),
                 tr(lang, "Koleksi Baru…"),
                 "",
-                has_sel,
-                tr(
-                    lang,
-                    "Pilih minimal satu referensi pada tabel tengah terlebih dahulu.",
-                ),
+                true,
             ) {
                 self.open_new_collection_dialog(None);
             }
@@ -992,6 +990,36 @@ impl SitasiRsApp {
             }
         });
         ui.separator();
+        let cards_active = self.list_view_mode == crate::state::ListViewMode::Cards;
+        if menu_item(
+            ui,
+            pal,
+            if cards_active {
+                Some(IconKind::Check)
+            } else {
+                Some(IconKind::LayoutCards)
+            },
+            tr(lang, "Tampilan Kartu Editorial"),
+            "",
+            true,
+        ) {
+            self.list_view_mode = crate::state::ListViewMode::Cards;
+        }
+        if menu_item(
+            ui,
+            pal,
+            if !cards_active {
+                Some(IconKind::Check)
+            } else {
+                Some(IconKind::LayoutTable)
+            },
+            tr(lang, "Tampilan Tabel Kompak"),
+            "",
+            true,
+        ) {
+            self.list_view_mode = crate::state::ListViewMode::Table;
+        }
+        ui.separator();
         if menu_item(
             ui,
             pal,
@@ -1000,7 +1028,7 @@ impl SitasiRsApp {
             } else {
                 None
             },
-            tr(lang, "Baris Tabel Compact (26 px)"),
+            tr(lang, "Tampilan Baris Padat"),
             "",
             true,
         ) {
@@ -1041,10 +1069,7 @@ impl SitasiRsApp {
             tr(lang, "Reset Semua Filter Pencarian"),
             "",
             self.has_active_filters(),
-            tr(
-                lang,
-                "Aksi ini belum dapat dijalankan pada konteks tampilan saat ini.",
-            ),
+            tr(lang, "Tidak ada filter atau pencarian yang aktif."),
         ) {
             self.reset_filters();
         }
@@ -1401,7 +1426,7 @@ impl SitasiRsApp {
             pal,
             Some(IconKind::Settings),
             tr(lang, "Pengaturan…"),
-            "",
+            "Ctrl+,",
             true,
         ) {
             self.open_settings_modal();
@@ -1471,7 +1496,7 @@ impl SitasiRsApp {
             if label_tool_button(ui, &pal, IconKind::Globe, tr(lang, "Quick Add"), true, true)
                 .on_hover_text(tr(
                     lang,
-                    "Tambah referensi dari DOI, PMID, URL DOI, atau judul artikel (Ctrl+Shift+A)",
+                    "Tambah referensi dari DOI, PMID, URL DOI, atau judul artikel (Ctrl+N / Ctrl+Shift+A)",
                 ))
                 .clicked()
             {
@@ -1657,7 +1682,7 @@ impl SitasiRsApp {
 
             if has_sel && ui.available_width() > 230.0 {
                 ui.label(
-                    RichText::new(format!("{} {}", self.checked_ids.len().max(1), tr(lang, "dipilih")))
+                    RichText::new(format!("{} {}", ids.len(), tr(lang, "dipilih")))
                         .size(12.0)
                         .color(pal.accent),
                 );
@@ -1745,7 +1770,7 @@ impl SitasiRsApp {
         let sc_redo = KeyboardShortcut::new(Modifiers::COMMAND, Key::Y);
         let sc_redo2 = KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::SHIFT, Key::Z);
 
-        if consume(sc_search) || consume(sc_search_k) {
+        if (consume(sc_search) || consume(sc_search_k)) && !self.any_modal_open() {
             self.focus_search_requested = true;
         }
         if consume(sc_settings) && !self.picker_open {
@@ -1782,10 +1807,12 @@ impl SitasiRsApp {
                 }
                 if ctx.input(|i| i.key_pressed(Key::Delete)) {
                     let ids = self.action_ids();
-                    if matches!(self.nav, NavSelection::Trash) {
-                        self.confirm_perm_delete_ids = ids;
-                    } else {
-                        self.move_ids_to_trash(&ids);
+                    if !ids.is_empty() {
+                        if matches!(self.nav, NavSelection::Trash) {
+                            self.confirm_perm_delete_ids = ids;
+                        } else {
+                            self.move_ids_to_trash(&ids);
+                        }
                     }
                 }
             }
@@ -1797,12 +1824,34 @@ impl SitasiRsApp {
         }
 
         if ctx.input(|i| i.key_pressed(Key::Escape)) {
-            if self.shortcuts_open {
-                self.shortcuts_open = false;
+            if !self.confirm_perm_delete_ids.is_empty() {
+                self.confirm_perm_delete_ids.clear();
+            } else if self.empty_trash_confirm_open {
+                self.empty_trash_confirm_open = false;
+            } else if self.delete_collection_confirm.is_some() {
+                self.delete_collection_confirm = None;
+            } else if self.rename_collection_open {
+                self.rename_collection_open = false;
+            } else if self.new_collection_dialog_open {
+                self.new_collection_dialog_open = false;
             } else if self.smart_folder_dialog_open {
                 self.smart_folder_dialog_open = false;
+            } else if self.shortcuts_open {
+                self.shortcuts_open = false;
             } else if self.about_open {
                 self.about_open = false;
+            } else if self.quick_add_dialog_open {
+                self.quick_add_dialog_open = false;
+            } else if self.manual_add_open {
+                self.manual_add_open = false;
+            } else if self.verify.open {
+                self.verify.open = false;
+            } else if self.merger_open {
+                self.merger_open = false;
+            } else if self.tools.open {
+                self.tools.open = false;
+            } else if self.pdf_reader.open {
+                self.pdf_reader.open = false;
             } else if self.settings_open && !self.picker_open {
                 self.settings_open = false;
                 self.settings_draft = self.cfg.clone();

@@ -595,6 +595,11 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Pengaturan (Ctrl+,)" => "Settings (Ctrl+,)",
             "Tampilan Kartu Editorial" => "Editorial Cards view",
             "Tampilan Tabel Kompak" => "Compact Table view",
+            "Tampilan Baris Padat" => "Compact row density",
+            "Tidak ada filter atau pencarian yang aktif." => "No active search or filters.",
+            "Tambah referensi dari DOI, PMID, URL DOI, atau judul artikel (Ctrl+N / Ctrl+Shift+A)" => {
+                "Add reference from DOI, PMID, DOI URL, or article title (Ctrl+N / Ctrl+Shift+A)"
+            }
             "Tema: Terang → Gelap" => "Theme: Light → Dark",
             "Tema: Gelap → Sepia" => "Theme: Dark → Sepia",
             "Tema: Sepia → Terang" => "Theme: Sepia → Light",
