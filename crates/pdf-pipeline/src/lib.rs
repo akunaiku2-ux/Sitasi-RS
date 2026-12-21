@@ -16,6 +16,7 @@
 mod naming;
 mod pdfium_layer;
 mod score;
+mod xmp;
 
 pub use naming::{
     build_pdf_stem_from_template, sanitize_windows_stem, truncate_stem_for_max_path,
@@ -30,6 +31,7 @@ pub use score::{
     ConfidenceAssessment, clean_title_hint, detect_scanned_from_text, is_junk_pdf_info_title,
     score_pdf_metadata_match,
 };
+pub use xmp::{XmpMetadata, extract_xmp_metadata};
 
 use std::fs;
 use std::path::Path;
@@ -177,12 +179,19 @@ pub fn extract_local_from_bytes_with_pdfium(
         None => pdfium_layer::extract_via_default_runtime(bytes).ok(),
     };
 
+    let xmp_meta = xmp::extract_xmp_metadata(bytes);
     let (page_count, info_title, info_author, info_subject, info_keywords, t1, t2, links, pdfium_error) =
         match &raw_pdf_data {
             Some(d) => (
                 d.page_count,
-                d.info_title.clone(),
-                d.info_author.clone(),
+                d.info_title.clone().or_else(|| xmp_meta.title.clone()),
+                d.info_author.clone().or_else(|| {
+                    if xmp_meta.authors.is_empty() {
+                        None
+                    } else {
+                        Some(xmp_meta.authors.join("; "))
+                    }
+                }),
                 d.info_subject.clone(),
                 d.info_keywords.clone(),
                 d.text_page_1.clone(),
@@ -192,15 +201,19 @@ pub fn extract_local_from_bytes_with_pdfium(
             ),
             None => (
                 0,
-                None,
-                None,
+                xmp_meta.title.clone(),
+                if xmp_meta.authors.is_empty() {
+                    None
+                } else {
+                    Some(xmp_meta.authors.join("; "))
+                },
                 None,
                 None,
                 String::new(),
                 String::new(),
                 Vec::new(),
                 Some(
-                    "Library PDFium tidak terdeteksi atau PDF rusak; metadata diambil dari nama berkas saja. Pastikan pdfium.dll ada di samping aplikasi."
+                    "Mesin PDFium tidak dapat memuat isi PDF atau berkas rusak; metadata diambil dari XMP/nama berkas."
                         .to_string(),
                 ),
             ),
@@ -209,7 +222,7 @@ pub fn extract_local_from_bytes_with_pdfium(
     let text_pages_1_2 = sitasirs_id_norm::clean_pdf_hyphenation(&format!("{t1}\n{t2}"));
     let is_scanned = page_count > 0 && detect_scanned_from_text(&format!("{t1}{t2}"), page_count);
 
-    // Kumpulkan DOI dari URI link halaman 1 DAN teks halaman 1 (konteks HeaderOrTitle/BodyText),
+    // Kumpulkan DOI dari URI link halaman 1, metadata XMP, DAN teks halaman 1 (konteks HeaderOrTitle/BodyText),
     // BUKAN dari bagian daftar pustaka!
     let mut non_biblio_text = String::new();
     for line in text_pages_1_2.lines() {
@@ -231,6 +244,11 @@ pub fn extract_local_from_bytes_with_pdfium(
             if !link_dois.contains(&d) {
                 link_dois.push(d);
             }
+        }
+    }
+    for d in &xmp_meta.dois {
+        if !link_dois.contains(d) {
+            link_dois.push(d.clone());
         }
     }
     let text_cands = extract_doi_candidates(&non_biblio_text);

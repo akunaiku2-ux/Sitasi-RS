@@ -1364,10 +1364,20 @@ impl SitasiRsApp {
 
                     ToolsTab::TravelingLibrary => {
                         ui.label("Impor Traveling Library dari Berkas .docx (Zotero, Mendeley Desktop, atau SitasiRS)");
-                        ui.colored_label(
-                            pal.text_secondary,
-                            "Membaca itemData di dalam field ADDIN CSL_CITATION pada file .docx sehingga metadata literatur tersimpan lengkap dapat diambil walau Anda tidak memiliki database asli penulisnya!",
-                        );
+                        ui.horizontal(|ui| {
+                            ui.label(
+                                egui::RichText::new(tr(
+                                    lang,
+                                    "Membaca metadata sitasi tertanam di dalam berkas .docx sehingga daftar literatur tetap dapat diimpor tanpa database asli penulis.",
+                                ))
+                                .color(pal.text_secondary),
+                            );
+                            crate::widgets::info_help_dot(
+                                ui,
+                                &pal,
+                                "Mendukung field sitasi standar dari Zotero, Mendeley Desktop, dan SitasiRS (itemData / CSL JSON).",
+                            );
+                        });
                         ui.horizontal(|ui| {
                             ui.add(
                                 egui::TextEdit::singleline(&mut self.tools.travel_input)
@@ -1488,10 +1498,20 @@ impl SitasiRsApp {
 
                     ToolsTab::ImportMigrate => {
                         ui.label(tr(lang, "Impor Berkas"));
-                        ui.colored_label(
-                            pal.text_secondary,
-                            "Format didukung: BibTeX (.bib), RIS (.ris), EndNote Tagged (.enw), PubMed (.nbib), CSL-JSON (.json), Hayagriva YAML (.yml/.yaml), serta file .pdf.",
-                        );
+                        ui.horizontal(|ui| {
+                            ui.label(
+                                egui::RichText::new(tr(
+                                    lang,
+                                    "Format didukung: BibTeX (.bib), RIS (.ris), EndNote (.enw), PubMed (.nbib), JSON (.json), YAML (.yml/.yaml), serta PDF (.pdf).",
+                                ))
+                                .color(pal.text_secondary),
+                            );
+                            crate::widgets::info_help_dot(
+                                ui,
+                                &pal,
+                                "Mendukung CSL-JSON (.json) dan Hayagriva YAML (.yml/.yaml) untuk alur kerja Pandoc/Typst.",
+                            );
+                        });
                         ui.horizontal(|ui| {
                             ui.add(
                                 egui::TextEdit::singleline(&mut self.tools.import_path)
@@ -2096,7 +2116,12 @@ impl SitasiRsApp {
                                 );
                                 ui.end_row();
 
-                                settings_label_cell(ui, &pal, tr(lang, "Auto-sync Hayagriva (.yml)"));
+                                settings_label_tip_cell(
+                                    ui,
+                                    &pal,
+                                    tr(lang, "Auto-sync YAML (.yml)"),
+                                    "Format bibliografi YAML (Hayagriva) yang kompatibel dengan Typst dan Pandoc.",
+                                );
                                 bool_setting_cell(
                                     ui,
                                     &pal,
@@ -2267,6 +2292,23 @@ fn settings_label_cell(ui: &mut egui::Ui, pal: &crate::theme::AppPalette, text: 
         text,
         egui::FontId::proportional(12.5),
         pal.text_main,
+    );
+}
+
+fn settings_label_tip_cell(
+    ui: &mut egui::Ui,
+    pal: &crate::theme::AppPalette,
+    text: &str,
+    tooltip: &str,
+) {
+    ui.allocate_ui_with_layout(
+        egui::vec2(SETTINGS_LABEL_W, SETTINGS_ROW_H),
+        egui::Layout::left_to_right(egui::Align::Center),
+        |ui| {
+            ui.spacing_mut().item_spacing.x = 6.0;
+            ui.label(egui::RichText::new(text).size(12.5).color(pal.text_main));
+            crate::widgets::info_help_dot(ui, pal, tooltip);
+        },
     );
 }
 

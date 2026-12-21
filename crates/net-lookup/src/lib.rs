@@ -173,19 +173,20 @@ fn clean_email(email: &str) -> Option<String> {
     if domain_ok { Some(t.to_string()) } else { None }
 }
 
+fn is_example_email(email: &str) -> bool {
+    let lower = email.to_ascii_lowercase();
+    lower.ends_with("@example.com")
+        || lower.ends_with("@example.org")
+        || lower.ends_with("@example.net")
+}
+
 /// Menentukan apakah email boleh dikirim ke server Unpaywall API asli (`example.com` RFC 2606 ditolak
 /// di server nyata, tetapi diizinkan ketika endpoint diarahkan ke mock lokal `127.0.0.1`).
 pub fn unpaywall_email_for_server(email: &str, unpaywall_base: &str) -> Option<String> {
     let clean = clean_email(email)?;
     let is_mock_host = unpaywall_base.contains("127.0.0.1") || unpaywall_base.contains("localhost");
-    if !is_mock_host {
-        let lower = clean.to_ascii_lowercase();
-        if lower.ends_with("@example.com")
-            || lower.ends_with("@example.org")
-            || lower.ends_with("@example.net")
-        {
-            return None;
-        }
+    if !is_mock_host && is_example_email(&clean) {
+        return None;
     }
     Some(clean)
 }
@@ -325,19 +326,42 @@ impl LookupClient {
         if let Ok(v) = HeaderValue::from_str(accept) {
             map.insert(ACCEPT, v);
         }
-        if let Ok(v) = HeaderValue::from_str(&format!("{SITASIRS_USER_AGENT} (Rust)")) {
+        let ua = if let Some(email) = clean_email(&self.creds().polite_pool_email) {
+            if !is_example_email(&email) || self.is_local_mock(url) {
+                format!("{SITASIRS_USER_AGENT} (mailto:{email}; Rust)")
+            } else {
+                format!("{SITASIRS_USER_AGENT} (Rust)")
+            }
+        } else {
+            format!("{SITASIRS_USER_AGENT} (Rust)")
+        };
+        if let Ok(v) = HeaderValue::from_str(&ua) {
             map.insert(USER_AGENT, v);
         }
-        // OpenAlex API key (header Authorization Bearer diutamakan bila diisi).
+        let parsed_url = url::Url::parse(url).ok();
+        let host_low = parsed_url
+            .as_ref()
+            .and_then(url::Url::host_str)
+            .map(str::to_ascii_lowercase)
+            .unwrap_or_default();
+        let path_str = parsed_url.as_ref().map(url::Url::path).unwrap_or_default();
+        let is_local = host_low == "127.0.0.1" || host_low == "localhost";
+
+        // OpenAlex API key: hanya kirim ke host `api.openalex.org` (atau mock lokal `/openalex`).
         let key = self.creds().openalex_api_key.trim();
-        if !key.is_empty() && url.contains("/openalex") {
+        let is_openalex_target =
+            host_low == "api.openalex.org" || (is_local && path_str.contains("/openalex"));
+        if !key.is_empty() && is_openalex_target {
             if let Ok(v) = HeaderValue::from_str(&format!("Bearer {key}")) {
                 map.insert(AUTHORIZATION, v);
             }
         }
-        // Semantic Scholar API key.
+        // Semantic Scholar API key: hanya kirim ke host `api.semanticscholar.org` (atau mock lokal)
+        // agar kunci tidak pernah bocor ke halaman penerbit/OJS yang path-nya kebetulan memuat `/paper/`.
         let s2 = self.creds().semantic_scholar_api_key.trim();
-        if !s2.is_empty() && url.contains("/paper/") {
+        let is_s2_target =
+            host_low == "api.semanticscholar.org" || (is_local && path_str.contains("/paper/"));
+        if !s2.is_empty() && is_s2_target {
             if let Ok(name) = "x-api-key".parse::<reqwest::header::HeaderName>() {
                 if let Ok(v) = HeaderValue::from_str(s2) {
                     map.insert(name, v);
@@ -504,11 +528,16 @@ impl LookupClient {
             input: raw_doi.to_string(),
         })?;
 
-        let cr_url = format!(
+        let mut cr_url = format!(
             "{}/works/{}",
             self.endpoints_ref().crossref_base.trim_end_matches('/'),
             encode_path_segment(&doi)
         );
+        if let Some(email) = clean_email(&self.creds().polite_pool_email) {
+            if !is_example_email(&email) || self.is_local_mock(&cr_url) {
+                cr_url.push_str(&format!("?mailto={}", encode_query_value(&email)));
+            }
+        }
         let ck = cache_key("crossref_doi", &doi);
         match self.get_json_value(&cr_url, Some(&ck)).await {
             Ok(v) => {
@@ -599,11 +628,15 @@ impl LookupClient {
     }
 
     async fn search_openalex_by_title(&self, title: &str) -> Result<Vec<Value>, LookupError> {
-        let url = format!(
+        let mut url = format!(
             "{}/works?search={}&per-page=5",
             self.endpoints_ref().openalex_base.trim_end_matches('/'),
             encode_query_value(title)
         );
+        let key_str = self.creds().openalex_api_key.trim();
+        if !key_str.is_empty() {
+            url.push_str(&format!("&api_key={}", encode_query_value(key_str)));
+        }
         let v = self.get_json_value(&url, None).await?;
         Ok(v.get("results")
             .and_then(Value::as_array)
@@ -857,9 +890,29 @@ pub fn detect_identifier_input(raw: &str) -> Option<IdentifierKind> {
         // Pastikan bukan hanya kebetulan kata biasa: DOI valid selalu dimulai `10.` dan punya `/`.
         return Some(IdentifierKind::Doi(d));
     }
-    // 2. arXiv bila mengandung pola arxiv / penanda arXiv atau format 4 digit.4 digit.
+    // 2. arXiv bila mengandung pola arxiv / penanda arXiv atau format modern polos `YYMM.NNNN(N)(vN)?`.
     let low = trimmed.to_ascii_lowercase();
-    if low.contains("arxiv") {
+    let looks_like_bare_arxiv = {
+        let base = low
+            .split_once('v')
+            .map(|(l, r)| {
+                if !r.is_empty() && r.bytes().all(|b| b.is_ascii_digit()) {
+                    l
+                } else {
+                    low.as_str()
+                }
+            })
+            .unwrap_or(low.as_str());
+        if let Some((ym, seq)) = base.split_once('.') {
+            ym.len() == 4
+                && ym.bytes().all(|b| b.is_ascii_digit())
+                && (4..=5).contains(&seq.len())
+                && seq.bytes().all(|b| b.is_ascii_digit())
+        } else {
+            false
+        }
+    };
+    if low.contains("arxiv") || looks_like_bare_arxiv {
         if let Some(a) = normalize_arxiv_id(trimmed) {
             return Some(IdentifierKind::Arxiv(a));
         }
@@ -909,13 +962,20 @@ impl LookupClient {
     }
 
     /// Lookup metadata lengkap satu referensi (Crossref/DataCite + opsional enrich OpenAlex bila `enrich_oa` true).
+    /// Hanya pencocokan melalui pengenal resmi (DOI/ISBN/PMID/arXiv) yang langsung berstatus `Verified`;
+    /// pencarian judul *fuzzy* berstatus `NeedsReview` agar pengguna tetap mengonfirmasi.
     pub async fn lookup_complete(
         &self,
         raw: &str,
         enrich_oa: bool,
     ) -> Result<Reference, LookupError> {
+        let is_identifier = detect_identifier_input(raw).is_some();
         let mut r = self.lookup_identifier(raw).await?;
-        r.verification_status = sitasirs_core_model::VerificationStatus::Verified;
+        r.verification_status = if is_identifier {
+            sitasirs_core_model::VerificationStatus::Verified
+        } else {
+            sitasirs_core_model::VerificationStatus::NeedsReview
+        };
         if enrich_oa && r.metadata_source == MetadataSource::Crossref {
             let _ = self.enrich_with_openalex(&mut r).await;
         }

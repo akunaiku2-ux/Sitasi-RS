@@ -581,3 +581,55 @@ async fn response_size_limit_blocks_oversized_payloads() {
     );
     let _ = PathBuf::new();
 }
+
+#[test]
+fn api_keys_are_host_scoped_and_bare_arxiv_detected() {
+    let creds = LookupCredentials {
+        polite_pool_email: "researcher@example.edu".to_string(),
+        openalex_api_key: "oa-secret-test".to_string(),
+        semantic_scholar_api_key: "s2-secret-test".to_string(),
+    };
+    let client = LookupClient::with_endpoints(creds, LookupEndpoints::default(), None, None, None)
+        .expect("client");
+
+    // OpenAlex Bearer dikirim ke api.openalex.org, bukan ke host lain.
+    let oa_h = client.extra_headers(
+        "https://api.openalex.org/works?search=test",
+        "application/json",
+    );
+    assert_eq!(
+        oa_h.get(reqwest::header::AUTHORIZATION)
+            .and_then(|v| v.to_str().ok()),
+        Some("Bearer oa-secret-test")
+    );
+    let other_h = client.extra_headers("https://jurnal-asing.test/paper/123", "text/html");
+    assert!(other_h.get(reqwest::header::AUTHORIZATION).is_none());
+    assert!(
+        other_h.get("x-api-key").is_none(),
+        "x-api-key Semantic Scholar dilarang bocor ke situs pihak ketiga ber-path /paper/"
+    );
+
+    let s2_h = client.extra_headers(
+        "https://api.semanticscholar.org/graph/v1/paper/DOI:10.1234/abc",
+        "application/json",
+    );
+    assert_eq!(
+        s2_h.get("x-api-key").and_then(|v| v.to_str().ok()),
+        Some("s2-secret-test")
+    );
+    assert!(
+        s2_h.get(reqwest::header::USER_AGENT)
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|u| u.contains("mailto:researcher@example.edu"))
+    );
+
+    assert!(matches!(
+        crate::detect_identifier_input("2301.12345"),
+        Some(crate::IdentifierKind::Arxiv(id)) if id == "2301.12345"
+    ));
+    assert!(matches!(
+        crate::detect_identifier_input("2405.01234v2"),
+        Some(crate::IdentifierKind::Arxiv(id)) if id == "2405.01234"
+    ));
+    assert!(crate::detect_identifier_input("12345").is_some()); // PMID
+}

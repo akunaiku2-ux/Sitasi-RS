@@ -47,10 +47,8 @@ pub fn sanitize_windows_stem(raw: &str) -> String {
     let filtered: String = raw
         .chars()
         .filter(|c| !WINDOWS_ILLEGAL.contains(c) && !c.is_control() && (*c as u32) >= 0x20)
-        .map(|c| if c == ':' { '_' } else { c })
         .collect();
     let cleaned = filtered
-        .replace(['/', '\\'], "_")
         .trim_matches(|c: char| c == ' ' || c == '.' || c == '\t')
         .to_string();
     let compact = cleaned.split_whitespace().collect::<Vec<_>>().join("_");

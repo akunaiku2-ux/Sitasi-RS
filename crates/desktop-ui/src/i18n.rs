@@ -504,6 +504,17 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Salinan bibliografi diperbarui otomatis sesuai opsi di bawah setiap kali pustaka berubah." => {
                 "Bibliography copies are updated automatically according to the options below whenever the library changes."
             }
+            "Auto-sync YAML (.yml)" => "Auto-sync YAML (.yml)",
+            "Balik urutan nama depan dan belakang setiap baris penulis." => {
+                "Swap first and last name order on each author line."
+            }
+            "Format didukung: BibTeX (.bib), RIS (.ris), EndNote (.enw), PubMed (.nbib), JSON (.json), YAML (.yml/.yaml), serta PDF (.pdf)." => {
+                "Supported formats: BibTeX (.bib), RIS (.ris), EndNote (.enw), PubMed (.nbib), JSON (.json), YAML (.yml/.yaml), and PDF (.pdf)."
+            }
+            "Membaca metadata sitasi tertanam di dalam berkas .docx sehingga daftar literatur tetap dapat diimpor tanpa database asli penulis." => {
+                "Reads embedded citation metadata inside .docx files so references can be imported without the author's original database."
+            }
+            "Tukar Nama" => "Swap Name",
             "Satu nama penulis per baris (contoh: Mukhlis, A.)." => {
                 "One author per line (for example: Mukhlis, A.)."
             }

@@ -131,12 +131,9 @@ pub fn message_for_guidance(g: &ElevationGuidance) -> Option<String> {
 }
 
 /// Mengecek apakah kode HRESULT merupakan penolakan panggilan karena Word sedang sibuk (`RPC_E_CALL_REJECTED`
-/// `0x80010001`, `RPC_E_SERVERCALL_RETRYLATER` `0x8001010A`, `RPC_E_SERVER_DIED` tidak diulang, dialog modal).
+/// `0x80010001`, `RPC_E_SERVERCALL_RETRYLATER` `0x8001010A`, `RPC_E_SERVERCALL_REJECTED` `0x8001010B`).
 pub fn is_retryable_busy_hresult_code(code_u32: u32) -> bool {
-    matches!(
-        code_u32,
-        0x8001_0001 | 0x8001_010A | 0x8001_010B | 0x8004_0171
-    )
+    matches!(code_u32, 0x8001_0001 | 0x8001_010A | 0x8001_010B)
 }
 
 /// Kebijakan *retry* terbatas dengan backoff linear halus — tidak pernah mengulang tanpa batas (`§8.2`).
@@ -163,6 +160,29 @@ impl RetryPolicy {
             .base_delay_ms
             .saturating_mul(u64::from(attempt_index_zero_based) + 1);
         Duration::from_millis(raw.min(self.max_delay_ms.max(self.base_delay_ms)))
+    }
+}
+
+/// Menjalankan `op` dengan pengulangan terbatas hanya saat mengembalikan `WordPortError::BusyOrRejected`.
+pub fn run_with_retry<T, F>(policy: RetryPolicy, mut op: F) -> Result<T, WordPortError>
+where
+    F: FnMut() -> Result<T, WordPortError>,
+{
+    let total = policy.max_attempts.max(1);
+    let mut attempt = 0_u32;
+    loop {
+        match op() {
+            Ok(v) => return Ok(v),
+            Err(WordPortError::BusyOrRejected(msg)) if attempt + 1 < total => {
+                let delay = policy.delay_for_attempt(attempt);
+                if !delay.is_zero() {
+                    std::thread::sleep(delay);
+                }
+                attempt += 1;
+                let _ = msg;
+            }
+            Err(e) => return Err(e),
+        }
     }
 }
 
@@ -486,11 +506,38 @@ mod tests {
     fn backoff_and_uipi_rules_are_sane() {
         assert!(is_retryable_busy_hresult_code(0x8001_0001));
         assert!(is_retryable_busy_hresult_code(0x8001_010A));
+        assert!(is_retryable_busy_hresult_code(0x8001_010B));
+        assert!(!is_retryable_busy_hresult_code(0x8004_0171));
         assert!(!is_retryable_busy_hresult_code(0x8000_7005)); // E_ACCESSDENIED tidak diulang
 
         let p = RetryPolicy::default();
         assert!(p.delay_for_attempt(0) < p.delay_for_attempt(3));
         assert!(p.delay_for_attempt(100) <= Duration::from_millis(p.max_delay_ms));
+
+        let fast = RetryPolicy {
+            max_attempts: 3,
+            base_delay_ms: 0,
+            max_delay_ms: 0,
+        };
+        let mut calls = 0_u32;
+        let ok_after_retry = run_with_retry(fast, || {
+            calls += 1;
+            if calls < 3 {
+                Err(WordPortError::BusyOrRejected("sibuk".to_string()))
+            } else {
+                Ok(42_i32)
+            }
+        });
+        assert_eq!(ok_after_retry.ok(), Some(42));
+        assert_eq!(calls, 3);
+
+        let mut fatal_calls = 0_u32;
+        let fatal = run_with_retry(fast, || -> Result<(), WordPortError> {
+            fatal_calls += 1;
+            Err(WordPortError::NotRunning("tidak aktif".to_string()))
+        });
+        assert!(matches!(fatal, Err(WordPortError::NotRunning(_))));
+        assert_eq!(fatal_calls, 1);
 
         assert_eq!(
             elevation_guidance(true, false),
