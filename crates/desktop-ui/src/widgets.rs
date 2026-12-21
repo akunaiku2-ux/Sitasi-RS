@@ -760,7 +760,7 @@ pub(crate) fn info_help_dot(ui: &mut Ui, pal: &AppPalette, tooltip: &str) {
     let (rect, resp) = ui.allocate_exact_size(sz, Sense::hover());
     let hovered = resp.hovered();
     let bg = if hovered {
-        pal.accent_soft
+        mix_color(pal.bg_sidebar, pal.accent, 0.16)
     } else {
         pal.bg_sidebar
     };
