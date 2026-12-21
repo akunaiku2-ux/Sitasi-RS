@@ -500,7 +500,9 @@ impl SitasiRsApp {
                 let hov_t =
                     ui.ctx()
                         .animate_bool_with_time(resp.id.with("card_h"), resp.hovered(), 0.14);
-                let sel_t = ui.ctx().animate_bool_with_time(resp.id.with("card_s"), is_sel, 0.16);
+                let sel_t = ui
+                    .ctx()
+                    .animate_bool_with_time(resp.id.with("card_s"), is_sel, 0.16);
 
                 let base_bg = if self.cfg.theme == sitasirs_core_model::Theme::Dark {
                     mix_color(pal.bg_main, pal.bg_sidebar, 0.55)
