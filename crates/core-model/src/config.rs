@@ -152,6 +152,15 @@ pub struct AppConfig {
     /// Minimalkan ke system tray saat tombol tutup ditekan (agar hotkey Word tetap aktif dan hemat CPU).
     #[serde(default = "default_true")]
     pub minimize_to_tray: bool,
+    /// Bila `false` (default) daftar referensi memakai tampilan Kartu Editorial; bila `true` memakai Tabel Kompak.
+    #[serde(default)]
+    pub compact_table_view: bool,
+    /// Status tampil panel navigasi kiri (default `true`).
+    #[serde(default = "default_true")]
+    pub show_left_panel: bool,
+    /// Status tampil panel detail kanan (default `true`).
+    #[serde(default = "default_true")]
+    pub show_right_panel: bool,
 }
 
 impl Default for AppConfig {
@@ -178,6 +187,9 @@ impl Default for AppConfig {
             auto_sync_yml: false,
             compact_rows: false,
             minimize_to_tray: true,
+            compact_table_view: false,
+            show_left_panel: true,
+            show_right_panel: true,
         }
     }
 }
@@ -297,6 +309,28 @@ mod tests {
         let (cfg, warn) = load_config(&dir);
         assert_eq!(cfg, AppConfig::default());
         assert!(warn.is_some());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn legacy_config_defaults_layout_fields_cleanly() {
+        let dir = std::env::temp_dir().join(format!(
+            "sitasirs-cfg-legacy-{}",
+            crate::generate_short_id()
+        ));
+        fs::create_dir_all(&dir).expect("temp dir");
+        fs::write(
+            dir.join("config.toml"),
+            "theme = \"dark\"\ncompact_rows = true\n",
+        )
+        .expect("tulis legacy config");
+        let (cfg, warn) = load_config(&dir);
+        assert!(warn.is_none());
+        assert_eq!(cfg.theme, Theme::Dark);
+        assert!(cfg.compact_rows);
+        assert!(!cfg.compact_table_view);
+        assert!(cfg.show_left_panel);
+        assert!(cfg.show_right_panel);
         let _ = fs::remove_dir_all(&dir);
     }
 }

@@ -31,7 +31,7 @@ SitasiRS didistribusikan sebagai arsip portabel `.zip` 64-bit yang dapat langsun
 Untuk mencocokkan nilai *hash* SHA-256 berkas unduhan di PowerShell:
 
 ```powershell
-Get-FileHash .\SitasiRS-v0.6.0-windows-x64-portable.zip -Algorithm SHA256
+Get-FileHash .\SitasiRS-v0.7.0-windows-x64-portable.zip -Algorithm SHA256
 ```
 
 Jika Windows SmartScreen menampilkan peringatan karena aplikasi belum menggunakan sertifikat *code-signing* komersial, pilih **More info → Run anyway** setelah memastikan asal unduhan dari repositori resmi ini.

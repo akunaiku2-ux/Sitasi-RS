@@ -206,6 +206,13 @@ impl SitasiRsApp {
         let (htx, hrx) = channel::<()>();
 
         let scope_refs = db.list_references(ListScope::All).unwrap_or_default();
+        let init_show_left = cfg.show_left_panel;
+        let init_show_right = cfg.show_right_panel;
+        let init_list_mode = if cfg.compact_table_view {
+            ListViewMode::Table
+        } else {
+            ListViewMode::Cards
+        };
         let mut app = Self {
             data_root: data_root.clone(),
             is_portable,
@@ -270,9 +277,9 @@ impl SitasiRsApp {
             settings_open: false,
             settings_epoch: 0,
             status_message: warn_cfg.unwrap_or_else(|| "SitasiRS siap digunakan.".to_string()),
-            show_left_panel: true,
-            show_right_panel: true,
-            list_view_mode: ListViewMode::Cards,
+            show_left_panel: init_show_left,
+            show_right_panel: init_show_right,
+            list_view_mode: init_list_mode,
             sidebar_sec_library: true,
             sidebar_sec_collections: true,
             sidebar_sec_smart: true,
@@ -584,9 +591,13 @@ impl SitasiRsApp {
                         format!("Referensi tersimpan, tetapi tag gagal disimpan: {e}");
                 }
                 if let Some(cid) = &target_cid {
-                    let _ = self
+                    if let Err(e) = self
                         .db
-                        .add_to_collections(std::slice::from_ref(&r.id), std::slice::from_ref(cid));
+                        .add_to_collections(std::slice::from_ref(&r.id), std::slice::from_ref(cid))
+                    {
+                        self.status_message =
+                            format!("Referensi tersimpan, tetapi gagal masuk koleksi: {e}");
+                    }
                 }
                 let rid = r.id.clone();
                 self.manual_add_open = false;
@@ -631,18 +642,22 @@ impl SitasiRsApp {
         let tags = merged.tags.clone();
         match self.db.save_reference(&mut merged) {
             Ok(()) => {
-                let _ = self.db.set_reference_tags(&merged.id, &tags);
+                let mut msg = format!("Metadata '{}' disimpan & diverifikasi.", merged.title);
+                if let Err(e) = self.db.set_reference_tags(&merged.id, &tags) {
+                    msg.push_str(&format!(" (Tag gagal disimpan: {e})"));
+                }
                 let target_cid = self
                     .quick_add_target_col
                     .take()
                     .or_else(|| self.target_collection_for_insert());
                 if let Some(cid) = &target_cid {
-                    let _ = self.db.add_to_collections(
+                    if let Err(e) = self.db.add_to_collections(
                         std::slice::from_ref(&merged.id),
                         std::slice::from_ref(cid),
-                    );
+                    ) {
+                        msg.push_str(&format!(" (Gagal masuk koleksi: {e})"));
+                    }
                 }
-                let mut msg = format!("Metadata '{}' disimpan & diverifikasi.", merged.title);
                 if self.verify.attach_pdf_after {
                     if let Some(src) = &self.verify.source_pdf {
                         let pages = if self.verify.page_count > 0 {
@@ -717,14 +732,16 @@ impl SitasiRsApp {
                         }
                     }
                 }
-                let msg = format!(
+                let mut msg = format!(
                     "PDF '{}' dilampirkan ke '{}'.{rename_err_note}",
                     final_att.original_filename, r.title
                 );
                 self.attach_pdf_path_input.clear();
                 self.refresh_library_view();
                 if let Ok(path_disk) = attachment_disk_path(&self.layout, &final_att) {
-                    let _ = self.pdf_reader.open_file(&path_disk, &r.title);
+                    if let Err(e) = self.pdf_reader.open_file(&path_disk, &r.title) {
+                        msg.push_str(&format!(" (Gagal membuka PDF: {e})"));
+                    }
                 }
                 self.show_toast(msg);
             }
@@ -1018,7 +1035,13 @@ impl SitasiRsApp {
 
     pub(crate) fn save_settings_draft(&mut self) {
         let preset_changed = self.cfg.word_hotkey != self.settings_draft.word_hotkey;
+        let keep_table = self.cfg.compact_table_view;
+        let keep_left = self.cfg.show_left_panel;
+        let keep_right = self.cfg.show_right_panel;
         self.cfg = self.settings_draft.clone();
+        self.cfg.compact_table_view = keep_table;
+        self.cfg.show_left_panel = keep_left;
+        self.cfg.show_right_panel = keep_right;
         match save_config(&self.data_root, &self.cfg) {
             Ok(()) => {
                 self.settings_open = false;
@@ -1183,10 +1206,13 @@ impl SitasiRsApp {
                             }
                         };
                         if let Some(cid) = &target_cid {
-                            let _ = self.db.add_to_collections(
+                            if let Err(e) = self.db.add_to_collections(
                                 std::slice::from_ref(&final_id),
                                 std::slice::from_ref(cid),
-                            );
+                            ) {
+                                self.status_message
+                                    .push_str(&format!(" (Gagal memasukkan ke koleksi: {e})"));
+                            }
                         }
                         if let Some(pf) = pdf_file {
                             if let Ok(att) = self.db.attach_pdf_from_disk(
@@ -1198,7 +1224,11 @@ impl SitasiRsApp {
                             ) {
                                 if self.cfg.auto_rename_pdf {
                                     if let Ok(Some(r_pdf)) = self.db.get_reference(&final_id) {
-                                        let _ = self.rename_pdf_attachment(&att, &r_pdf);
+                                        if let Err(e) = self.rename_pdf_attachment(&att, &r_pdf) {
+                                            self.status_message.push_str(&format!(
+                                                " (Gagal ganti nama PDF otomatis: {e})"
+                                            ));
+                                        }
                                     }
                                 }
                             }

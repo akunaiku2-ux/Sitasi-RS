@@ -891,6 +891,8 @@ impl SitasiRsApp {
             true,
         ) {
             self.show_left_panel = !self.show_left_panel;
+            self.cfg.show_left_panel = self.show_left_panel;
+            self.persist_cfg();
         }
         if menu_item(
             ui,
@@ -908,6 +910,8 @@ impl SitasiRsApp {
             true,
         ) {
             self.show_right_panel = !self.show_right_panel;
+            self.cfg.show_right_panel = self.show_right_panel;
+            self.persist_cfg();
         }
         ui.separator();
         ui.menu_button(tr(lang, "Tema Warna"), |ui| {
@@ -1006,6 +1010,8 @@ impl SitasiRsApp {
             true,
         ) {
             self.list_view_mode = crate::state::ListViewMode::Cards;
+            self.cfg.compact_table_view = false;
+            self.persist_cfg();
         }
         if menu_item(
             ui,
@@ -1020,6 +1026,8 @@ impl SitasiRsApp {
             true,
         ) {
             self.list_view_mode = crate::state::ListViewMode::Table;
+            self.cfg.compact_table_view = true;
+            self.persist_cfg();
         }
         ui.separator();
         if menu_item(

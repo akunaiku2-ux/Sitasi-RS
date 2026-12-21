@@ -4,6 +4,19 @@ Semua perubahan mencolok dicatat di file ini, mengikuti prinsip [Keep a Changelo
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-21
+
+Persistensi penuh preferensi tata letak antarmuka di `config.toml`, penutupan seluruh jalur penelanan error diam-diam pada penyimpanan/lampiran/tema, serta umpan balik toast instan untuk pencarian PDF Open Access tanpa DOI.
+
+### Added
+- **Persistensi tata letak UI (`core-model/config.rs`, `app.rs`, `views_center.rs`, `views_menu.rs`, `views_rail.rs`):** pilihan tampilan **Kartu Editorial / Tabel Kompak** (`compact_table_view`) serta status tampil **Panel Kiri** (`show_left_panel`) dan **Panel Kanan** (`show_right_panel`) kini otomatis tersimpan ke `config.toml` dan tetap bertahan setelah aplikasi dimulai ulang. Berkas `config.toml` versi lama tetap kompatibel mundur lewat `#[serde(default)]`.
+- **Tes regresi baru:** `legacy_config_defaults_layout_fields_cleanly` (`core-model`) dan `layout_view_mode_and_panel_visibility_persist_across_restart` (`desktop-ui`).
+
+### Fixed
+- **Pelestarian preferensi layout saat menyimpan Pengaturan (`app.rs`):** `save_settings_draft()` tidak lagi menimpa mode tampilan dan visibilitas panel kiri/kanan dengan nilai draft lama.
+- **Penanganan error eksplisit (`app.rs`, `views_rail.rs`):** menghapus `let _ =` diam-diam pada penyimpanan tema Activity Rail, `add_to_collections`, `set_reference_tags`, pembukaan `pdf_reader`, dan `rename_pdf_attachment` sehingga kegagalan selalu terlihat di status bar.
+- **Umpan balik toast OA (`views_right.rs`):** mengklik **Unduh PDF Open Access** pada referensi tanpa DOI kini menampilkan toast langsung agar pengguna segera mengetahui penyebabnya.
+
 ## [0.6.0] — 2026-12-21
 
 Audit menyeluruh seluruh menu, submenu, tombol, pintasan keyboard, dialog, dan elemen UI *Naskah* — memastikan tidak ada kontrol dekoratif, kode mati, atau ketidaksesuaian perilaku.
