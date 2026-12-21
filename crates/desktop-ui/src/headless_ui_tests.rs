@@ -2954,7 +2954,7 @@ fn tools_retraction_local_csv_buttons_persist_status_to_sqlite() {
 
     let csv_button_label = format!("Gunakan CSV lokal: {csv_file_name}");
     h.click_label_until(&mut app, &csv_button_label, |a| {
-        PathBuf::from(&a.tools.rw_csv_path) == csv_path
+        Path::new(&a.tools.rw_csv_path) == csv_path.as_path()
     });
     assert_eq!(app.tools.rw_csv_path, csv_path.display().to_string());
 
