@@ -469,7 +469,7 @@ pub(crate) fn tree_row(
 }
 
 /// Tinggi title bar kustom (`MASTER_PROMPT.md` pasca-v0.2.0 — jendela tanpa dekorasi OS).
-pub(crate) const TITLE_BAR_HEIGHT: f32 = 33.0;
+pub(crate) const TITLE_BAR_HEIGHT: f32 = 38.0;
 
 /// Area layar tempat semua jendela modal boleh tampil: di bawah title bar kustom dan sedikit di dalam
 /// tepi jendela agar tidak menutupi handle resize maupun tombol Min/Max/Close.

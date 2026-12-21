@@ -1,5 +1,5 @@
 //! Panel tengah: header konteks koleksi, pencarian instan (mendukung URL DOI penuh), chip filter aktif,
-//! tabel virtualisasi `TableBuilder` bergaya Zotero/Mendeley, drag-and-drop, dan empty-state fungsional.
+//! tampilan ganda **Kartu Editorial** (default) & **Tabel Kompak** bervirtualisasi, drag-and-drop, dan empty-state.
 
 use egui::{Align, Align2, FontId, Label, Layout, Pos2, Rect, RichText, Sense, TextEdit, Ui, Vec2};
 use egui_extras::{Column, TableBuilder};
@@ -10,8 +10,8 @@ use crate::i18n::tr;
 use crate::icons::{IconKind, paint_icon, paint_sort_marker, paint_status_dot};
 use crate::logic::collection_breadcrumb;
 use crate::state::{
-    DragRefsPayload, NavSelection, RightTab, SORT_COLS, STATUS_FILTERS, SortCol, StatusFilter,
-    sort_col_label, status_filter_label,
+    DragRefsPayload, ListViewMode, NavSelection, RightTab, SORT_COLS, STATUS_FILTERS, SortCol,
+    StatusFilter, sort_col_label, status_filter_label,
 };
 use crate::theme::{AppPalette, palette_for};
 use crate::widgets::{
@@ -25,6 +25,7 @@ struct RowData {
     authors: String,
     year: String,
     venue: String,
+    doi: String,
     has_pdf: bool,
     retracted: bool,
     status_label: &'static str,
@@ -49,12 +50,13 @@ enum RowCmd {
 
 impl SitasiRsApp {
     pub(crate) fn ui_center_panel(&mut self, ui: &mut Ui) {
+        let lang = self.cfg.language;
         let pal = palette_for(self.cfg.theme);
         let w = ui.available_width().max(160.0);
 
         self.render_center_header(ui, &pal, w);
 
-        // Baris pencarian + filter status + pengurutan (fixed 34 px).
+        // Baris pencarian + filter status + pengurutan + toggle Kartu/Tabel (fixed 34 px).
         ui.allocate_ui_with_layout(
             Vec2::new(w, 34.0),
             Layout::left_to_right(Align::Center),
@@ -62,7 +64,7 @@ impl SitasiRsApp {
                 ui.spacing_mut().item_spacing.x = 6.0;
                 let has_query = !self.search_query.is_empty();
                 let clear_w = if has_query { 32.0 } else { 0.0 };
-                let fixed_right = clear_w + 106.0 + 86.0 + 30.0 + 42.0;
+                let fixed_right = clear_w + 106.0 + 86.0 + 30.0 + 64.0 + 46.0;
                 let search_w = (ui.available_width() - fixed_right).max(90.0);
                 let search_resp = ui.add_sized(
                     Vec2::new(search_w, 27.0),
@@ -146,6 +148,33 @@ impl SitasiRsApp {
                     self.sort_asc = !self.sort_asc;
                     self.recompute_visible();
                 }
+
+                // Segmented view toggle: Kartu Editorial (default) ↔ Tabel Kompak.
+                let cards_active = self.list_view_mode == ListViewMode::Cards;
+                if icon_tool_button(
+                    ui,
+                    &pal,
+                    IconKind::LayoutCards,
+                    tr(lang, "Tampilan Kartu Editorial"),
+                    true,
+                    cards_active,
+                )
+                .clicked()
+                {
+                    self.list_view_mode = ListViewMode::Cards;
+                }
+                if icon_tool_button(
+                    ui,
+                    &pal,
+                    IconKind::LayoutTable,
+                    tr(lang, "Tampilan Tabel Kompak"),
+                    true,
+                    !cards_active,
+                )
+                .clicked()
+                {
+                    self.list_view_mode = ListViewMode::Table;
+                }
             },
         );
 
@@ -208,7 +237,10 @@ impl SitasiRsApp {
             return;
         }
 
-        self.render_refs_table(ui, &pal);
+        match self.list_view_mode {
+            ListViewMode::Cards => self.render_refs_cards(ui, &pal),
+            ListViewMode::Table => self.render_refs_table(ui, &pal),
+        }
     }
 
     fn recompute_visible_if_dirty(&mut self) {
@@ -361,9 +393,8 @@ impl SitasiRsApp {
         );
     }
 
-    fn render_refs_table(&mut self, ui: &mut Ui, pal: &AppPalette) {
-        let rows_data: Vec<RowData> = self
-            .visible_refs
+    fn build_rows_data(&self, pal: &AppPalette) -> Vec<RowData> {
+        self.visible_refs
             .iter()
             .map(|r| {
                 let retracted =
@@ -407,6 +438,7 @@ impl SitasiRsApp {
                     authors: crate::authors_short_text(r),
                     year: r.year.map(|y| y.to_string()).unwrap_or_default(),
                     venue: r.container_title.clone(),
+                    doi: r.doi.trim().to_string(),
                     has_pdf: self.pdf_ref_ids.contains(&r.id),
                     retracted,
                     status_label: slabel,
@@ -414,7 +446,533 @@ impl SitasiRsApp {
                     tooltip: tip,
                 }
             })
-            .collect();
+            .collect()
+    }
+
+    fn render_refs_cards(&mut self, ui: &mut Ui, pal: &AppPalette) {
+        let rows_data = self.build_rows_data(pal);
+        let is_trash_nav = matches!(self.nav, NavSelection::Trash);
+        let active_col_id = match &self.nav {
+            NavSelection::Collection(c) => Some(c.clone()),
+            _ => None,
+        };
+        let cols_for_menu = self.collections.clone();
+        let lang = self.cfg.language;
+        let ctx_for_rows = ui.ctx().clone();
+
+        let card_h = if self.cfg.compact_rows { 72.0 } else { 82.0 };
+        let card_gap = 7.0;
+        let card_step = card_h + card_gap;
+
+        let mut clicked: Vec<(usize, bool, bool)> = Vec::new();
+        let mut double_clicked: Vec<usize> = Vec::new();
+        let mut cmds: Vec<RowCmd> = Vec::new();
+
+        let font_title = FontId::proportional(if self.cfg.compact_rows { 12.6 } else { 13.4 });
+        let font_meta = FontId::proportional(11.4);
+        let font_badge = FontId::proportional(10.3);
+
+        egui::ScrollArea::vertical()
+            .id_salt("sitasi_refs_cards")
+            .auto_shrink([false, false])
+            .show_rows(ui, card_step, rows_data.len(), |ui, row_range| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                for idx in row_range {
+                    let rd = &rows_data[idx];
+                    let is_primary = self.selected_id.as_deref() == Some(rd.id.as_str());
+                    let is_checked = self.checked_ids.contains(&rd.id);
+                    let is_sel = is_primary || is_checked;
+
+                    let (slot_rect, resp) = ui.allocate_exact_size(
+                        Vec2::new(ui.available_width(), card_step),
+                        Sense::click_and_drag(),
+                    );
+                    let card_rect = Rect::from_min_max(
+                        slot_rect.left_top(),
+                        Pos2::new(slot_rect.right() - 4.0, slot_rect.top() + card_h),
+                    );
+
+                    let hov_t = ui.ctx().animate_bool_with_time(
+                        resp.id.with("card_h"),
+                        resp.hovered(),
+                        0.14,
+                    );
+                    let sel_t = ui.ctx().animate_bool_with_time(
+                        resp.id.with("card_s"),
+                        is_sel,
+                        0.16,
+                    );
+
+                    let base_bg = if self.cfg.theme == sitasirs_core_model::Theme::Dark {
+                        mix_color(pal.bg_main, pal.bg_sidebar, 0.55)
+                    } else {
+                        mix_color(pal.bg_main, egui::Color32::WHITE, 0.55)
+                    };
+                    let fill = if sel_t > 0.01 {
+                        mix_color(base_bg, pal.accent, 0.10 * sel_t + 0.04 * hov_t)
+                    } else if hov_t > 0.01 {
+                        mix_color(base_bg, pal.row_hover, 0.85 * hov_t)
+                    } else {
+                        base_bg
+                    };
+                    let stroke_col = if is_sel {
+                        mix_color(pal.border, pal.accent, 0.55)
+                    } else if resp.hovered() {
+                        mix_color(pal.border, pal.accent, 0.25)
+                    } else {
+                        pal.border
+                    };
+
+                    let painter = ui.painter();
+                    painter.rect_filled(card_rect, 8.0, fill);
+                    painter.rect_stroke(
+                        card_rect,
+                        8.0,
+                        egui::Stroke::new(1.0, stroke_col),
+                        egui::StrokeKind::Inside,
+                    );
+
+                    // Garis aksen kiri khas "Naskah" pada kartu terpilih atau teretraksi.
+                    if rd.retracted {
+                        let stripe = Rect::from_min_max(
+                            Pos2::new(card_rect.left(), card_rect.top() + 8.0),
+                            Pos2::new(card_rect.left() + 3.5, card_rect.bottom() - 8.0),
+                        );
+                        painter.rect_filled(stripe, 2.0, pal.unresolved);
+                    } else if sel_t > 0.01 {
+                        let stripe_h = (card_rect.height() - 16.0) * sel_t;
+                        let stripe = Rect::from_center_size(
+                            Pos2::new(card_rect.left() + 1.8, card_rect.center().y),
+                            Vec2::new(3.5, stripe_h),
+                        );
+                        painter.rect_filled(stripe, 2.0, pal.accent);
+                    }
+
+                    let pad_x = 14.0;
+                    let text_w = (card_rect.width() - pad_x * 2.0 - 4.0).max(60.0);
+                    let x0 = card_rect.left() + pad_x;
+
+                    // Baris 1: Judul artikel.
+                    let title_y = card_rect.top() + if self.cfg.compact_rows { 16.0 } else { 19.0 };
+                    let shown_title = ellipsize_text(painter, &rd.title, &font_title, text_w);
+                    painter.text(
+                        Pos2::new(x0, title_y),
+                        Align2::LEFT_CENTER,
+                        shown_title,
+                        font_title.clone(),
+                        if is_sel { pal.accent } else { pal.text_main },
+                    );
+
+                    // Baris 2: Penulis · Tahun · Jurnal.
+                    let meta_y = card_rect.top() + if self.cfg.compact_rows { 36.0 } else { 40.0 };
+                    let mut meta_parts: Vec<&str> = Vec::with_capacity(3);
+                    if !rd.authors.is_empty() {
+                        meta_parts.push(rd.authors.as_str());
+                    }
+                    if !rd.year.is_empty() {
+                        meta_parts.push(rd.year.as_str());
+                    }
+                    if !rd.venue.is_empty() {
+                        meta_parts.push(rd.venue.as_str());
+                    }
+                    let meta_raw = if meta_parts.is_empty() {
+                        "Tanpa detail publikasi".to_string()
+                    } else {
+                        meta_parts.join("  ·  ")
+                    };
+                    let shown_meta = ellipsize_text(painter, &meta_raw, &font_meta, text_w);
+                    painter.text(
+                        Pos2::new(x0, meta_y),
+                        Align2::LEFT_CENTER,
+                        shown_meta,
+                        font_meta.clone(),
+                        pal.text_secondary,
+                    );
+
+                    // Baris 3: Micro-pill status verifikasi, PDF, retraksi, & chip DOI.
+                    let pill_y = card_rect.bottom() - if self.cfg.compact_rows { 15.0 } else { 18.0 };
+                    let mut px = x0;
+
+                    // Pill status verifikasi.
+                    let st_galley = painter.layout_no_wrap(
+                        rd.status_label.to_string(),
+                        font_badge.clone(),
+                        rd.status_color,
+                    );
+                    let st_rect = Rect::from_min_size(
+                        Pos2::new(px, pill_y - 9.0),
+                        Vec2::new(st_galley.size().x + 20.0, 18.0),
+                    );
+                    painter.rect_filled(st_rect, 9.0, mix_color(fill, rd.status_color, 0.14));
+                    painter.circle_filled(
+                        Pos2::new(st_rect.left() + 8.0, pill_y),
+                        3.0,
+                        rd.status_color,
+                    );
+                    painter.galley(
+                        Pos2::new(st_rect.left() + 14.0, pill_y - st_galley.size().y * 0.5),
+                        st_galley,
+                        rd.status_color,
+                    );
+                    px = st_rect.right() + 7.0;
+
+                    // Pill PDF bila terlampir.
+                    if rd.has_pdf {
+                        let pdf_galley = painter.layout_no_wrap(
+                            "PDF".to_string(),
+                            font_badge.clone(),
+                            pal.accent,
+                        );
+                        let pdf_rect = Rect::from_min_size(
+                            Pos2::new(px, pill_y - 9.0),
+                            Vec2::new(pdf_galley.size().x + 24.0, 18.0),
+                        );
+                        painter.rect_filled(pdf_rect, 9.0, mix_color(fill, pal.accent, 0.13));
+                        paint_icon(
+                            painter,
+                            Rect::from_center_size(
+                                Pos2::new(pdf_rect.left() + 10.0, pill_y),
+                                Vec2::new(11.0, 11.0),
+                            ),
+                            IconKind::FilePdf,
+                            pal.accent,
+                        );
+                        painter.galley(
+                            Pos2::new(pdf_rect.left() + 17.5, pill_y - pdf_galley.size().y * 0.5),
+                            pdf_galley,
+                            pal.accent,
+                        );
+                        px = pdf_rect.right() + 7.0;
+                    }
+
+                    // Pill Retraksi bila ditandai.
+                    if rd.retracted {
+                        let ret_galley = painter.layout_no_wrap(
+                            "Retraksi".to_string(),
+                            font_badge.clone(),
+                            pal.unresolved,
+                        );
+                        let ret_rect = Rect::from_min_size(
+                            Pos2::new(px, pill_y - 9.0),
+                            Vec2::new(ret_galley.size().x + 14.0, 18.0),
+                        );
+                        painter.rect_filled(ret_rect, 9.0, mix_color(fill, pal.unresolved, 0.16));
+                        painter.galley(
+                            Pos2::new(ret_rect.left() + 7.0, pill_y - ret_galley.size().y * 0.5),
+                            ret_galley,
+                            pal.unresolved,
+                        );
+                        px = ret_rect.right() + 7.0;
+                    }
+
+                    // DOI chip ringkas di sisi kanan bila masih ada ruang.
+                    let rem_w = card_rect.right() - pad_x - px;
+                    if !rd.doi.is_empty() && rem_w > 90.0 {
+                        let doi_shown = ellipsize_text(
+                            painter,
+                            &format!("doi:{}", rd.doi),
+                            &font_badge,
+                            rem_w.min(260.0),
+                        );
+                        painter.text(
+                            Pos2::new(card_rect.right() - pad_x, pill_y),
+                            Align2::RIGHT_CENTER,
+                            doi_shown,
+                            font_badge.clone(),
+                            pal.text_secondary,
+                        );
+                    }
+
+                    if resp.drag_started() {
+                        let payload_ids = if self.checked_ids.contains(&rd.id) {
+                            self.checked_ids.iter().cloned().collect()
+                        } else {
+                            vec![rd.id.clone()]
+                        };
+                        egui::DragAndDrop::set_payload(&ctx_for_rows, DragRefsPayload(payload_ids));
+                    }
+
+                    let resp = resp.on_hover_text(rd.tooltip.as_str());
+                    let target_ids: Vec<String> = if self.checked_ids.contains(&rd.id) {
+                        self.checked_ids.iter().cloned().collect()
+                    } else {
+                        vec![rd.id.clone()]
+                    };
+                    resp.context_menu(|ui| {
+                        ui.set_min_width(250.0);
+                        if target_ids.len() > 1 {
+                            ui.label(
+                                RichText::new(format!(
+                                    "{} {}",
+                                    target_ids.len(),
+                                    tr(lang, "referensi dipilih")
+                                ))
+                                .size(10.5)
+                                .color(pal.text_secondary),
+                            );
+                        }
+                        ui.separator();
+                        if menu_item(
+                            ui,
+                            pal,
+                            Some(IconKind::Word),
+                            tr(lang, "Sisipkan ke Microsoft Word"),
+                            "",
+                            true,
+                        ) {
+                            cmds.push(RowCmd::WordInsert(target_ids.clone()));
+                        }
+                        if menu_item(
+                            ui,
+                            pal,
+                            Some(IconKind::Quote),
+                            tr(lang, "Salin Sitasi ke Clipboard"),
+                            "",
+                            true,
+                        ) {
+                            cmds.push(RowCmd::CopyCitation(target_ids.clone()));
+                        }
+                        if menu_item(
+                            ui,
+                            pal,
+                            Some(IconKind::Copy),
+                            tr(lang, "Salin DOI"),
+                            "",
+                            true,
+                        ) {
+                            cmds.push(RowCmd::CopyDoi(target_ids.clone()));
+                        }
+                        if menu_item(
+                            ui,
+                            pal,
+                            Some(IconKind::OpenExternal),
+                            tr(lang, "Buka DOI / URL di Browser"),
+                            "",
+                            true,
+                        ) {
+                            cmds.push(RowCmd::OpenBrowser(target_ids.clone()));
+                        }
+                        ui.separator();
+                        let can_open_pdf = target_ids.len() == 1 && rd.has_pdf;
+                        let pdf_tip = if can_open_pdf {
+                            ""
+                        } else if !rd.has_pdf {
+                            tr(lang, "Referensi ini belum memiliki lampiran PDF.")
+                        } else {
+                            tr(lang, "Pilih satu referensi saja untuk membuka PDF.")
+                        };
+                        if menu_item_tip(
+                            ui,
+                            pal,
+                            Some(IconKind::FilePdf),
+                            tr(lang, "Buka PDF"),
+                            "",
+                            can_open_pdf,
+                            pdf_tip,
+                        ) {
+                            cmds.push(RowCmd::OpenPdf(rd.id.clone()));
+                        }
+                        if menu_item(
+                            ui,
+                            pal,
+                            Some(IconKind::Pen),
+                            tr(lang, "Edit Metadata (Panel Kanan)"),
+                            "",
+                            true,
+                        ) {
+                            cmds.push(RowCmd::EditOne(rd.id.clone()));
+                        }
+                        if menu_item(
+                            ui,
+                            pal,
+                            Some(IconKind::ShieldAlert),
+                            tr(lang, "Verifikasi Metadata Online…"),
+                            "",
+                            true,
+                        ) {
+                            cmds.push(RowCmd::Verify(target_ids.clone()));
+                        }
+                        ui.separator();
+                        ui.menu_button(tr(lang, "Masukkan ke Koleksi"), |ui| {
+                            ui.set_min_width(220.0);
+                            if cols_for_menu.is_empty() {
+                                ui.label(tr(lang, "Belum ada koleksi."));
+                            }
+                            for col in &cols_for_menu {
+                                if menu_item(ui, pal, Some(IconKind::Folder), &col.name, "", true) {
+                                    cmds.push(RowCmd::AddToCol(col.id.clone(), target_ids.clone()));
+                                }
+                            }
+                        });
+                        if let Some(acid) = &active_col_id {
+                            if menu_item(
+                                ui,
+                                pal,
+                                Some(IconKind::FolderOpen),
+                                tr(lang, "Keluarkan dari Koleksi Ini"),
+                                "",
+                                true,
+                            ) {
+                                cmds.push(RowCmd::RemoveFromCol(acid.clone(), target_ids.clone()));
+                            }
+                        }
+                        ui.separator();
+                        if is_trash_nav {
+                            if menu_item(
+                                ui,
+                                pal,
+                                Some(IconKind::Undo),
+                                tr(lang, "Pulihkan dari Sampah"),
+                                "",
+                                true,
+                            ) {
+                                cmds.push(RowCmd::RestoreTrash(target_ids.clone()));
+                            }
+                            if menu_item(
+                                ui,
+                                pal,
+                                Some(IconKind::Trash),
+                                tr(lang, "Hapus Permanen…"),
+                                "",
+                                true,
+                            ) {
+                                cmds.push(RowCmd::PermDelete(target_ids.clone()));
+                            }
+                        } else if menu_item(
+                            ui,
+                            pal,
+                            Some(IconKind::Trash),
+                            tr(lang, "Pindahkan ke Sampah"),
+                            "",
+                            true,
+                        ) {
+                            cmds.push(RowCmd::MoveTrash(target_ids.clone()));
+                        }
+                    });
+
+                    let modifiers = ctx_for_rows.input(|i| i.modifiers);
+                    if resp.clicked() {
+                        clicked.push((idx, modifiers.ctrl || modifiers.command, modifiers.shift));
+                    }
+                    if resp.double_clicked() {
+                        double_clicked.push(idx);
+                    }
+                }
+            });
+
+        let visible_ids_now: Vec<String> = rows_data.iter().map(|r| r.id.clone()).collect();
+        self.apply_row_interactions(
+            ui.ctx(),
+            &rows_data,
+            &visible_ids_now,
+            clicked,
+            double_clicked,
+            cmds,
+        );
+    }
+
+    fn apply_row_interactions(
+        &mut self,
+        ctx: &egui::Context,
+        rows_data: &[RowData],
+        visible_ids_now: &[String],
+        clicked: Vec<(usize, bool, bool)>,
+        double_clicked: Vec<usize>,
+        cmds: Vec<RowCmd>,
+    ) {
+        for (idx, ctrl, shift) in clicked {
+            if let Some(rd) = rows_data.get(idx) {
+                let next_sel = crate::logic::compute_click_selection(
+                    visible_ids_now,
+                    &self.checked_ids,
+                    &rd.id,
+                    idx,
+                    ctrl,
+                    shift,
+                    self.sel_anchor,
+                );
+                self.checked_ids = next_sel.checked;
+                self.sel_anchor = next_sel.anchor;
+                let has_primary = next_sel.primary.is_some();
+                self.select_reference(next_sel.primary);
+                if has_primary {
+                    self.show_right_panel = true;
+                }
+            }
+        }
+
+        for idx in double_clicked {
+            if let Some(rd) = rows_data.get(idx) {
+                if rd.has_pdf {
+                    self.checked_ids.clear();
+                    self.checked_ids.insert(rd.id.clone());
+                    self.select_reference(Some(rd.id.clone()));
+                    self.open_pdf_for_selected();
+                } else {
+                    self.checked_ids.clear();
+                    self.checked_ids.insert(rd.id.clone());
+                    self.select_reference(Some(rd.id.clone()));
+                    self.show_right_panel = true;
+                    self.right_tab = RightTab::Details;
+                }
+            }
+        }
+
+        for c in cmds {
+            match c {
+                RowCmd::WordInsert(ids) => {
+                    let refs = self.collect_refs_by_ids(&ids);
+                    self.insert_refs_into_word(&refs);
+                }
+                RowCmd::CopyCitation(ids) => {
+                    let refs = self.collect_refs_by_ids(&ids);
+                    self.copy_refs_citation_to_clipboard(ctx, refs);
+                }
+                RowCmd::CopyDoi(ids) => {
+                    let refs = self.collect_refs_by_ids(&ids);
+                    self.copy_refs_doi_to_clipboard(ctx, refs);
+                }
+                RowCmd::OpenBrowser(ids) => {
+                    let refs = self.collect_refs_by_ids(&ids);
+                    self.open_refs_url_in_browser(ctx, refs);
+                }
+                RowCmd::Verify(ids) => {
+                    self.open_verify_for_ids(&ids);
+                }
+                RowCmd::OpenPdf(id) => {
+                    self.checked_ids.clear();
+                    self.checked_ids.insert(id.clone());
+                    self.select_reference(Some(id));
+                    self.open_pdf_for_selected();
+                }
+                RowCmd::EditOne(id) => {
+                    self.checked_ids.clear();
+                    self.checked_ids.insert(id.clone());
+                    self.select_reference(Some(id));
+                    self.show_right_panel = true;
+                    self.right_tab = RightTab::Details;
+                }
+                RowCmd::AddToCol(cid, ids) => {
+                    self.add_ids_to_collection(&ids, &cid);
+                }
+                RowCmd::RemoveFromCol(cid, ids) => {
+                    self.remove_ids_from_collection(&ids, &cid);
+                }
+                RowCmd::MoveTrash(ids) => {
+                    self.move_ids_to_trash(&ids);
+                }
+                RowCmd::RestoreTrash(ids) => {
+                    self.restore_ids_from_trash(&ids);
+                }
+                RowCmd::PermDelete(ids) => {
+                    self.confirm_perm_delete_ids = ids;
+                }
+            }
+        }
+    }
+
+    fn render_refs_table(&mut self, ui: &mut Ui, pal: &AppPalette) {
+        let rows_data = self.build_rows_data(pal);
 
         let is_trash_nav = matches!(self.nav, NavSelection::Trash);
         let active_col_id = match &self.nav {
@@ -832,94 +1390,13 @@ impl SitasiRsApp {
             self.recompute_visible();
         }
 
-        for (idx, ctrl, shift) in clicked {
-            if let Some(rd) = rows_data.get(idx) {
-                let next_sel = crate::logic::compute_click_selection(
-                    &visible_ids_now,
-                    &self.checked_ids,
-                    &rd.id,
-                    idx,
-                    ctrl,
-                    shift,
-                    self.sel_anchor,
-                );
-                self.checked_ids = next_sel.checked;
-                self.sel_anchor = next_sel.anchor;
-                let has_primary = next_sel.primary.is_some();
-                self.select_reference(next_sel.primary);
-                if has_primary {
-                    self.show_right_panel = true;
-                }
-            }
-        }
-
-        for idx in double_clicked {
-            if let Some(rd) = rows_data.get(idx) {
-                if rd.has_pdf {
-                    self.checked_ids.clear();
-                    self.checked_ids.insert(rd.id.clone());
-                    self.select_reference(Some(rd.id.clone()));
-                    self.open_pdf_for_selected();
-                } else {
-                    self.checked_ids.clear();
-                    self.checked_ids.insert(rd.id.clone());
-                    self.select_reference(Some(rd.id.clone()));
-                    self.show_right_panel = true;
-                    self.right_tab = RightTab::Details;
-                }
-            }
-        }
-
-        for c in cmds {
-            match c {
-                RowCmd::WordInsert(ids) => {
-                    let refs = self.collect_refs_by_ids(&ids);
-                    self.insert_refs_into_word(&refs);
-                }
-                RowCmd::CopyCitation(ids) => {
-                    let refs = self.collect_refs_by_ids(&ids);
-                    self.copy_refs_citation_to_clipboard(ui.ctx(), refs);
-                }
-                RowCmd::CopyDoi(ids) => {
-                    let refs = self.collect_refs_by_ids(&ids);
-                    self.copy_refs_doi_to_clipboard(ui.ctx(), refs);
-                }
-                RowCmd::OpenBrowser(ids) => {
-                    let refs = self.collect_refs_by_ids(&ids);
-                    self.open_refs_url_in_browser(ui.ctx(), refs);
-                }
-                RowCmd::Verify(ids) => {
-                    self.open_verify_for_ids(&ids);
-                }
-                RowCmd::OpenPdf(id) => {
-                    self.checked_ids.clear();
-                    self.checked_ids.insert(id.clone());
-                    self.select_reference(Some(id));
-                    self.open_pdf_for_selected();
-                }
-                RowCmd::EditOne(id) => {
-                    self.checked_ids.clear();
-                    self.checked_ids.insert(id.clone());
-                    self.select_reference(Some(id));
-                    self.show_right_panel = true;
-                    self.right_tab = RightTab::Details;
-                }
-                RowCmd::AddToCol(cid, ids) => {
-                    self.add_ids_to_collection(&ids, &cid);
-                }
-                RowCmd::RemoveFromCol(cid, ids) => {
-                    self.remove_ids_from_collection(&ids, &cid);
-                }
-                RowCmd::MoveTrash(ids) => {
-                    self.move_ids_to_trash(&ids);
-                }
-                RowCmd::RestoreTrash(ids) => {
-                    self.restore_ids_from_trash(&ids);
-                }
-                RowCmd::PermDelete(ids) => {
-                    self.confirm_perm_delete_ids = ids;
-                }
-            }
-        }
+        self.apply_row_interactions(
+            ui.ctx(),
+            &rows_data,
+            &visible_ids_now,
+            clicked,
+            double_clicked,
+            cmds,
+        );
     }
 }
