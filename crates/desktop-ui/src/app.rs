@@ -1847,7 +1847,11 @@ impl SitasiRsApp {
             .exact_size(52.0)
             .frame(
                 egui::Frame::NONE
-                    .fill(crate::widgets::mix_color(pal.bg_sidebar, pal.text_main, 0.03))
+                    .fill(crate::widgets::mix_color(
+                        pal.bg_sidebar,
+                        pal.text_main,
+                        0.03,
+                    ))
                     .stroke(egui::Stroke::new(1.0, pal.border))
                     .inner_margin(egui::Margin::symmetric(4, 6)),
             )

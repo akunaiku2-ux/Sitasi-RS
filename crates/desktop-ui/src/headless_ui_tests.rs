@@ -3302,11 +3302,19 @@ fn custom_smart_folder_modal_creates_and_deletes_without_touching_builtins() {
 
 #[test]
 fn naskah_view_mode_switches_cards_and_table_and_all_themes_render() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("naskah-ui");
     let mut h = Harness::new();
-    let (mut app, _dir) = new_test_app();
-    let mut r = sample_ref("Editorial Card Reference", Some(2025), "10.1000/naskah.1");
-    r.verification_status = sitasirs_core_model::VerificationStatus::Verified;
-    app.db.insert_reference(&r).unwrap();
+    let mut app = open_test_app(&ws, &h);
+    let _rid = insert_ref(
+        &mut app,
+        &make_ref(
+            "Editorial Card Reference",
+            2025,
+            "10.1000/naskah.1",
+            VerificationStatus::Verified,
+        ),
+    );
     app.refresh_library_view();
 
     assert_eq!(app.list_view_mode, crate::state::ListViewMode::Cards);

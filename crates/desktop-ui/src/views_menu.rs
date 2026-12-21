@@ -66,8 +66,7 @@ impl SitasiRsApp {
             ui.horizontal_centered(|ui| {
                 ui.visuals_mut().widgets.inactive.weak_bg_fill =
                     crate::widgets::mix_color(pal.bg_sidebar, pal.text_main, 0.06);
-                ui.visuals_mut().widgets.inactive.bg_stroke =
-                    egui::Stroke::new(1.0, pal.border);
+                ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(1.0, pal.border);
                 ui.visuals_mut().widgets.hovered.weak_bg_fill = pal.row_hover;
                 ui.visuals_mut().widgets.open.weak_bg_fill = pal.row_hover;
                 ui.spacing_mut().button_padding = egui::vec2(22.0, 2.0);
