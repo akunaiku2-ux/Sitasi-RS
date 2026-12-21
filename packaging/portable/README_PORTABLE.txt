@@ -12,7 +12,7 @@ SITASIRS PORTABLE - PANDUAN CEPAT
 3. Jika Windows menampilkan "Windows protected your PC" (SmartScreen):
    - Biner aplikasi belum ditandatangani sertifikat kode komersial (unsigned).
    - Cocokkan hash SHA-256 berkas ZIP unduhan Anda dengan SHA256SUMS.txt dari halaman rilis:
-     Get-FileHash .\SitasiRS-v0.5.0-windows-x64-portable.zip -Algorithm SHA256
+     Get-FileHash .\SitasiRS-v0.6.0-windows-x64-portable.zip -Algorithm SHA256
    - Setelah yakin berkas berasal dari sumber resmi, klik "More info" -> "Run anyway".
 4. Memindahkan ke USB atau PC lain (mode portabel):
    Tutup aplikasi SEPENUHNYA lewat Berkas -> Keluar (Ctrl+Q) atau menu Keluar pada ikon baki

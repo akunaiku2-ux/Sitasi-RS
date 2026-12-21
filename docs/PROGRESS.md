@@ -399,3 +399,15 @@ Menindaklanjuti entri di atas yang saat pertama ditulis berstatus `in-progress` 
   7. `i18n.rs`: terjemahan Inggris untuk kontrol/tooltip baru.
   8. `headless_ui_tests.rs`: menambah `naskah_view_mode_switches_cards_and_table_and_all_themes_render`.
 - **Bump versi:** `0.4.0` → **`0.5.0`** (`Cargo.toml` + `Cargo.lock`), pembaruan `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`.
+
+### 2026-12-21 — Rilis `v0.6.0`: Audit Final Menyeluruh Menu, Submenu, & Kontrol UI
+- **Branch:** `arena/a4a0f2c6-sitasi-rs` → PR ke `main` & rilis tag **`v0.6.0`**.
+- **Perbaikan nyata hasil audit:**
+  1. `views_menu.rs`: badge `CSL: …` di *title bar* diubah menjadi pemilih gaya sitasi interaktif; hapus fungsi mati `ui_menu_bar` & impor tak terpakai `icon_tool_button`; ratakan submenu tunggal `Impor dari Zotero / Mendeley (.sqlite)…`; tambah opsi **Kartu Editorial / Tabel Kompak** di menu `Tampilan`; perbaiki label **Tampilan Baris Padat** & tooltip filter; tampilkan pintasan `Ctrl+,` dan `Ctrl+N`; aktifkan `Koleksi Baru…` di submenu `Tambahkan ke Koleksi`; gunakan `ids.len()` yang tepat pada indikator pilihan; jaga `Ctrl+F`/`Ctrl+K` tidak mencuri fokus di belakang modal; perluas `Escape` untuk menutup seluruh modal; jaga `Delete` saat tidak ada item terpilih; perbarui komentar `38 px`.
+  2. `views_center.rs`: konsumsi `pending_scroll_row` pada **Kartu Editorial** dan hormati opsi `doi_as_url` pada chip DOI.
+  3. `views_dialogs.rs`: `Salin Sitasi` di *Quick Citation Picker* kini menyalin baris sorotan saat belum ada pilihan `+` dan menampilkan toast.
+  4. `views_rail.rs`: tombol modal pada Activity Rail menjadi toggle buka/tutup.
+  5. `views_left.rs`: tangani error SQLite pada `delete_smart_folder` dan perbarui komentar header.
+  6. `views_extras.rs`: selaraskan label pintasan `Ctrl+N / Ctrl+Shift+A` dengan lebar kolom `168 px`.
+  7. `i18n.rs` & `headless_ui_tests.rs`: terjemahan bahasa Inggris baru & tes regresi `escape_closes_modals_ctrl_f_blocked_when_modal_open_and_cards_consume_scroll`.
+- **Bump versi:** `0.5.0` → **`0.6.0`** (`Cargo.toml` + `Cargo.lock`), pembaruan `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`.

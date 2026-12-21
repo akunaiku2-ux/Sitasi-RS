@@ -516,7 +516,7 @@ impl SitasiRsApp {
                     crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
                         let rows: &[(&str, &str)] = &[
                             ("Ctrl+F / Ctrl+K", "Fokus ke kolom pencarian cepat"),
-                            ("Ctrl+N", "Buka dialog Quick Add (DOI / PMID / Judul)"),
+                            ("Ctrl+N / Ctrl+Shift+A", "Buka dialog Quick Add (DOI / PMID / Judul)"),
                             ("Ctrl+Shift+M", "Buka formulir Tambah Item Manual"),
                             ("Ctrl+Shift+C", "Salin sitasi referensi terpilih ke clipboard"),
                             ("Ctrl+,", "Buka Pengaturan Aplikasi"),
@@ -530,7 +530,7 @@ impl SitasiRsApp {
                         ];
                         for (keys, desc) in rows {
                             ui.horizontal(|ui| {
-                                let sz = Vec2::new(142.0, 21.0);
+                                let sz = Vec2::new(168.0, 21.0);
                                 let (rect, _) = ui.allocate_exact_size(sz, egui::Sense::hover());
                                 ui.painter().text(
                                     egui::Pos2::new(rect.left(), rect.center().y),

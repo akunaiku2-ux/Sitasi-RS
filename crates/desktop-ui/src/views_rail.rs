@@ -116,7 +116,11 @@ impl SitasiRsApp {
                 self.quick_add_dialog_open,
                 true,
             ) {
-                self.open_quick_add_modal(None);
+                if self.quick_add_dialog_open {
+                    self.quick_add_dialog_open = false;
+                } else {
+                    self.open_quick_add_modal(None);
+                }
             }
 
             if rail_button(
@@ -127,7 +131,11 @@ impl SitasiRsApp {
                 self.picker_open,
                 false,
             ) {
-                self.open_quick_picker();
+                if self.picker_open {
+                    self.picker_open = false;
+                } else {
+                    self.open_quick_picker();
+                }
             }
 
             if rail_button(
@@ -138,7 +146,11 @@ impl SitasiRsApp {
                 self.tools.open,
                 false,
             ) {
-                self.open_tools_tab(ToolsTab::AuditDocx);
+                if self.tools.open {
+                    self.tools.open = false;
+                } else {
+                    self.open_tools_tab(ToolsTab::AuditDocx);
+                }
             }
 
             if rail_button(
@@ -149,7 +161,11 @@ impl SitasiRsApp {
                 self.merger_open,
                 false,
             ) {
-                self.load_duplicates_into_merger();
+                if self.merger_open {
+                    self.merger_open = false;
+                } else {
+                    self.load_duplicates_into_merger();
+                }
             }
 
             // Bagian bawah rail: siklus tema, panel detail, & pengaturan.
@@ -165,7 +181,12 @@ impl SitasiRsApp {
                     self.settings_open,
                     false,
                 ) {
-                    self.open_settings_modal();
+                    if self.settings_open {
+                        self.settings_open = false;
+                        self.settings_draft = self.cfg.clone();
+                    } else {
+                        self.open_settings_modal();
+                    }
                 }
 
                 if rail_button(

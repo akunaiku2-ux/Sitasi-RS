@@ -3337,3 +3337,49 @@ fn naskah_view_mode_switches_cards_and_table_and_all_themes_render() {
     h.frame(&mut app, vec![]);
     assert_eq!(app.visible_refs.len(), 1);
 }
+
+#[test]
+fn escape_closes_modals_ctrl_f_blocked_when_modal_open_and_cards_consume_scroll() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("audit-v060");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    let _rid = insert_ref(
+        &mut app,
+        &make_ref(
+            "Audit Scroll Reference",
+            2026,
+            "10.1000/audit.1",
+            VerificationStatus::Verified,
+        ),
+    );
+    app.refresh_library_view();
+
+    // pending_scroll_row harus dikonsumsi pada tampilan Kartu Editorial.
+    app.list_view_mode = crate::state::ListViewMode::Cards;
+    app.pending_scroll_row = Some(0);
+    h.frame(&mut app, vec![]);
+    assert_eq!(app.pending_scroll_row, None);
+
+    // Ctrl+F tidak boleh mencuri fokus di belakang modal terbuka.
+    app.tools.open = true;
+    app.focus_search_requested = false;
+    h.key(&mut app, Key::F, Modifiers::COMMAND);
+    assert!(!app.focus_search_requested);
+
+    // Escape harus menutup dialog aktif (termasuk Tools, Manual Add, Quick Add, & Koleksi Baru).
+    h.key(&mut app, Key::Escape, Modifiers::NONE);
+    assert!(!app.tools.open);
+
+    app.quick_add_dialog_open = true;
+    h.key(&mut app, Key::Escape, Modifiers::NONE);
+    assert!(!app.quick_add_dialog_open);
+
+    app.manual_add_open = true;
+    h.key(&mut app, Key::Escape, Modifiers::NONE);
+    assert!(!app.manual_add_open);
+
+    app.new_collection_dialog_open = true;
+    h.key(&mut app, Key::Escape, Modifiers::NONE);
+    assert!(!app.new_collection_dialog_open);
+}

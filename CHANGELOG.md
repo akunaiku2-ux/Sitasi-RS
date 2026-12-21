@@ -4,6 +4,21 @@ Semua perubahan mencolok dicatat di file ini, mengikuti prinsip [Keep a Changelo
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-21
+
+Audit menyeluruh seluruh menu, submenu, tombol, pintasan keyboard, dialog, dan elemen UI *Naskah* — memastikan tidak ada kontrol dekoratif, kode mati, atau ketidaksesuaian perilaku.
+
+### Fixed
+- **Pemilih gaya CSL di *title bar* (`views_menu.rs`):** label `CSL: …` yang sebelumnya statis kini menjadi dropdown interaktif nyata untuk langsung mengganti gaya sitasi aktif atau membuka folder gaya CSL.
+- **`Quick Citation Picker` → `Salin Sitasi` (`views_dialogs.rs`):** menyamakan perilaku dengan *Sisipkan ke Word* — bila pengguna menyorot hasil tanpa menekan `+`, tombol **Salin Sitasi** kini ikut menyalin baris yang sedang disorot dan menampilkan toast konfirmasi.
+- **Kartu Editorial (`views_center.rs`):** mengonsumsi `pending_scroll_row` agar navigasi panah atas/bawah serta referensi baru selalu menggulir kartu ke tengah layar; chip DOI pada kartu kini menghormati opsi `doi_as_url` (`https://doi.org/…` vs `doi:…`).
+- **Pintasan keyboard & tombol `Escape` (`views_menu.rs`):** `Escape` kini menutup seluruh modal aktif dari yang teratas (`Quick Add`, `Manual Add`, `Alat SitasiRS`, `Gabungkan Duplikat`, `Verifikasi Metadata`, `PDF Reader`, `Koleksi Baru/Ganti Nama`, dialog konfirmasi); `Ctrl+F`/`Ctrl+K` tidak lagi mencuri fokus di belakang modal terbuka; `Delete` aman saat tidak ada item terpilih.
+- **Menu & konsistensi label (`views_menu.rs`, `views_extras.rs`, `i18n.rs`):** menghapus fungsi mati `ui_menu_bar` beserta impor tak terpakai, meratakan submenu tunggal `Impor dari Zotero / Mendeley (.sqlite)…`, menambah opsi **Tampilan Kartu Editorial / Tabel Kompak** di menu `Tampilan`, memperbaiki label **Tampilan Baris Padat**, menampilkan pintasan `Ctrl+,` pada `Pengaturan…`, menyelaraskan `Ctrl+N / Ctrl+Shift+A` di seluruh menu & dialog pintasan, mengaktifkan `Koleksi Baru…` di submenu `Tambahkan ke Koleksi`, serta menggunakan jumlah `ids.len()` yang tepat pada indikator item terpilih.
+- **Activity Rail & sidebar (`views_rail.rs`, `views_left.rs`):** tombol modal pada Activity Rail (`Quick Add`, `Kutip Cepat`, `Alat & Audit`, `Duplikat`, `Pengaturan`) kini berfungsi sebagai toggle buka/tutup; `delete_smart_folder` menangani error SQLite dengan benar alih-alih menampilkan toast sukses palsu.
+
+### Added
+- **Pengujian regresi headless (`headless_ui_tests.rs`):** `escape_closes_modals_ctrl_f_blocked_when_modal_open_and_cards_consume_scroll`.
+
 ## [0.5.0] — 2026-12-21
 
 Perombakan menyeluruh antarmuka ke bahasa desain orisinal **"Naskah"** (Editorial Scholarly Atelier) — menjauh dari tata letak klasik bergaya Zotero dengan tetap mempertahankan 100% fungsi yang ada.
