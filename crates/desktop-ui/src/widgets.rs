@@ -865,7 +865,7 @@ pub(crate) fn style_display_label(id: &str) -> String {
         "harvard" | "harvard-cite-them-right" => "Harvard".to_string(),
         "mla" | "modern-language-association" => "MLA 9th".to_string(),
         "nature" => "Nature".to_string(),
-        other if other.is_empty() => "APA 7th".to_string(),
+        "" => "APA 7th".to_string(),
         other => other
             .split(['-', '_'])
             .filter(|s| !s.is_empty())
@@ -951,13 +951,7 @@ pub(crate) fn item_type_display_label(
                 "Web Page"
             }
         }
-        "dataset" => {
-            if id_mode {
-                "Dataset"
-            } else {
-                "Dataset"
-            }
-        }
+        "dataset" => "Dataset",
         "software" => {
             if id_mode {
                 "Perangkat Lunak"

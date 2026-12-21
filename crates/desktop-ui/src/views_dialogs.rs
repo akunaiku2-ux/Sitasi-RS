@@ -105,12 +105,12 @@ impl SitasiRsApp {
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
                             ui.set_width(ui.available_width());
-                        render_edit_form_fields(
-                            ui,
-                            &mut self.manual_form,
-                            "manual_add_form",
-                            lang,
-                        );
+                            render_edit_form_fields(
+                                ui,
+                                &mut self.manual_form,
+                                "manual_add_form",
+                                lang,
+                            );
                         });
                     ui.separator();
                     ui.horizontal(|ui| {
@@ -1328,7 +1328,7 @@ impl SitasiRsApp {
                 crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
                     self.render_tools_body(ui, &pal, lang);
                 });
-                });
+            });
         self.tools.open = open && self.tools.open;
     }
 
@@ -1346,7 +1346,10 @@ impl SitasiRsApp {
                         (ToolsTab::AuditDocx, tr(lang, "Audit .docx")),
                         (ToolsTab::CleanCopy, tr(lang, "Ekspor Clean Copy (.docx)")),
                         (ToolsTab::TravelingLibrary, "Traveling Library"),
-                        (ToolsTab::Retractions, tr(lang, "Cek Retraksi (CSV Retraction Watch Lokal)")),
+                        (
+                            ToolsTab::Retractions,
+                            tr(lang, "Cek Retraksi (CSV Retraction Watch Lokal)"),
+                        ),
                         (ToolsTab::ImportMigrate, tr(lang, "Impor Berkas")),
                         (ToolsTab::ExportLibrary, tr(lang, "Ekspor Pustaka")),
                     ] {
@@ -1356,8 +1359,8 @@ impl SitasiRsApp {
             });
         ui.separator();
 
-        let tools_body_h = (crate::widgets::modal_bounds(ui.ctx()).height() - 180.0)
-            .clamp(200.0, 480.0);
+        let tools_body_h =
+            (crate::widgets::modal_bounds(ui.ctx()).height() - 180.0).clamp(200.0, 480.0);
         egui::ScrollArea::vertical()
             .id_salt("tools_body_scroll")
             .max_height(tools_body_h)
@@ -2742,12 +2745,7 @@ impl SitasiRsApp {
             .fixed_size(egui::vec2(400.0, 236.0))
             .frame(crate::widgets::modal_window_frame(&pal))
             .show(ctx, |ui| {
-                crate::widgets::dialog_header(
-                    ui,
-                    &pal,
-                    tr(lang, "Smart Folder Baru"),
-                    &mut open,
-                );
+                crate::widgets::dialog_header(ui, &pal, tr(lang, "Smart Folder Baru"), &mut open);
                 crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 8.0;
                     ui.label(
