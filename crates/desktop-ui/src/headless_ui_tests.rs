@@ -2570,3 +2570,649 @@ fn backup_json_storage_roundtrip_restores_relations_and_renders_restored_ui() {
     h.idle_frames(&mut app, 3);
     assert_eq!(app.visible_refs.len(), 2);
 }
+
+// ============================================================================
+// Gelombang 3 uji integrasi UI headless: fokus pada TOMBOL AKSI nyata di `ui_contents`
+// (dipicu lewat event pointer OS-style pada `ui.button`/`ui.small_button`/`primary_button`),
+// berbeda dari test gelombang 1–2 yang sebagian besar merender tab lalu memanggil fungsi
+// domain (`audit_docx_file`, `export_clean_docx_file`, `import_traveling_library`,
+// `save_edit_form_for_selected`, `db.add_note`) atau method `app` secara langsung.
+// Yang tetap diisi lewat state `app` hanya persiapan (setup) input path/form/tab agar tidak
+// membuka dialog native `rfd` (`Browse...`) maupun menyentuh Word COM/clipboard/jaringan.
+// ============================================================================
+
+/// Mengambil posisi label tombol di dalam area konten panel kanan yang terlihat
+/// (di bawah baris tab panel kanan dan di atas baris tombol sticky tab Details / status bar bawah).
+fn visible_right_panel_positions(
+    h: &mut Harness,
+    app: &mut SitasiRsApp,
+    label: &str,
+) -> Vec<egui::Pos2> {
+    let tab_y = h
+        .label_positions(app, "Detail & Edit")
+        .into_iter()
+        .filter(|p| p.x > 1040.0)
+        .map(|p| p.y)
+        .fold(f32::INFINITY, f32::min);
+    let top_limit = if tab_y.is_finite() {
+        tab_y + 28.0
+    } else {
+        260.0
+    };
+
+    let sticky_y = h
+        .label_positions(app, "Batalkan Perubahan")
+        .into_iter()
+        .filter(|p| p.x > 1040.0)
+        .map(|p| p.y)
+        .fold(f32::INFINITY, f32::min);
+    let bottom_limit = if sticky_y.is_finite() {
+        sticky_y - 24.0
+    } else {
+        868.0
+    };
+
+    let mut out: Vec<egui::Pos2> = h
+        .label_positions(app, label)
+        .into_iter()
+        .filter(|p| p.x > 1040.0 && p.y > top_limit && p.y < bottom_limit)
+        .collect();
+    out.sort_by(|a, b| a.y.total_cmp(&b.y));
+    out.dedup_by(|a, b| (a.x - b.x).abs() < 1.0 && (a.y - b.y).abs() < 1.0);
+    out
+}
+
+/// Mengklik tombol panel kanan yang berada di area konten terlihat (menggulir panel kanan dengan
+/// `Event::MouseWheel` bila tombol masih berada di luar area yang tidak terpotong `ScrollArea`).
+fn click_visible_right_label_until(
+    h: &mut Harness,
+    app: &mut SitasiRsApp,
+    label: &str,
+    mut done: impl FnMut(&SitasiRsApp) -> bool,
+) {
+    h.idle_frames(app, 3);
+    let mut cands = visible_right_panel_positions(h, app, label);
+    if cands.is_empty() {
+        for _ in 0..12 {
+            h.frame(
+                app,
+                vec![
+                    Event::PointerMoved(egui::pos2(1240.0, 450.0)),
+                    Event::MouseWheel {
+                        unit: egui::MouseWheelUnit::Point,
+                        delta: egui::vec2(0.0, -160.0),
+                        phase: egui::TouchPhase::Move,
+                        source: egui::MouseWheelSource::Unknown,
+                        modifiers: Modifiers::default(),
+                    },
+                ],
+            );
+            h.idle_frames(app, 10);
+            cands = visible_right_panel_positions(h, app, label);
+            if !cands.is_empty() {
+                break;
+            }
+        }
+    }
+    assert!(
+        !cands.is_empty(),
+        "Tombol '{label}' harus tampil di area panel kanan yang terlihat; status_message={}",
+        app.status_message
+    );
+    for pos in &cands {
+        h.click_at(app, *pos);
+        if done(app) {
+            return;
+        }
+        h.idle_frames(app, 1);
+        if done(app) {
+            return;
+        }
+    }
+    panic!(
+        "Mengklik tombol panel kanan '{label}' tidak memicu efek yang diharapkan; status_message={}",
+        app.status_message
+    );
+}
+
+#[test]
+fn tools_audit_buttons_generate_and_save_docx_report_on_disk() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("w3-tools-audit-buttons");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::Indonesian;
+    app.manual_add_open = false;
+
+    let src_docx = ws.root.join("w3_audit_input.docx");
+    std::fs::write(
+        &src_docx,
+        include_bytes!("../../../tests/fixtures/zotero_sample.docx"),
+    )
+    .expect("tulis fixture .docx audit ke folder uji");
+
+    // Setup state input path & sub-tab (tombol "Browse..." memakai `rfd` jadi tidak diklik);
+    // tombol aksi Audit dan Simpan Laporan berikutnya diklik sungguhan lewat event pointer.
+    app.tools.open = true;
+    app.tools.tab = ToolsTab::AuditDocx;
+    app.tools.audit_path = src_docx.display().to_string();
+    app.tools.rw_csv_path.clear();
+    app.tools.audit_report = None;
+
+    h.click_label_until(&mut app, "Jalankan Audit .docx", |a| {
+        a.tools.audit_report.is_some()
+    });
+    let rep = app
+        .tools
+        .audit_report
+        .as_ref()
+        .expect("audit_report terisi setelah tombol Jalankan Audit diklik");
+    assert_eq!(
+        rep.total_citations_found, 2,
+        "fixture zotero_sample memiliki 2 field sitasi ZOTERO_ITEM (1 ZOTERO_BIBL tidak dihitung)"
+    );
+    assert_eq!(rep.document_name, "w3_audit_input.docx");
+    assert!(
+        app.status_message
+            .contains("Audit 'w3_audit_input.docx' selesai")
+            && app.status_message.contains("2 field sitasi ditemukan"),
+        "status_message hasil tombol Audit harus sesuai: {}",
+        app.status_message
+    );
+
+    let report_dest = app.layout.exports_dir().join("Laporan_Audit_SitasiRS.docx");
+    assert!(
+        !report_dest.exists(),
+        "laporan .docx belum ada sebelum tombol Simpan Laporan diklik"
+    );
+    h.click_label_until(&mut app, "Simpan Laporan (.docx)", |a| {
+        a.tools.audit_report.is_some() && report_dest.is_file()
+    });
+
+    assert!(report_dest.is_file());
+    assert!(std::fs::metadata(&report_dest).unwrap().len() > 0);
+    assert!(
+        app.status_message
+            .contains("Laporan audit .docx ditulis ke"),
+        "status_message setelah Simpan Laporan: {}",
+        app.status_message
+    );
+
+    let saved_insp = inspect_docx(&report_dest).expect("baca ulang berkas laporan .docx dari disk");
+    let plain = saved_insp.plain_text();
+    assert!(
+        plain.contains("Laporan Audit Kesehatan Sitasi: w3_audit_input.docx"),
+        "paragraf judul laporan harus tertulis di .docx hasil tombol, isi={plain}"
+    );
+    assert!(
+        plain.contains("Jumlah field sitasi yang terdeteksi: 2"),
+        "jumlah sitasi hasil Audit harus tersalin ke .docx laporan, isi={plain}"
+    );
+}
+
+#[test]
+fn tools_clean_copy_button_writes_unlinked_docx_keeping_result_text() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("w3-tools-clean-copy");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::Indonesian;
+
+    let src_docx = ws.root.join("w3_clean_source.docx");
+    std::fs::write(
+        &src_docx,
+        include_bytes!("../../../tests/fixtures/zotero_sample.docx"),
+    )
+    .expect("tulis fixture .docx sumber Clean Copy");
+    let src_bytes_before = std::fs::read(&src_docx).unwrap();
+    let out_docx = ws.root.join("w3_clean_copy_result.docx");
+
+    // Setup field path di state `app` agar tidak menyentuh tombol `rfd` ("Browse..." / "Simpan ke...");
+    // tombol "Buat Clean Copy (.docx)" yang dipicu via klik pointer di `ui_contents`.
+    app.tools.open = true;
+    app.tools.tab = ToolsTab::CleanCopy;
+    app.tools.clean_input = src_docx.display().to_string();
+    app.tools.clean_output = out_docx.display().to_string();
+    app.tools.clean_status.clear();
+
+    h.click_label_until(&mut app, "Buat Clean Copy (.docx)", |a| {
+        a.tools.clean_status.contains("Clean Copy berhasil dibuat") && out_docx.is_file()
+    });
+
+    assert!(
+        app.tools
+            .clean_status
+            .contains("Clean Copy berhasil dibuat")
+    );
+    assert!(
+        app.tools.clean_status.contains("3 field ADDIN di-unlink"),
+        "ketiga field ADDIN fixture harus di-unlink: {}",
+        app.tools.clean_status
+    );
+    assert!(out_docx.is_file());
+    assert!(std::fs::metadata(&out_docx).unwrap().len() > 0);
+    assert_eq!(
+        std::fs::read(&src_docx).unwrap(),
+        src_bytes_before,
+        "file .docx sumber tidak boleh diubah oleh Clean Copy"
+    );
+
+    let clean_insp = inspect_docx(&out_docx).expect("hasil Clean Copy harus .docx valid");
+    assert!(
+        clean_insp.is_clean(),
+        "hasil Clean Copy tidak boleh menyisakan field ADDIN"
+    );
+    assert!(
+        clean_insp.fields.is_empty(),
+        "field complex ADDIN sudah di-unlink seluruhnya"
+    );
+    let clean_text = clean_insp.plain_text();
+    assert!(
+        clean_text.contains("Dokumen contoh untuk uji pengenalan field Zotero"),
+        "teks paragraf biasa dokumen tetap ada: {clean_text}"
+    );
+    assert!(
+        clean_text.contains("(Pratama, 2019)"),
+        "teks hasil sitasi harus tetap tampil sebagai teks biasa setelah di-unlink: {clean_text}"
+    );
+}
+
+#[test]
+fn tools_traveling_library_button_imports_mendeley_fixture_to_sqlite() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("w3-tools-traveling-mendeley");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::Indonesian;
+
+    let src_docx = ws.root.join("w3_mendeley_travel.docx");
+    std::fs::write(
+        &src_docx,
+        include_bytes!("../../../tests/fixtures/mendeley_sample.docx"),
+    )
+    .expect("tulis fixture Mendeley .docx");
+
+    let seed_id = insert_ref(
+        &mut app,
+        &make_ref(
+            "Penanda Lokal Awal Sebelum Impor Traveling W3",
+            2021,
+            "10.9999/w3.seed.local.1",
+            VerificationStatus::Verified,
+        ),
+    );
+    app.refresh_library_view();
+    let before_count = app.db.list_references(ListScope::All).unwrap().len();
+
+    // Setup sub-tab & path input (menghindari tombol `rfd`); tombol Impor .docx diklik via pointer.
+    app.tools.open = true;
+    app.tools.tab = ToolsTab::TravelingLibrary;
+    app.tools.travel_input = src_docx.display().to_string();
+    app.tools.travel_status.clear();
+
+    h.click_label_until(&mut app, "Impor .docx (Traveling Library)", |a| {
+        !a.tools.travel_status.is_empty()
+    });
+
+    assert!(
+        app.tools.travel_status.contains("berhasil dibaca")
+            && app.tools.travel_status.contains("1 referensi baru diimpor"),
+        "status Traveling Library dari tombol harus menyatakan 1 referensi baru: {}",
+        app.tools.travel_status
+    );
+    assert_eq!(app.status_message, app.tools.travel_status);
+
+    let all_refs = app.db.list_references(ListScope::All).unwrap();
+    assert_eq!(
+        all_refs.len(),
+        before_count + 1,
+        "jumlah baris di SQLite bertambah tepat 1 dari impor tombol UI"
+    );
+    let imported = all_refs
+        .iter()
+        .find(|r| {
+            r.title
+                .contains("Faktor Risiko Kejadian Infeksi Nosokomial")
+        })
+        .expect("referensi dari itemData Mendeley tertanam harus tersimpan di SQLite");
+    assert_eq!(
+        imported.title,
+        "Faktor Risiko Kejadian Infeksi Nosokomial di Rumah Sakit Umum Aceh"
+    );
+    assert!(
+        !imported.authors.is_empty(),
+        "metadata penulis dari itemData tertanam ikut diimpor"
+    );
+    let from_db = app
+        .db
+        .get_reference(&imported.id)
+        .unwrap()
+        .expect("referensi impor dapat dibaca ulang via get_reference");
+    assert_eq!(from_db.title, imported.title);
+    assert!(
+        app.db.get_reference(&seed_id).unwrap().is_some(),
+        "referensi lokal awal tetap ada"
+    );
+}
+
+#[test]
+fn tools_retraction_local_csv_buttons_persist_status_to_sqlite() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("w3-tools-retraction-csv");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::Indonesian;
+
+    let retr_id = insert_ref(
+        &mut app,
+        &make_ref(
+            "Artikel Retraksi Uji Tombol CSV Lokal W3",
+            2019,
+            "10.5555/w3.retraksi.alpha",
+            VerificationStatus::NeedsReview,
+        ),
+    );
+    let eoc_id = insert_ref(
+        &mut app,
+        &make_ref(
+            "Artikel Expression of Concern Uji Tombol W3",
+            2020,
+            "10.5555/w3.eoc.beta",
+            VerificationStatus::NeedsReview,
+        ),
+    );
+    let clean_id = insert_ref(
+        &mut app,
+        &make_ref(
+            "Artikel Kontrol Tanpa Retraksi W3",
+            2022,
+            "10.5555/w3.kontrol.bersih",
+            VerificationStatus::Verified,
+        ),
+    );
+    app.refresh_library_view();
+
+    // Taruh CSV sintetis (tanpa koma di dalam nilai kolom) di folder `retraction_watch/` aplikasi
+    // sehingga UI merender tombol "Gunakan CSV lokal: <nama>" miliknya.
+    let csv_file_name = "w3_rw_snapshot_lokal.csv";
+    let rw_dir = app.layout.retraction_watch_dir();
+    std::fs::create_dir_all(&rw_dir).unwrap();
+    let csv_path = rw_dir.join(csv_file_name);
+    let csv_body = concat!(
+        "OriginalPaperDOI,RetractionNature,Reason\n",
+        "10.5555/w3.retraksi.alpha,Retraction,Pelanggaran etika riset duplikasi\n",
+        "10.5555/w3.eoc.beta,Expression of Concern,Investigasi integritas data berjalan\n",
+    );
+    std::fs::write(&csv_path, csv_body).expect("tulis CSV Retraction Watch lokal");
+
+    // Path CSV sengaja dikosongkan di awal: tombol 'Gunakan CSV lokal: ...' yang harus mengisinya.
+    app.tools.open = true;
+    app.tools.tab = ToolsTab::Retractions;
+    app.tools.rw_csv_path.clear();
+    app.tools.rw_status.clear();
+    h.idle_frames(&mut app, 2);
+
+    let csv_button_label = format!("Gunakan CSV lokal: {csv_file_name}");
+    h.click_label_until(&mut app, &csv_button_label, |a| {
+        PathBuf::from(&a.tools.rw_csv_path) == csv_path
+    });
+    assert_eq!(app.tools.rw_csv_path, csv_path.display().to_string());
+
+    h.click_label_until(&mut app, "Jalankan Cek Retraksi", |a| {
+        !a.tools.rw_status.is_empty()
+    });
+    assert!(
+        app.tools.rw_status.contains("Index CSV memuat 2 DOI unik")
+            && !app.tools.rw_status.contains("Gagal"),
+        "pesan hasil tombol Cek Retraksi: {}",
+        app.tools.rw_status
+    );
+
+    let s_retr = app.db.get_reference(&retr_id).unwrap().unwrap();
+    assert_eq!(s_retr.retraction_status, RetractionStatus::Retracted);
+    assert!(
+        s_retr.retraction_note.contains("Retraction Watch")
+            && s_retr
+                .retraction_note
+                .contains("Pelanggaran etika riset duplikasi"),
+        "catatan alasan retraksi tersimpan di kolom SQLite retraction_note: {}",
+        s_retr.retraction_note
+    );
+
+    let s_eoc = app.db.get_reference(&eoc_id).unwrap().unwrap();
+    assert_eq!(
+        s_eoc.retraction_status,
+        RetractionStatus::ExpressionOfConcern
+    );
+
+    let s_clean = app.db.get_reference(&clean_id).unwrap().unwrap();
+    assert_eq!(s_clean.retraction_status, RetractionStatus::None);
+    assert!(s_clean.retraction_note.is_empty());
+}
+
+#[test]
+fn right_notes_save_edit_and_delete_buttons_persist_to_sqlite() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("w3-right-notes-buttons");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::Indonesian;
+
+    let rid = insert_ref(
+        &mut app,
+        &make_ref(
+            "Referensi Pemilik Catatan Tombol Panel Kanan W3",
+            2023,
+            "10.4321/w3.catatan.panel.kanan",
+            VerificationStatus::Verified,
+        ),
+    );
+    app.refresh_library_view();
+    app.select_reference(Some(rid.clone()));
+    app.show_right_panel = true;
+    app.manual_add_open = false;
+    app.tools.open = false;
+    app.right_tab = RightTab::Notes;
+    h.idle_frames(&mut app, 3);
+    assert!(app.db.notes_for(&rid).unwrap().is_empty());
+
+    // Isi isian form catatan lewat field input state `app` (setup input, bukan memanggil save/add);
+    // semua aksi simpan, mulai edit, simpan edit, dan hapus di bawah ini diklik lewat event pointer.
+    app.note_page_input = 5;
+    app.note_quote_input = "Kutipan pendek w3".to_string();
+    app.note_text_input = "Catatan awal tombol w3".to_string();
+
+    click_visible_right_label_until(&mut h, &mut app, "Simpan Catatan", |a| {
+        a.notes_cache.len() == 1 && a.note_text_input.is_empty()
+    });
+    let notes_after_add = app.db.notes_for(&rid).unwrap();
+    assert_eq!(
+        notes_after_add.len(),
+        1,
+        "1 catatan tertulis ke tabel SQLite"
+    );
+    assert_eq!(notes_after_add[0].page_number, Some(5));
+    assert_eq!(
+        notes_after_add[0].quoted_text.as_deref(),
+        Some("Kutipan pendek w3")
+    );
+    assert_eq!(notes_after_add[0].content_md, "Catatan awal tombol w3");
+    let note_id = notes_after_add[0].id.clone();
+
+    click_visible_right_label_until(&mut h, &mut app, "Edit", |a| a.note_edit_id.is_some());
+    assert_eq!(app.note_edit_id.as_deref(), Some(note_id.as_str()));
+    assert_eq!(app.note_text_input, "Catatan awal tombol w3");
+    assert_eq!(app.note_page_input, 5);
+
+    app.note_text_input = "Catatan revisi tombol w3".to_string();
+    app.note_page_input = 8;
+    click_visible_right_label_until(&mut h, &mut app, "Simpan Edit Catatan", |a| {
+        a.note_edit_id.is_none()
+    });
+    let notes_after_edit = app.db.notes_for(&rid).unwrap();
+    assert_eq!(
+        notes_after_edit.len(),
+        1,
+        "simpan edit memperbarui baris lama di SQLite, bukan menambah baris baru"
+    );
+    assert_eq!(notes_after_edit[0].id, note_id);
+    assert_eq!(notes_after_edit[0].content_md, "Catatan revisi tombol w3");
+    assert_eq!(notes_after_edit[0].page_number, Some(8));
+
+    click_visible_right_label_until(&mut h, &mut app, "Hapus", |a| a.notes_cache.is_empty());
+    assert!(
+        app.db.notes_for(&rid).unwrap().is_empty(),
+        "tombol Hapus kartu catatan menghapus baris dari tabel notes SQLite"
+    );
+}
+
+#[test]
+fn details_sticky_save_and_discard_buttons_persist_or_revert_sqlite() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("w3-details-save-discard");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::Indonesian;
+
+    let base = make_ref(
+        "Judul Awal Metadata Artikel W3",
+        2024,
+        "10.4321/w3.metadata.details.save",
+        VerificationStatus::Verified,
+    );
+    let rid = insert_ref(&mut app, &base);
+    app.refresh_library_view();
+    app.select_reference(Some(rid.clone()));
+    app.show_right_panel = true;
+    app.manual_add_open = false;
+    app.tools.open = false;
+    app.cfg.auto_rename_pdf = false;
+    app.right_tab = RightTab::Details;
+    h.idle_frames(&mut app, 3);
+    assert_eq!(app.edit_form.title, base.title);
+
+    // Modifikasi state formulir edit (`edit_form`), lalu tombol sticky di luar ScrollArea diklik:
+    // 1) Batalkan Perubahan mengembalikan form ke metadata tersimpan tanpa mengubah SQLite.
+    app.edit_form.title = "Draf Judul Yang Harus Dibatalkan W3".to_string();
+    app.edit_form.year_text = "1999".to_string();
+    h.click_label_until(&mut app, "Batalkan Perubahan", |a| {
+        a.edit_form.title == "Judul Awal Metadata Artikel W3"
+            && a.status_message == "Formulir dikembalikan ke metadata tersimpan."
+    });
+    let after_discard = app.db.get_reference(&rid).unwrap().unwrap();
+    assert_eq!(after_discard.title, "Judul Awal Metadata Artikel W3");
+    assert_eq!(after_discard.year, Some(2024));
+
+    // 2) Simpan Perubahan menulis perubahan form ke SQLite. Field formulir diisi dengan pola valid
+    //    yang sudah teruji (judul, penulis 1 per baris, tahun, tag) lalu tombolnya diklik pointer.
+    app.edit_form.title = "Judul Tersimpan Tombol Details W3".to_string();
+    app.edit_form.authors_text = "Zainuddin, Tengku\nHusna, Laila".to_string();
+    app.edit_form.year_text = "2023".to_string();
+    app.edit_form.tags_text = "kurasiw3".to_string();
+    h.click_label_until(&mut app, "Simpan Perubahan", |a| {
+        a.db.get_reference(&rid)
+            .ok()
+            .flatten()
+            .is_some_and(|r| r.title == "Judul Tersimpan Tombol Details W3")
+    });
+
+    let stored = app.db.get_reference(&rid).unwrap().unwrap();
+    assert_eq!(stored.title, "Judul Tersimpan Tombol Details W3");
+    assert_eq!(stored.year, Some(2023));
+    assert_eq!(stored.authors.len(), 2);
+    assert!(
+        app.db
+            .list_by_tag("kurasiw3")
+            .unwrap()
+            .iter()
+            .any(|r| r.id == rid),
+        "tag hasil tombol Simpan Perubahan tersimpan di SQLite"
+    );
+}
+
+#[test]
+fn details_lampirkan_pdf_button_copies_file_and_inserts_attachment_row() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("w3-details-attach-pdf");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::Indonesian;
+
+    let pdf_file_name = "w3_lampiran_artikel.pdf";
+    let pdf_src = ws.root.join(pdf_file_name);
+    let pdf_bytes = build_valid_test_pdf(
+        "Halaman satu lampiran tombol w3",
+        "Halaman dua lampiran tombol w3",
+    );
+    std::fs::write(&pdf_src, &pdf_bytes).expect("tulis berkas PDF sumber uji lampiran");
+
+    let rid = insert_ref(
+        &mut app,
+        &make_ref(
+            "Referensi Tujuan Lampirkan PDF Tombol W3",
+            2024,
+            "10.4321/w3.lampirkan.pdf.tombol",
+            VerificationStatus::Verified,
+        ),
+    );
+    app.refresh_library_view();
+    app.select_reference(Some(rid.clone()));
+    app.show_right_panel = true;
+    app.manual_add_open = false;
+    app.tools.open = false;
+    app.cfg.auto_rename_pdf = false;
+    app.cfg.pdf_subfolder_by_year = false;
+    app.right_tab = RightTab::Details;
+    h.idle_frames(&mut app, 3);
+    assert!(app.db.attachments_for(&rid).unwrap().is_empty());
+
+    // Tutup 3 CollapsingHeader bagian atas tab Details dengan klik pointer (masing-masing tepat
+    // sekali karena bersifat toggle) supaya bagian "Berkas & Lampiran PDF" terlihat di viewport
+    // ScrollArea tanpa perlu memanggil state scroll internal aplikasi.
+    for hdr in [
+        "Informasi Utama",
+        "Detail Publikasi",
+        "Pengidentifikasi, Tag & Abstrak",
+    ] {
+        let pos = h
+            .label_positions(&mut app, hdr)
+            .into_iter()
+            .filter(|p| p.x > 1040.0)
+            .min_by(|a, b| a.y.total_cmp(&b.y));
+        if let Some(p) = pos {
+            h.click_at(&mut app, p);
+            h.idle_frames(&mut app, 25);
+        }
+    }
+    h.idle_frames(&mut app, 20);
+
+    // Path PDF diisi di field input state agar tombol "Browse..." (`rfd`) tidak tersentuh;
+    // tombol "Lampirkan PDF" diklik lewat event pointer pada `ui_contents`.
+    app.attach_pdf_path_input = pdf_src.display().to_string();
+
+    click_visible_right_label_until(&mut h, &mut app, "Lampirkan PDF", |a| {
+        a.attach_pdf_path_input.is_empty()
+    });
+
+    let atts = app.db.attachments_for(&rid).unwrap();
+    assert_eq!(
+        atts.len(),
+        1,
+        "1 baris lampiran tersimpan di tabel attachments SQLite dari tombol Lampirkan PDF"
+    );
+    assert_eq!(atts[0].reference_id, rid);
+    assert_eq!(atts[0].original_filename, pdf_file_name);
+
+    let disk_p = sitasirs_storage::attachment_disk_path(&app.layout, &atts[0])
+        .expect("path disk lampiran valid di layout data");
+    assert!(
+        disk_p.is_file(),
+        "berkas PDF disalin ke disk di {}",
+        disk_p.display()
+    );
+    assert_eq!(
+        std::fs::read(&disk_p).unwrap(),
+        pdf_bytes,
+        "isi berkas PDF yang disalin ke disk identik byte-per-byte dengan sumber"
+    );
+}
