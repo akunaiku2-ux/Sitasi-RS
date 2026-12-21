@@ -354,3 +354,13 @@ Menindaklanjuti entri di atas yang saat pertama ditulis berstatus `in-progress` 
   - `desktop-ui`: widget `info_help_dot` `(?)`, tombol 1-klik **Tukar Nama** penulis (`sitasirs_id_norm::swap_person_parts`), garis pemisah vertikal tipis header tabel, modal **Smart Folder Baru** (+ tombol `+` dan hapus klik kanan non-`builtin-`), aksi **Terima Semua Hijau (DOI Lengkap)**, serta pintasan `Ctrl+K`, `Ctrl+N`, `Ctrl+,`.
 - **Dokumentasi:** `README.md` ditulis ulang ringkas & profesional fokus pada produk; `AGENTS.md` diperbarui ke PDFium statis `chromium/8196`.
 - **Status UAT:** Uji terima interaktif Windows + Microsoft Word asli tetap `needs-manual-uat`.
+
+### 2026-12-21 — Batch 3: Sentence/Title Case, Tangkap PDF Downloads, Lookup Massal & Uji UI Headless Baru (PR #22)
+- **Branch:** `arena/a4a0f2c6-sitasi-rs` → PR #22 (`main`, setelah PR #20 `de9005a` & PR #21 `d50e870` ter-merge).
+- **`core-model` (`paths.rs`, `lib.rs`):** helper `default_downloads_dir()` & `find_latest_pdf_in_dir()` (pencocokan `.pdf` *case-insensitive*) + unit test.
+- **`desktop-ui`:**
+  - Tombol 1-klik **Sentence case** & **Title Case** di bawah kolom Judul (`views_right.rs`) terhubung ke `sitasirs_id_norm::to_sentence_case` / `to_title_case`.
+  - Tombol **Dari Downloads** di panel Detail & menu **Berkas → Tangkap PDF Terbaru dari Downloads** (`views_right.rs`, `views_menu.rs`, `app.rs`).
+  - Menu **Edit → Lookup Metadata Massal (Maks. 10)** (`batch_lookup_selected_or_needs_review()` pada `WorkerHandle`).
+  - 2 pengujian integrasi UI headless baru (`headless_ui_tests.rs`): `accept_all_green_promotes_only_needs_review_items_with_doi_and_title` dan `custom_smart_folder_modal_creates_and_deletes_without_touching_builtins`.
+- **Status UAT:** Uji terima interaktif Windows + Microsoft Word asli tetap `needs-manual-uat`.

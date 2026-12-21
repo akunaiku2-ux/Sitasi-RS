@@ -23,7 +23,8 @@ pub use logger::{
     MAX_LOG_FILE_BYTES, append_log, append_log_with_limit, log_file_path, redact_secrets,
 };
 pub use paths::{
-    DataDirSource, DataLayout, DataRootDecision, normalize_relative_pdf_path, resolve_data_root,
+    DataDirSource, DataLayout, DataRootDecision, default_downloads_dir, find_latest_pdf_in_dir,
+    normalize_relative_pdf_path, resolve_data_root,
 };
 pub use single_instance::{InstanceDecision, SingleInstanceGuard};
 pub use time::{

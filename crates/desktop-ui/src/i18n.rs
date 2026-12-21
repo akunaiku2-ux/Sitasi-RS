@@ -533,6 +533,23 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             }
             "Tanpa Lampiran PDF" => "Without PDF Attachment",
             "Terima Semua Hijau (DOI Lengkap)" => "Accept All Green (Complete DOI)",
+            "Antrekan pencarian metadata online untuk referensi terpilih atau Perlu Tinjau (maksimal 10 per klik)." => {
+                "Queue online metadata lookup for selected or Needs Review references (up to 10 per click)."
+            }
+            "Cari berkas .pdf terbaru di folder Downloads lalu antrekan untuk diimpor & diekstrak." => {
+                "Find the newest .pdf file in Downloads and queue it for import & extraction."
+            }
+            "Dari Downloads" => "From Downloads",
+            "Folder Downloads tidak ditemukan." => "Downloads folder not found.",
+            "Lookup Metadata Massal (Maks. 10)" => "Batch Metadata Lookup (Max 10)",
+            "Sentence case" => "Sentence case",
+            "Tangkap PDF Terbaru dari Downloads" => "Capture Latest PDF from Downloads",
+            "Tidak ada berkas PDF di folder Downloads." => "No PDF files found in Downloads folder.",
+            "Title Case" => "Title Case",
+            "Ubah judul ke huruf kalimat (nama diri & akronim terlindungi)." => {
+                "Convert title to sentence case (proper nouns & acronyms protected)."
+            }
+            "Ubah judul ke huruf kapital awal kata." => "Convert title to title case.",
             "Satu nama penulis per baris (contoh: Mukhlis, A.)." => {
                 "One author per line (for example: Mukhlis, A.)."
             }

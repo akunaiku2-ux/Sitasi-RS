@@ -227,6 +227,42 @@ impl DataLayout {
     }
 }
 
+/// Mencari folder `Downloads` default milik pengguna dari variabel lingkungan OS
+/// (`USERPROFILE\Downloads` di Windows, `$HOME/Downloads` di Linux/Unix) tanpa dependensi eksternal.
+pub fn default_downloads_dir() -> Option<PathBuf> {
+    let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))?;
+    let p = PathBuf::from(home).join("Downloads");
+    if p.is_dir() { Some(p) } else { None }
+}
+
+/// Menemukan berkas `.pdf` terbaru berdasarkan waktu modifikasi di dalam `dir` (bukan rekursif).
+pub fn find_latest_pdf_in_dir(dir: &Path) -> Option<PathBuf> {
+    let entries = fs::read_dir(dir).ok()?;
+    let mut best: Option<(std::time::SystemTime, PathBuf)> = None;
+    for entry in entries.flatten() {
+        let p = entry.path();
+        if !p.is_file() {
+            continue;
+        }
+        let is_pdf = p
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+        if !is_pdf {
+            continue;
+        }
+        let mtime = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .unwrap_or(std::time::UNIX_EPOCH);
+        match &best {
+            Some((prev, _)) if mtime <= *prev => {}
+            _ => best = Some((mtime, p)),
+        }
+    }
+    best.map(|(_, p)| p)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -335,5 +371,19 @@ mod tests {
             ));
         }
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn finds_latest_pdf_in_directory_case_insensitively() {
+        let d = temp_dir("downloads");
+        let older = d.join("lama.pdf");
+        let newer = d.join("TERBARU.PDF");
+        let txt = d.join("catatan.txt");
+        fs::write(&older, b"%PDF-1.4 old").expect("write older");
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        fs::write(&newer, b"%PDF-1.4 new").expect("write newer");
+        fs::write(&txt, b"ignore").expect("write txt");
+        assert_eq!(find_latest_pdf_in_dir(&d), Some(newer));
+        let _ = fs::remove_dir_all(&d);
     }
 }
