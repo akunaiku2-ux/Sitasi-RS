@@ -3216,3 +3216,86 @@ fn details_lampirkan_pdf_button_copies_file_and_inserts_attachment_row() {
         "isi berkas PDF yang disalin ke disk identik byte-per-byte dengan sumber"
     );
 }
+
+#[test]
+fn accept_all_green_promotes_only_needs_review_items_with_doi_and_title() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("accept-all-green");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+
+    let mut with_doi = Reference {
+        title: "Analisis Kualitas Layanan Rumah Sakit".to_string(),
+        doi: "10.1234/rs.2025.01".to_string(),
+        verification_status: VerificationStatus::NeedsReview,
+        ..Reference::default()
+    };
+    let mut without_doi = Reference {
+        title: "Catatan Literatur Tanpa Pengenal".to_string(),
+        doi: String::new(),
+        verification_status: VerificationStatus::NeedsReview,
+        ..Reference::default()
+    };
+    app.db.save_reference(&mut with_doi).expect("save with doi");
+    app.db
+        .save_reference(&mut without_doi)
+        .expect("save without doi");
+    app.refresh_library_view();
+
+    app.accept_all_green_references();
+    let _ = h.frame(&mut app, vec![]);
+
+    let got_with = app.db.get_reference(&with_doi.id).unwrap().unwrap();
+    let got_without = app.db.get_reference(&without_doi.id).unwrap().unwrap();
+    assert_eq!(got_with.verification_status, VerificationStatus::Verified);
+    assert_eq!(
+        got_without.verification_status,
+        VerificationStatus::NeedsReview,
+        "entri tanpa DOI dilarang dipromosikan otomatis ke Verified"
+    );
+}
+
+#[test]
+fn custom_smart_folder_modal_creates_and_deletes_without_touching_builtins() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("smart-folder-ui");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+
+    let builtin_before = app
+        .db
+        .list_smart_folders()
+        .unwrap()
+        .into_iter()
+        .filter(|s| s.id.starts_with("builtin-"))
+        .count();
+
+    app.smart_folder_name_input = "Kustom Tanpa PDF".to_string();
+    app.smart_folder_preset_idx = 0;
+    app.smart_folder_dialog_open = true;
+    h.click_label_until(&mut app, "Buat Smart Folder", |a| {
+        !a.smart_folder_dialog_open
+    });
+
+    let all_after = app.db.list_smart_folders().unwrap();
+    let custom = all_after
+        .iter()
+        .find(|s| s.name == "Kustom Tanpa PDF")
+        .expect("Smart Folder kustom tersimpan di SQLite");
+    assert!(!custom.id.starts_with("builtin-"));
+
+    // Percobaan menghapus folder bawaan harus diabaikan SQLite.
+    if let Some(b) = all_after.iter().find(|s| s.id.starts_with("builtin-")) {
+        let _ = app.db.delete_smart_folder(&b.id);
+    }
+    let _ = app.db.delete_smart_folder(&custom.id);
+    let final_sfs = app.db.list_smart_folders().unwrap();
+    assert!(!final_sfs.iter().any(|s| s.id == custom.id));
+    assert_eq!(
+        final_sfs
+            .iter()
+            .filter(|s| s.id.starts_with("builtin-"))
+            .count(),
+        builtin_before
+    );
+}

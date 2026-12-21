@@ -401,6 +401,20 @@ impl SitasiRsApp {
         ) {
             self.open_import_pdf_picker();
         }
+        if menu_item_tip(
+            ui,
+            pal,
+            Some(IconKind::FilePdf),
+            tr(lang, "Tangkap PDF Terbaru dari Downloads"),
+            "",
+            true,
+            tr(
+                lang,
+                "Cari berkas .pdf terbaru di folder Downloads lalu antrekan untuk diimpor & diekstrak.",
+            ),
+        ) {
+            self.capture_latest_pdf_from_downloads();
+        }
         if menu_item(
             ui,
             pal,
@@ -647,6 +661,20 @@ impl SitasiRsApp {
             ),
         ) {
             self.accept_all_green_references();
+        }
+        if menu_item_tip(
+            ui,
+            pal,
+            Some(IconKind::Refresh),
+            tr(lang, "Lookup Metadata Massal (Maks. 10)"),
+            "",
+            true,
+            tr(
+                lang,
+                "Antrekan pencarian metadata online untuk referensi terpilih atau Perlu Tinjau (maksimal 10 per klik).",
+            ),
+        ) {
+            self.batch_lookup_selected_or_needs_review();
         }
         ui.separator();
 

@@ -1966,4 +1966,77 @@ impl SitasiRsApp {
         self.show_toast(msg);
         self.refresh_library_view();
     }
+
+    /// Menangkap berkas `.pdf` terbaru dari folder Downloads pengguna lalu memasukkannya ke antrean impor.
+    pub(crate) fn capture_latest_pdf_from_downloads(&mut self) {
+        let lang = self.cfg.language;
+        let Some(dl_dir) = sitasirs_core_model::default_downloads_dir() else {
+            self.show_toast(crate::i18n::tr(lang, "Folder Downloads tidak ditemukan.").to_string());
+            return;
+        };
+        let Some(latest) = sitasirs_core_model::find_latest_pdf_in_dir(&dl_dir) else {
+            self.show_toast(
+                crate::i18n::tr(lang, "Tidak ada berkas PDF di folder Downloads.").to_string(),
+            );
+            return;
+        };
+        let name = latest
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("berkas.pdf")
+            .to_string();
+        self.enqueue_pdf_paths(&[latest]);
+        sitasirs_core_model::append_log(
+            &self.data_root,
+            "INFO",
+            "pdf",
+            &format!("PDF terbaru ditangkap dari Downloads: {name}"),
+        );
+        self.show_toast(format!("PDF terbaru diantrekan: {name}"));
+    }
+
+    /// Mengantrekan pemeriksaan metadata online (maks. 10 item) untuk item terpilih atau `NeedsReview`.
+    pub(crate) fn batch_lookup_selected_or_needs_review(&mut self) {
+        let selected_ids: BTreeSet<String> = self.action_ids().into_iter().collect();
+        let targets: Vec<_> = if !selected_ids.is_empty() {
+            self.scope_refs
+                .iter()
+                .filter(|r| selected_ids.contains(&r.id))
+                .cloned()
+                .collect()
+        } else {
+            self.scope_refs
+                .iter()
+                .filter(|r| {
+                    r.verification_status != sitasirs_core_model::VerificationStatus::Verified
+                        && (!r.doi.trim().is_empty() || !r.title.trim().is_empty())
+                })
+                .cloned()
+                .collect()
+        };
+        let batch: Vec<_> = targets.into_iter().take(10).collect();
+        if batch.is_empty() {
+            self.show_toast(
+                "Tidak ada referensi yang memenuhi syarat untuk lookup massal.".to_string(),
+            );
+            return;
+        }
+        let creds = self.lookup_creds();
+        let count = batch.len();
+        for item in batch {
+            self.worker.submit(WorkerJob::VerifyOnline {
+                reference: item,
+                creds: creds.clone(),
+                max_http_response_mb: self.cfg.max_http_response_mb,
+                http_timeout_seconds: self.cfg.http_timeout_seconds,
+            });
+        }
+        sitasirs_core_model::append_log(
+            &self.data_root,
+            "INFO",
+            "lookup",
+            &format!("Lookup massal dimulai untuk {count} referensi."),
+        );
+        self.show_toast(format!("Lookup metadata dimulai untuk {count} referensi."));
+    }
 }

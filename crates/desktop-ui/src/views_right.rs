@@ -798,6 +798,31 @@ impl SitasiRsApp {
                                 .desired_rows(3)
                                 .desired_width(ui.available_width()),
                         );
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 6.0;
+                            if ui
+                                .small_button(tr(lang, "Sentence case"))
+                                .on_hover_text(tr(
+                                    lang,
+                                    "Ubah judul ke huruf kalimat (nama diri & akronim terlindungi).",
+                                ))
+                                .clicked()
+                            {
+                                self.edit_form.title =
+                                    sitasirs_id_norm::to_sentence_case(&self.edit_form.title);
+                            }
+                            if ui
+                                .small_button(tr(lang, "Title Case"))
+                                .on_hover_text(tr(
+                                    lang,
+                                    "Ubah judul ke huruf kapital awal kata.",
+                                ))
+                                .clicked()
+                            {
+                                self.edit_form.title =
+                                    sitasirs_id_norm::to_title_case(&self.edit_form.title);
+                            }
+                        });
 
                         form_label(ui, tr(lang, "Penulis"));
                         ui.add(
@@ -1040,6 +1065,31 @@ impl SitasiRsApp {
                             {
                                 if let Some(p) = pick_file("Pilih PDF", "PDF", &["pdf"]) {
                                     self.attach_pdf_path_input = p.display().to_string();
+                                }
+                            }
+                            if secondary_button(ui, pal, tr(lang, "Dari Downloads"), true).clicked() {
+                                if let Some(dl) = sitasirs_core_model::default_downloads_dir() {
+                                    if let Some(latest) =
+                                        sitasirs_core_model::find_latest_pdf_in_dir(&dl)
+                                    {
+                                        self.attach_pdf_path_input = latest.display().to_string();
+                                        self.show_toast(format!(
+                                            "PDF terbaru dipilih: {}",
+                                            latest
+                                                .file_name()
+                                                .and_then(|n| n.to_str())
+                                                .unwrap_or("berkas.pdf")
+                                        ));
+                                    } else {
+                                        self.show_toast(
+                                            tr(lang, "Tidak ada berkas PDF di folder Downloads.")
+                                                .to_string(),
+                                        );
+                                    }
+                                } else {
+                                    self.show_toast(
+                                        tr(lang, "Folder Downloads tidak ditemukan.").to_string(),
+                                    );
                                 }
                             }
                         });
