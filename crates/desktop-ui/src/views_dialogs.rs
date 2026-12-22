@@ -491,6 +491,33 @@ impl SitasiRsApp {
         self.pdf_reader.current_page_1 = self.pdf_reader.current_page_1.clamp(1, pc_init);
         let page_at_start = self.pdf_reader.current_page_1;
 
+        // Pintasan keyboard halaman & zoom di dalam PDF Reader (nonaktif saat mengetik di kolom teks).
+        if !ctx.wants_keyboard_input() {
+            ctx.input(|i| {
+                let cmd = i.modifiers.ctrl || i.modifiers.command;
+                if i.key_pressed(egui::Key::ArrowLeft) || i.key_pressed(egui::Key::PageUp) {
+                    self.pdf_reader.current_page_1 =
+                        self.pdf_reader.current_page_1.saturating_sub(1).max(1);
+                } else if i.key_pressed(egui::Key::ArrowRight)
+                    || i.key_pressed(egui::Key::PageDown)
+                {
+                    self.pdf_reader.current_page_1 =
+                        (self.pdf_reader.current_page_1 + 1).min(pc_init);
+                } else if i.key_pressed(egui::Key::Home) {
+                    self.pdf_reader.current_page_1 = 1;
+                } else if i.key_pressed(egui::Key::End) {
+                    self.pdf_reader.current_page_1 = pc_init;
+                } else if cmd && i.key_pressed(egui::Key::Equals) {
+                    self.pdf_reader.zoom_pct = (self.pdf_reader.zoom_pct + 10).min(260);
+                } else if cmd && i.key_pressed(egui::Key::Minus) {
+                    self.pdf_reader.zoom_pct =
+                        self.pdf_reader.zoom_pct.saturating_sub(10).max(40);
+                } else if cmd && i.key_pressed(egui::Key::Num0) {
+                    self.pdf_reader.zoom_pct = 100;
+                }
+            });
+        }
+
         // Render halaman hanya bila halaman atau zoom berubah (tidak di dalam loop repaint kosong).
         let max_w_i32 = ((self.pdf_reader.zoom_pct as i32).clamp(40, 260) * 7).clamp(200, 2200);
         let mw_u32 = max_w_i32 as u32;
@@ -563,49 +590,73 @@ impl SitasiRsApp {
             .collapsible(false)
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    if ui.button("<").clicked() && self.pdf_reader.current_page_1 > 1 {
+                    if ui
+                        .button("<")
+                        .on_hover_text(tr(lang, "Halaman sebelumnya (Panah Kiri / PgUp)"))
+                        .clicked()
+                        && self.pdf_reader.current_page_1 > 1
+                    {
                         self.pdf_reader.current_page_1 -= 1;
                     }
                     let pc = self.pdf_reader.page_count.max(1);
                     ui.add(
-                        egui::DragValue::new(&mut self.pdf_reader.current_page_1)
-                            .range(1..=pc),
+                        egui::DragValue::new(&mut self.pdf_reader.current_page_1).range(1..=pc),
                     );
-                    if ui.button(">").clicked() && self.pdf_reader.current_page_1 < pc {
+                    if ui
+                        .button(">")
+                        .on_hover_text(tr(lang, "Halaman berikutnya (Panah Kanan / PgDn)"))
+                        .clicked()
+                        && self.pdf_reader.current_page_1 < pc
+                    {
                         self.pdf_reader.current_page_1 += 1;
                     }
                     ui.label(format!(
-                        "Halaman {} dari {}",
-                        self.pdf_reader.current_page_1, pc
+                        "{} {} / {}",
+                        tr(lang, "Halaman"),
+                        self.pdf_reader.current_page_1,
+                        pc
                     ));
                     ui.separator();
                     ui.label(tr(lang, "Zoom"));
-                    if ui.button("-").clicked() {
-                        self.pdf_reader.zoom_pct = self.pdf_reader.zoom_pct.saturating_sub(10).max(40);
+                    if ui
+                        .button("-")
+                        .on_hover_text(tr(lang, "Perkecil (Ctrl+-)"))
+                        .clicked()
+                    {
+                        self.pdf_reader.zoom_pct =
+                            self.pdf_reader.zoom_pct.saturating_sub(10).max(40);
                     }
                     ui.add(egui::DragValue::new(&mut self.pdf_reader.zoom_pct).range(40..=260));
                     ui.label("%");
-                    if ui.button("+").clicked() {
+                    if ui
+                        .button("+")
+                        .on_hover_text(tr(lang, "Perbesar (Ctrl+=)"))
+                        .clicked()
+                    {
                         self.pdf_reader.zoom_pct = (self.pdf_reader.zoom_pct + 10).min(260);
                     }
-                    if ui.small_button("100%").clicked() {
+                    if ui
+                        .small_button("100%")
+                        .on_hover_text(tr(lang, "Reset zoom 100% (Ctrl+0)"))
+                        .clicked()
+                    {
                         self.pdf_reader.zoom_pct = 100;
                     }
                 });
 
                 ui.horizontal(|ui| {
-                    ui.label("Cari di PDF:");
+                    ui.label(tr(lang, "Cari di PDF:"));
                     let r = ui.add(
                         egui::TextEdit::singleline(&mut self.pdf_reader.search_input)
-                            .hint_text("Kata atau frasa di dalam PDF (luring)...")
+                            .hint_text(tr(lang, "Kata atau frasa di dalam PDF (luring)..."))
                             .desired_width(300.0),
                     );
-                    let enter_search = r.lost_focus()
+                    let enter_search = (r.lost_focus() || r.has_focus())
                         && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                    if ui.button("Cari").clicked() || enter_search {
+                    if ui.button(tr(lang, "Cari")).clicked() || enter_search {
                         run_search = true;
                     }
-                    if ui.small_button("Reset").clicked() {
+                    if ui.small_button(tr(lang, "Reset")).clicked() {
                         clear_search = true;
                     }
                     if !self.pdf_reader.search_info.is_empty() {

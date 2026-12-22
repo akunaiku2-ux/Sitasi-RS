@@ -14,12 +14,13 @@ impl SitasiRsApp {
         if !self.quick_add_dialog_open {
             return;
         }
+        let lang = self.cfg.language;
         let pal = palette_for(self.cfg.theme);
         let mut is_open = self.quick_add_dialog_open;
         let mut do_submit = false;
         let mut do_cancel_qa = false;
 
-        egui::Window::new("Tambah Referensi Cepat (Quick Add)")
+        egui::Window::new(tr(lang, "Tambah Referensi Cepat (Quick Add)"))
             .id(egui::Id::unique("win_quick_add_entry"))
             .title_bar(false)
             .collapsible(false)
@@ -31,24 +32,28 @@ impl SitasiRsApp {
                 crate::widgets::dialog_header(
                     ui,
                     &pal,
-                    "Tambah Referensi Cepat",
+                    tr(lang, "Tambah Referensi Cepat"),
                     &mut is_open,
                 );
                 crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
                     ui.label(
-                        RichText::new(
+                        RichText::new(tr(
+                            lang,
                             "Ambil metadata otomatis dari Crossref, DataCite, PubMed, atau OpenAlex.",
-                        )
+                        ))
                         .size(12.0)
                         .color(pal.text_secondary),
                     );
                     ui.add_space(6.0);
-                    ui.label(RichText::new("DOI, URL DOI, PMID, atau judul artikel:").strong());
+                    ui.label(
+                        RichText::new(tr(lang, "DOI, URL DOI, PMID, atau judul artikel:")).strong(),
+                    );
                     let input = ui.add(
                         egui::TextEdit::singleline(&mut self.quick_add_input)
-                            .hint_text(
+                            .hint_text(tr(
+                                lang,
                                 "Contoh: https://doi.org/10.1093/jopart/muag033 atau judul lengkap artikel",
-                            )
+                            ))
                             .desired_width(ui.available_width()),
                     );
                     if self.focus_quick_add_requested {
@@ -63,15 +68,15 @@ impl SitasiRsApp {
 
                     ui.add_space(8.0);
                     ui.horizontal(|ui| {
-                        ui.label("Koleksi tujuan:");
+                        ui.label(tr(lang, "Koleksi tujuan:"));
                         let cur_label = match &self.quick_add_target_col {
                             Some(cid) => self
                                 .collections
                                 .iter()
                                 .find(|c| &c.id == cid)
                                 .map(|c| c.name.clone())
-                                .unwrap_or_else(|| "Koleksi aktif".to_string()),
-                            None => "Otomatis (koleksi aktif, jika ada)".to_string(),
+                                .unwrap_or_else(|| tr(lang, "Koleksi aktif").to_string()),
+                            None => tr(lang, "Otomatis (koleksi aktif, jika ada)").to_string(),
                         };
                         egui::ComboBox::from_id_salt("quick_add_modal_target_col")
                             .width(245.0)
@@ -81,7 +86,7 @@ impl SitasiRsApp {
                                 if ui
                                     .selectable_label(
                                         self.quick_add_target_col.is_none(),
-                                        "Otomatis",
+                                        tr(lang, "Otomatis"),
                                     )
                                     .clicked()
                                 {
@@ -98,9 +103,10 @@ impl SitasiRsApp {
                             });
                     });
                     ui.label(
-                        RichText::new(
+                        RichText::new(tr(
+                            lang,
                             "Setelah tersimpan, filter lama dibersihkan dan item baru langsung dibuka & disorot.",
-                        )
+                        ))
                         .size(11.0)
                         .color(pal.text_secondary),
                     );
@@ -113,7 +119,7 @@ impl SitasiRsApp {
                             ui,
                             &pal,
                             crate::icons::IconKind::Globe,
-                            "Ambil & Tambahkan",
+                            tr(lang, "Ambil & Tambahkan"),
                             can,
                             true,
                         )
@@ -121,7 +127,7 @@ impl SitasiRsApp {
                         {
                             do_submit = true;
                         }
-                        if ui.button("Batal").clicked() {
+                        if ui.button(tr(lang, "Batal")).clicked() {
                             do_cancel_qa = true;
                         }
                     });
@@ -403,12 +409,13 @@ impl SitasiRsApp {
     }
 
     pub(crate) fn show_about_and_shortcuts(&mut self, ctx: &egui::Context) {
+        let lang = self.cfg.language;
         let pal = palette_for(self.cfg.theme);
 
         if self.about_open {
             let mut is_open = self.about_open;
             let mut close_btn = false;
-            egui::Window::new("Tentang SitasiRS")
+            egui::Window::new(tr(lang, "Tentang SitasiRS"))
                 .id(egui::Id::unique("win_about_sitasirs"))
                 .title_bar(false)
                 .collapsible(false)
@@ -417,7 +424,12 @@ impl SitasiRsApp {
                 .fixed_size(egui::vec2(460.0, 290.0))
                 .frame(crate::widgets::modal_window_frame(&pal))
                 .show(ctx, |ui| {
-                    crate::widgets::dialog_header(ui, &pal, "Tentang SitasiRS", &mut is_open);
+                    crate::widgets::dialog_header(
+                        ui,
+                        &pal,
+                        tr(lang, "Tentang SitasiRS"),
+                        &mut is_open,
+                    );
                     crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
                         ui.horizontal(|ui| {
                             let (rect, _) =
@@ -440,9 +452,10 @@ impl SitasiRsApp {
                                     .color(pal.text_main),
                                 );
                                 ui.label(
-                                    RichText::new(
+                                    RichText::new(tr(
+                                        lang,
                                         "Manajemen referensi & sitasi akademik untuk Windows.",
-                                    )
+                                    ))
                                     .size(12.0)
                                     .color(pal.text_secondary),
                                 );
@@ -452,28 +465,39 @@ impl SitasiRsApp {
                         ui.separator();
                         ui.add_space(6.0);
                         ui.label(
-                            RichText::new(
+                            RichText::new(tr(
+                                lang,
                                 "Simpan pustaka di perangkat Anda dengan pencarian cepat, pratinjau sitasi standar, lampiran PDF, dan integrasi Microsoft Word.",
-                            )
+                            ))
                             .size(12.0)
                             .color(pal.text_main),
                         );
                         ui.add_space(6.0);
                         let mode_txt = if self.is_portable {
-                            "Mode portabel aktif — seluruh data tersimpan di folder aplikasi."
+                            tr(
+                                lang,
+                                "Mode portabel aktif — seluruh data tersimpan di folder aplikasi.",
+                            )
                         } else {
-                            "Mode standar — data tersimpan di folder aplikasi pengguna."
+                            tr(
+                                lang,
+                                "Mode standar — data tersimpan di folder aplikasi pengguna.",
+                            )
                         };
                         ui.label(RichText::new(mode_txt).size(11.5).color(pal.accent));
                         ui.label(
-                            RichText::new(format!("Folder data: {}", self.data_root.display()))
-                                .size(11.0)
-                                .color(pal.text_secondary),
+                            RichText::new(format!(
+                                "{}: {}",
+                                tr(lang, "Folder data"),
+                                self.data_root.display()
+                            ))
+                            .size(11.0)
+                            .color(pal.text_secondary),
                         );
                         ui.add_space(4.0);
                         ui.horizontal(|ui| {
                             ui.label(
-                                RichText::new("Lisensi MIT OR Apache-2.0  •")
+                                RichText::new(tr(lang, "Lisensi MIT OR Apache-2.0  •"))
                                     .size(11.5)
                                     .color(pal.text_secondary),
                             );
@@ -486,7 +510,9 @@ impl SitasiRsApp {
                         ui.separator();
                         ui.add_space(6.0);
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if crate::widgets::primary_button(ui, &pal, "Tutup", true).clicked() {
+                            if crate::widgets::primary_button(ui, &pal, tr(lang, "Tutup"), true)
+                                .clicked()
+                            {
                                 close_btn = true;
                             }
                         });
@@ -498,7 +524,7 @@ impl SitasiRsApp {
         if self.shortcuts_open {
             let mut is_open = self.shortcuts_open;
             let mut close_btn = false;
-            egui::Window::new("Pintasan Keyboard & Tips")
+            egui::Window::new(tr(lang, "Pintasan Keyboard & Tips"))
                 .id(egui::Id::unique("win_shortcuts_list"))
                 .title_bar(false)
                 .collapsible(false)
@@ -510,7 +536,7 @@ impl SitasiRsApp {
                     crate::widgets::dialog_header(
                         ui,
                         &pal,
-                        "Pintasan Keyboard & Tips",
+                        tr(lang, "Pintasan Keyboard & Tips"),
                         &mut is_open,
                     );
                     crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
@@ -527,10 +553,12 @@ impl SitasiRsApp {
                             ("F5", "Segarkan daftar pustaka"),
                             ("Esc", "Bersihkan pencarian / tutup dialog"),
                             ("Ctrl+Q", "Keluar sepenuhnya dari aplikasi"),
+                            ("← / → / PgUp / PgDn", "Navigasi halaman di Pembaca PDF"),
+                            ("Ctrl+= / Ctrl+- / Ctrl+0", "Perbesar / perkecil / reset zoom PDF"),
                         ];
                         for (keys, desc) in rows {
                             ui.horizontal(|ui| {
-                                let sz = Vec2::new(168.0, 21.0);
+                                let sz = Vec2::new(178.0, 21.0);
                                 let (rect, _) = ui.allocate_exact_size(sz, egui::Sense::hover());
                                 ui.painter().text(
                                     egui::Pos2::new(rect.left(), rect.center().y),
@@ -539,26 +567,35 @@ impl SitasiRsApp {
                                     FontId::monospace(11.5),
                                     pal.accent,
                                 );
-                                ui.label(RichText::new(*desc).size(12.0).color(pal.text_main));
+                                ui.label(
+                                    RichText::new(tr(lang, desc))
+                                        .size(12.0)
+                                        .color(pal.text_main),
+                                );
                             });
                         }
                         ui.add_space(6.0);
                         ui.separator();
                         ui.label(
-                            RichText::new(format!("Pintasan Microsoft Word: {}", self.hotkey_info))
-                                .size(11.0)
-                                .color(pal.text_secondary),
+                            RichText::new(format!(
+                                "{}: {}",
+                                tr(lang, "Pintasan Microsoft Word"),
+                                self.hotkey_info
+                            ))
+                            .size(11.0)
+                            .color(pal.text_secondary),
                         );
                         ui.label(
-                            RichText::new(
+                            RichText::new(tr(
+                                lang,
                                 "Seret berkas .pdf, .bib, atau .ris langsung ke jendela untuk mengimpor.",
-                            )
+                            ))
                             .size(11.0)
                             .color(pal.text_secondary),
                         );
                         ui.add_space(8.0);
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if ui.button("Tutup").clicked() {
+                            if ui.button(tr(lang, "Tutup")).clicked() {
                                 close_btn = true;
                             }
                         });

@@ -3417,3 +3417,38 @@ fn layout_view_mode_and_panel_visibility_persist_across_restart() {
     assert!(!reopened.show_left_panel);
     assert!(!reopened.show_right_panel);
 }
+
+#[test]
+fn pdf_reader_keyboard_navigation_and_zoom_shortcuts() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("pdf-kb-v080");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.pdf_reader.open = true;
+    app.pdf_reader.title = "Sample PDF".to_string();
+    app.pdf_reader.page_count = 5;
+    app.pdf_reader.current_page_1 = 2;
+    app.pdf_reader.zoom_pct = 100;
+
+    h.key(&mut app, Key::ArrowRight, Modifiers::NONE);
+    assert_eq!(app.pdf_reader.current_page_1, 3);
+
+    h.key(&mut app, Key::ArrowLeft, Modifiers::NONE);
+    assert_eq!(app.pdf_reader.current_page_1, 2);
+
+    h.key(&mut app, Key::End, Modifiers::NONE);
+    assert_eq!(app.pdf_reader.current_page_1, 5);
+
+    h.key(&mut app, Key::Home, Modifiers::NONE);
+    assert_eq!(app.pdf_reader.current_page_1, 1);
+
+    h.key(&mut app, Key::Equals, Modifiers::COMMAND);
+    assert_eq!(app.pdf_reader.zoom_pct, 110);
+
+    h.key(&mut app, Key::Minus, Modifiers::COMMAND);
+    assert_eq!(app.pdf_reader.zoom_pct, 100);
+
+    app.pdf_reader.zoom_pct = 180;
+    h.key(&mut app, Key::Num0, Modifiers::COMMAND);
+    assert_eq!(app.pdf_reader.zoom_pct, 100);
+}
