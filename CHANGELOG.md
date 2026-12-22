@@ -4,6 +4,18 @@ Semua perubahan mencolok dicatat di file ini, mengikuti prinsip [Keep a Changelo
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-21
+
+Navigasi keyboard penuh di dalam Pembaca PDF, perbaikan pemicu `Enter` pencarian PDF, serta lokalisasi Bahasa Inggris menyeluruh pada panel tengah, dialog Quick Add, Tentang SitasiRS, dan Pintasan Keyboard.
+
+### Added
+- **Pintasan keyboard Pembaca PDF (`views_dialogs.rs`):** `←`/`PgUp` dan `→`/`PgDn` untuk pindah halaman, `Home`/`End` ke halaman awal/akhir, serta `Ctrl+=`, `Ctrl+-`, dan `Ctrl+0` untuk memperbesar, memperkecil, dan mereset zoom `100%` (nonaktif saat mengetik di kolom teks), lengkap dengan tooltip pada tombol toolbar PDF.
+- **Lokalisasi Bahasa Inggris penuh (`views_center.rs`, `views_extras.rs`, `views_dialogs.rs`, `i18n.rs`):** seluruh label, hint, dropdown filter status/urutan, tombol hapus pencarian, dialog **Quick Add**, **Tentang SitasiRS**, dan **Pintasan Keyboard & Tips** kini diterjemahkan penuh saat bahasa aplikasi diatur ke *English*.
+- **Tes regresi headless (`headless_ui_tests.rs`):** `pdf_reader_keyboard_navigation_and_zoom_shortcuts`.
+
+### Fixed
+- **Pencarian PDF dengan tombol `Enter` (`views_dialogs.rs`):** memeriksa `r.lost_focus() || r.has_focus()` sehingga menekan `Enter` di kolom *Cari di PDF* selalu menjalankan pencarian.
+
 ## [0.7.0] — 2026-12-21
 
 Persistensi penuh preferensi tata letak antarmuka di `config.toml`, penutupan seluruh jalur penelanan error diam-diam pada penyimpanan/lampiran/tema, serta umpan balik toast instan untuk pencarian PDF Open Access tanpa DOI.

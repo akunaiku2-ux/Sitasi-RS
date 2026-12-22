@@ -421,3 +421,11 @@ Menindaklanjuti entri di atas yang saat pertama ditulis berstatus `in-progress` 
   4. `views_right.rs`: tampilkan toast langsung saat mengklik **Unduh PDF Open Access** pada referensi tanpa DOI.
   5. `headless_ui_tests.rs`: tes regresi `layout_view_mode_and_panel_visibility_persist_across_restart`.
 - **Bump versi:** `0.6.0` → **`0.7.0`** (`Cargo.toml` + `Cargo.lock`), pembaruan `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`.
+
+### 2026-12-21 — Rilis `v0.8.0`: Navigasi Keyboard PDF Reader & Lokalisasi Bahasa Inggris Penuh
+- **Branch:** `arena/a4a0f2c6-sitasi-rs` → PR ke `main` & rilis tag **`v0.8.0`**.
+- **Perubahan utama:**
+  1. `views_dialogs.rs`: pintasan keyboard Pembaca PDF (`ArrowLeft`/`PageUp`, `ArrowRight`/`PageDown`, `Home`, `End`, `Ctrl+=`, `Ctrl+-`, `Ctrl+0`), tooltip toolbar PDF, serta perbaikan pemicu pencarian `Enter` (`r.lost_focus() || r.has_focus()`).
+  2. `views_center.rs`, `views_extras.rs`, `i18n.rs`: lokalisasi Bahasa Inggris penuh pada Panel Tengah (hint pencarian, hapus pencarian, dropdown filter status/urutan, tooltip arah urutan), dialog **Quick Add**, **Tentang SitasiRS**, dan **Pintasan Keyboard & Tips** (0 kunci duplikat, 0 kunci hilang).
+  3. `headless_ui_tests.rs`: tes regresi `pdf_reader_keyboard_navigation_and_zoom_shortcuts`.
+- **Bump versi:** `0.7.0` → **`0.8.0`** (`Cargo.toml` + `Cargo.lock`), pembaruan `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`.

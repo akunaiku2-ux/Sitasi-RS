@@ -68,9 +68,10 @@ impl SitasiRsApp {
                 let search_w = (ui.available_width() - fixed_right).max(90.0);
                 let search_resp = ui.add_sized(
                     Vec2::new(search_w, 27.0),
-                    TextEdit::singleline(&mut self.search_query).hint_text(
+                    TextEdit::singleline(&mut self.search_query).hint_text(tr(
+                        lang,
                         "Cari judul, penulis, tag, tahun — atau tempel https://doi.org/10.xxxx/...",
-                    ),
+                    )),
                 );
                 if self.focus_search_requested {
                     search_resp.request_focus();
@@ -85,7 +86,7 @@ impl SitasiRsApp {
                         ui,
                         &pal,
                         IconKind::Close,
-                        "Hapus isi pencarian",
+                        tr(lang, "Hapus isi pencarian"),
                         true,
                         false,
                     )
@@ -98,13 +99,16 @@ impl SitasiRsApp {
                 egui::ComboBox::from_id_salt("status_filter_cb")
                     .width(104.0)
                     .selected_text(
-                        RichText::new(status_filter_label(self.status_filter)).size(12.0),
+                        RichText::new(tr(lang, status_filter_label(self.status_filter))).size(12.0),
                     )
                     .show_ui(ui, |ui| {
                         ui.set_min_width(150.0);
                         for sf in STATUS_FILTERS {
                             if ui
-                                .selectable_label(self.status_filter == sf, status_filter_label(sf))
+                                .selectable_label(
+                                    self.status_filter == sf,
+                                    tr(lang, status_filter_label(sf)),
+                                )
                                 .clicked()
                             {
                                 self.status_filter = sf;
@@ -117,12 +121,14 @@ impl SitasiRsApp {
 
                 egui::ComboBox::from_id_salt("sort_col_cb")
                     .width(86.0)
-                    .selected_text(RichText::new(sort_col_label(self.sort_col)).size(12.0))
+                    .selected_text(
+                        RichText::new(tr(lang, sort_col_label(self.sort_col))).size(12.0),
+                    )
                     .show_ui(ui, |ui| {
                         ui.set_min_width(120.0);
                         for sc in SORT_COLS {
                             if ui
-                                .selectable_label(self.sort_col == sc, sort_col_label(sc))
+                                .selectable_label(self.sort_col == sc, tr(lang, sort_col_label(sc)))
                                 .clicked()
                             {
                                 self.sort_col = sc;
@@ -136,12 +142,12 @@ impl SitasiRsApp {
                 let (dir_icon, dir_tip) = if self.sort_asc {
                     (
                         IconKind::SortAsc,
-                        "Urutan menaik — klik untuk membalik menjadi menurun",
+                        tr(lang, "Urutan menaik — klik untuk membalik menjadi menurun"),
                     )
                 } else {
                     (
                         IconKind::SortDesc,
-                        "Urutan menurun — klik untuk membalik menjadi menaik",
+                        tr(lang, "Urutan menurun — klik untuk membalik menjadi menaik"),
                     )
                 };
                 if icon_tool_button(ui, &pal, dir_icon, dir_tip, true, false).clicked() {

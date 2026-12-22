@@ -605,6 +605,83 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Tema: Sepia → Terang" => "Theme: Sepia → Light",
             "Word & Jendela" => "Word & Window",
             "item" => "items",
+            "Cari judul, penulis, tag, tahun — atau tempel https://doi.org/10.xxxx/..." => {
+                "Search title, author, tag, year — or paste https://doi.org/10.xxxx/..."
+            }
+            "Hapus isi pencarian" => "Clear search",
+            "Semua status" => "All statuses",
+            "Urutan menaik — klik untuk membalik menjadi menurun" => {
+                "Ascending order — click to switch to descending"
+            }
+            "Urutan menurun — klik untuk membalik menjadi menaik" => {
+                "Descending order — click to switch to ascending"
+            }
+            "Halaman sebelumnya (Panah Kiri / PgUp)" => "Previous page (Left Arrow / PgUp)",
+            "Halaman berikutnya (Panah Kanan / PgDn)" => "Next page (Right Arrow / PgDn)",
+            "Perkecil (Ctrl+-)" => "Zoom out (Ctrl+-)",
+            "Perbesar (Ctrl+=)" => "Zoom in (Ctrl+=)",
+            "Reset zoom 100% (Ctrl+0)" => "Reset zoom 100% (Ctrl+0)",
+            "Cari di PDF:" => "Search in PDF:",
+            "Kata atau frasa di dalam PDF (luring)..." => "Word or phrase inside PDF (offline)...",
+            "Cari" => "Find",
+            "Reset" => "Reset",
+            "Tambah Referensi Cepat (Quick Add)" => "Quick Add Reference",
+            "Tambah Referensi Cepat" => "Quick Add Reference",
+            "Ambil metadata otomatis dari Crossref, DataCite, PubMed, atau OpenAlex." => {
+                "Fetch metadata automatically from Crossref, DataCite, PubMed, or OpenAlex."
+            }
+            "DOI, URL DOI, PMID, atau judul artikel:" => "DOI, DOI URL, PMID, or article title:",
+            "Contoh: https://doi.org/10.1093/jopart/muag033 atau judul lengkap artikel" => {
+                "Example: https://doi.org/10.1093/jopart/muag033 or full article title"
+            }
+            "Koleksi tujuan:" => "Target collection:",
+            "Koleksi aktif" => "Active collection",
+            "Otomatis (koleksi aktif, jika ada)" => "Automatic (active collection, if any)",
+            "Otomatis" => "Automatic",
+            "Setelah tersimpan, filter lama dibersihkan dan item baru langsung dibuka & disorot." => {
+                "After saving, previous filters are cleared and the new item is opened & highlighted."
+            }
+            "Ambil & Tambahkan" => "Fetch & Add",
+            "Tentang SitasiRS" => "About SitasiRS",
+            "Manajemen referensi & sitasi akademik untuk Windows." => {
+                "Academic reference & citation manager for Windows."
+            }
+            "Simpan pustaka di perangkat Anda dengan pencarian cepat, pratinjau sitasi standar, lampiran PDF, dan integrasi Microsoft Word." => {
+                "Keep your library on your device with instant search, standard citation preview, PDF attachments, and Microsoft Word integration."
+            }
+            "Mode portabel aktif — seluruh data tersimpan di folder aplikasi." => {
+                "Portable mode active — all data is stored in the application folder."
+            }
+            "Mode standar — data tersimpan di folder aplikasi pengguna." => {
+                "Standard mode — data is stored in the user application folder."
+            }
+            "Folder data" => "Data folder",
+            "Lisensi MIT OR Apache-2.0  •" => "MIT OR Apache-2.0 License  •",
+            "Pintasan Keyboard & Tips" => "Keyboard Shortcuts & Tips",
+            "Fokus ke kolom pencarian cepat" => "Focus quick search box",
+            "Buka dialog Quick Add (DOI / PMID / Judul)" => {
+                "Open Quick Add dialog (DOI / PMID / Title)"
+            }
+            "Buka formulir Tambah Item Manual" => "Open Manual Entry form",
+            "Salin sitasi referensi terpilih ke clipboard" => {
+                "Copy selected reference citation to clipboard"
+            }
+            "Buka Pengaturan Aplikasi" => "Open Application Settings",
+            "Urungkan (Undo) / Ulangi (Redo)" => "Undo / Redo",
+            "Pindahkan pilihan item di tabel" => "Move selection in the list",
+            "Buka tab Detail & Edit untuk referensi terpilih" => {
+                "Open Details & Edit tab for selected reference"
+            }
+            "Pindah ke Sampah" => "Move to Trash",
+            "Segarkan daftar pustaka" => "Refresh library list",
+            "Bersihkan pencarian / tutup dialog" => "Clear search / close dialog",
+            "Keluar sepenuhnya dari aplikasi" => "Quit application completely",
+            "Navigasi halaman di Pembaca PDF" => "Navigate pages in PDF Reader",
+            "Perbesar / perkecil / reset zoom PDF" => "Zoom in / out / reset zoom in PDF",
+            "Pintasan Microsoft Word" => "Microsoft Word shortcut",
+            "Seret berkas .pdf, .bib, atau .ris langsung ke jendela untuk mengimpor." => {
+                "Drag .pdf, .bib, or .ris files directly into the window to import."
+            }
             _ => key,
         },
     }
