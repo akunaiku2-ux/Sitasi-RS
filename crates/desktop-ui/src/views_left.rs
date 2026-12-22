@@ -190,6 +190,7 @@ impl SitasiRsApp {
                                 let mut ctx_sub = false;
                                 let mut ctx_ren = false;
                                 let mut ctx_del = false;
+                                let ui_lang = self.cfg.language;
                                 resp.context_menu(|ui| {
                                     ui.set_min_width(220.0);
                                     if ui

@@ -164,22 +164,14 @@ impl SitasiRsApp {
                 .fixed_size(egui::vec2(390.0, 175.0))
                 .frame(crate::widgets::modal_window_frame(&pal))
                 .show(ctx, |ui| {
-                    crate::widgets::dialog_header(
-                        ui,
-                        &pal,
-                        tr(lang, "Koleksi Baru"),
-                        &mut is_open,
-                    );
+                    crate::widgets::dialog_header(ui, &pal, tr(lang, "Koleksi Baru"), &mut is_open);
                     crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
                         if let Some(pid) = &self.new_collection_parent {
                             let bc = collection_breadcrumb(&self.collections, pid);
                             ui.label(
-                                RichText::new(format!(
-                                    "{}: {bc}",
-                                    tr(lang, "Subkoleksi di dalam")
-                                ))
-                                .size(12.0)
-                                .color(pal.accent),
+                                RichText::new(format!("{}: {bc}", tr(lang, "Subkoleksi di dalam")))
+                                    .size(12.0)
+                                    .color(pal.accent),
                             );
                         }
                         ui.label(tr(lang, "Nama koleksi:"));
@@ -285,7 +277,7 @@ impl SitasiRsApp {
                 is_open = false;
             }
             if do_ren {
-                self.submit_rename_collection();
+                self.commit_rename_collection();
             } else if !is_open {
                 self.rename_collection_open = false;
                 self.rename_collection_id = None;
@@ -409,13 +401,8 @@ impl SitasiRsApp {
                         );
                         ui.add_space(12.0);
                         ui.horizontal(|ui| {
-                            if danger_button(
-                                ui,
-                                &pal,
-                                tr(lang, "Kosongkan Sampah Permanen"),
-                                true,
-                            )
-                            .clicked()
+                            if danger_button(ui, &pal, tr(lang, "Kosongkan Sampah Permanen"), true)
+                                .clicked()
                             {
                                 do_empty = true;
                             }
@@ -474,14 +461,7 @@ impl SitasiRsApp {
                         );
                         ui.add_space(12.0);
                         ui.horizontal(|ui| {
-                            if danger_button(
-                                ui,
-                                &pal,
-                                tr(lang, "Hapus Permanen"),
-                                true,
-                            )
-                            .clicked()
-                            {
+                            if danger_button(ui, &pal, tr(lang, "Hapus Permanen"), true).clicked() {
                                 do_del = true;
                             }
                             if ui.button(tr(lang, "Batal")).clicked() {
