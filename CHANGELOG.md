@@ -4,6 +4,15 @@ Semua perubahan mencolok dicatat di file ini, mengikuti prinsip [Keep a Changelo
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-22
+
+Penyeragaman penuh desain modal *Naskah* pada seluruh dialog koleksi & konfirmasi, perbaikan bug `Enter` pada *Ganti Nama Koleksi*, serta pelengkapan lokalisasi Bahasa Inggris pada **Quick Citation Picker**, dialog koleksi/konfirmasi, menu konteks sidebar kiri, strip filter panel tengah, dan tombol edit tag panel kanan.
+
+### Fixed
+- **Bug `Enter` di *Ganti Nama Koleksi* (`views_extras.rs`):** memeriksa `(te.lost_focus() || te.has_focus())` dan mencegah submit bila nama masih kosong.
+- **Penyeragaman desain modal *Naskah* (`views_extras.rs`):** 5 dialog (`Koleksi Baru`, `Ganti Nama Koleksi`, `Konfirmasi Hapus Koleksi`, `Konfirmasi Kosongkan Sampah`, dan `Konfirmasi Hapus Permanen`) kini memakai bingkai *Naskah* terpadu (`title_bar(false)`, `dialog_header`, `modal_window_frame`, `modal_body_frame`, posisi tengah layar).
+- **Lokalisasi Bahasa Inggris menyeluruh (`views_dialogs.rs`, `views_extras.rs`, `views_left.rs`, `views_center.rs`, `views_right.rs`, `i18n.rs`):** seluruh teks, hint, peringatan retraksi, dan tombol di **Quick Citation Picker**, 5 dialog koleksi/konfirmasi, menu konteks koleksi di sidebar kiri, strip filter/panduan panel tengah, serta tombol `Ubah daftar Tag…` panel kanan kini diterjemahkan penuh ke Bahasa Inggris.
+
 ## [0.8.0] — 2026-12-21
 
 Navigasi keyboard penuh di dalam Pembaca PDF, perbaikan pemicu `Enter` pencarian PDF, serta lokalisasi Bahasa Inggris menyeluruh pada panel tengah, dialog Quick Add, Tentang SitasiRS, dan Pintasan Keyboard.

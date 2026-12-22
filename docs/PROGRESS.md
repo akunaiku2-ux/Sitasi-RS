@@ -429,3 +429,10 @@ Menindaklanjuti entri di atas yang saat pertama ditulis berstatus `in-progress` 
   2. `views_center.rs`, `views_extras.rs`, `i18n.rs`: lokalisasi Bahasa Inggris penuh pada Panel Tengah (hint pencarian, hapus pencarian, dropdown filter status/urutan, tooltip arah urutan), dialog **Quick Add**, **Tentang SitasiRS**, dan **Pintasan Keyboard & Tips** (0 kunci duplikat, 0 kunci hilang).
   3. `headless_ui_tests.rs`: tes regresi `pdf_reader_keyboard_navigation_and_zoom_shortcuts`.
 - **Bump versi:** `0.7.0` → **`0.8.0`** (`Cargo.toml` + `Cargo.lock`), pembaruan `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`.
+
+### 2026-12-22 — Rilis `v0.9.0`: Penyeragaman Modal Naskah & Lokalisasi EN Dialog Inti
+- **Branch:** `arena/a4a0f2c6-sitasi-rs` → PR ke `main` & rilis tag **`v0.9.0`**.
+- **Perubahan utama:**
+  1. `views_extras.rs`: seragamkan 5 dialog koleksi & konfirmasi ke desain modal *Naskah* (`title_bar(false)`, `dialog_header`, `modal_window_frame`, `modal_body_frame`, posisi tengah layar), perbaiki bug `Enter` di *Ganti Nama Koleksi*.
+  2. `views_dialogs.rs`, `views_extras.rs`, `views_left.rs`, `views_center.rs`, `views_right.rs`, `i18n.rs`: lokalisasi Bahasa Inggris penuh pada **Quick Citation Picker**, 5 dialog koleksi/konfirmasi, menu konteks koleksi sidebar kiri, strip filter panel tengah, dan tombol `Ubah daftar Tag…` panel kanan.
+- **Bump versi:** `0.8.0` → **`0.9.0`** (`Cargo.toml` + `Cargo.lock`), pembaruan `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`.

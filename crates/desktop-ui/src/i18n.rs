@@ -682,6 +682,60 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Seret berkas .pdf, .bib, atau .ris langsung ke jendela untuk mengimpor." => {
                 "Drag .pdf, .bib, or .ris files directly into the window to import."
             }
+            "↑/↓ pilih item · Tab tambah ke multi-sitasi · Enter sisipkan ke Word · Esc tutup" => {
+                "↑/↓ select item · Tab add to multi-citation · Enter insert into Word · Esc close"
+            }
+            "Cari:" => "Search:",
+            "Judul, penulis, DOI, citekey..." => "Title, author, DOI, citekey...",
+            "Cari Ulang" => "Refresh",
+            "Retraksi!" => "Retracted!",
+            "Tidak ada referensi yang cocok." => "No matching references.",
+            "Bersihkan pilihan" => "Clear selection",
+            "PERINGATAN: Referensi terpilih berstatus retraksi (Retracted)! Periksa sebelum mengutip." => {
+                "WARNING: Selected reference is Retracted! Verify before citing."
+            }
+            "Halaman/Bab" => "Page/Chapter",
+            "mis. 23 atau Bab 3" => "e.g. 23 or Ch. 3",
+            "Lihat juga " => "See also ",
+            ", penekanan" => ", emphasis",
+            "Buka Library Utama" => "Open Main Library",
+            "Koleksi Baru" => "New Collection",
+            "Subkoleksi di dalam" => "Subcollection inside",
+            "Nama koleksi:" => "Collection name:",
+            "Buat Koleksi" => "Create Collection",
+            "Ganti Nama Koleksi" => "Rename Collection",
+            "Nama koleksi baru:" => "New collection name:",
+            "Simpan Nama" => "Save Name",
+            "Konfirmasi Hapus Koleksi" => "Confirm Delete Collection",
+            "Hapus koleksi" => "Delete collection",
+            "Referensi di dalamnya TIDAK akan dihapus — seluruh item tetap aman di pustaka (buka 'Semua Referensi' untuk melihatnya). Subkoleksi di bawahnya otomatis naik satu tingkat." => {
+                "References inside will NOT be deleted — all items stay safe in your library (open 'All References' to see them). Subcollections move up one level."
+            }
+            "Ya, Hapus Koleksi Saja" => "Yes, Delete Collection Only",
+            "Konfirmasi Kosongkan Sampah" => "Confirm Empty Trash",
+            "Hapus permanen" => "Permanently delete",
+            "item di Sampah" => "items in Trash",
+            "Tindakan ini permanen dan tidak dapat dibatalkan." => {
+                "This action is permanent and cannot be undone."
+            }
+            "Kosongkan Sampah Permanen" => "Empty Trash Permanently",
+            "Konfirmasi Hapus Permanen" => "Confirm Permanent Delete",
+            "referensi terpilih dari database" => "selected references from database",
+            "Referensi ini tidak akan dipindah ke Sampah — langsung dihapus permanen." => {
+                "These references will not go to Trash — they will be permanently deleted."
+            }
+            "Hapus Permanen" => "Delete Permanently",
+            "Buka Koleksi Ini" => "Open This Collection",
+            "Subkoleksi Baru di Dalamnya" => "New Subcollection Inside",
+            "Menghapus koleksi tidak menghapus referensi." => {
+                "Deleting a collection does not delete references."
+            }
+            "Hapus Koleksi…" => "Delete Collection…",
+            "Reset Filter" => "Reset Filters",
+            "Klik pilih • Ctrl/Shift+klik banyak • Klik ganda buka PDF • Seret ke koleksi" => {
+                "Click select • Ctrl/Shift+click multi • Double-click open PDF • Drag to collection"
+            }
+            "Ubah daftar Tag…" => "Edit Tags…",
             _ => key,
         },
     }

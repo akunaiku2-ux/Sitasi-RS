@@ -192,25 +192,43 @@ impl SitasiRsApp {
                                 let mut ctx_del = false;
                                 resp.context_menu(|ui| {
                                     ui.set_min_width(220.0);
-                                    if ui.button("Buka Koleksi Ini").clicked() {
+                                    if ui
+                                        .button(crate::i18n::tr(ui_lang, "Buka Koleksi Ini"))
+                                        .clicked()
+                                    {
                                         ctx_open = true;
                                         ui.close();
                                     }
-                                    if ui.button("Subkoleksi Baru di Dalamnya").clicked() {
+                                    if ui
+                                        .button(crate::i18n::tr(
+                                            ui_lang,
+                                            "Subkoleksi Baru di Dalamnya",
+                                        ))
+                                        .clicked()
+                                    {
                                         ctx_sub = true;
                                         ui.close();
                                     }
-                                    if ui.button("Ganti Nama Koleksi…").clicked() {
+                                    if ui
+                                        .button(crate::i18n::tr(ui_lang, "Ganti Nama Koleksi…"))
+                                        .clicked()
+                                    {
                                         ctx_ren = true;
                                         ui.close();
                                     }
                                     ui.separator();
                                     ui.label(
-                                        RichText::new("Menghapus koleksi tidak menghapus referensi.")
-                                            .size(10.5)
-                                            .color(pal.text_secondary),
+                                        RichText::new(crate::i18n::tr(
+                                            ui_lang,
+                                            "Menghapus koleksi tidak menghapus referensi.",
+                                        ))
+                                        .size(10.5)
+                                        .color(pal.text_secondary),
                                     );
-                                    if ui.button("Hapus Koleksi…").clicked() {
+                                    if ui
+                                        .button(crate::i18n::tr(ui_lang, "Hapus Koleksi…"))
+                                        .clicked()
+                                    {
                                         ctx_del = true;
                                         ui.close();
                                     }
