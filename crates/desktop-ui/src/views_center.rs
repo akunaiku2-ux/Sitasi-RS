@@ -128,10 +128,7 @@ impl SitasiRsApp {
                         ui.set_min_width(120.0);
                         for sc in SORT_COLS {
                             if ui
-                                .selectable_label(
-                                    self.sort_col == sc,
-                                    tr(lang, sort_col_label(sc)),
-                                )
+                                .selectable_label(self.sort_col == sc, tr(lang, sort_col_label(sc)))
                                 .clicked()
                             {
                                 self.sort_col = sc;

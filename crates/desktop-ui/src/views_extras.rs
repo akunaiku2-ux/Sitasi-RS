@@ -5,6 +5,7 @@
 use egui::{FontId, Key, Label, RichText, Vec2};
 
 use crate::app::SitasiRsApp;
+use crate::i18n::tr;
 use crate::logic::collection_breadcrumb;
 use crate::theme::palette_for;
 use crate::widgets::{danger_button, label_tool_button};

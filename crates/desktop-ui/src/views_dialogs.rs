@@ -492,14 +492,13 @@ impl SitasiRsApp {
         let page_at_start = self.pdf_reader.current_page_1;
 
         // Pintasan keyboard halaman & zoom di dalam PDF Reader (nonaktif saat mengetik di kolom teks).
-        if !ctx.wants_keyboard_input() {
+        if !ctx.egui_wants_keyboard_input() {
             ctx.input(|i| {
                 let cmd = i.modifiers.ctrl || i.modifiers.command;
                 if i.key_pressed(egui::Key::ArrowLeft) || i.key_pressed(egui::Key::PageUp) {
                     self.pdf_reader.current_page_1 =
                         self.pdf_reader.current_page_1.saturating_sub(1).max(1);
-                } else if i.key_pressed(egui::Key::ArrowRight)
-                    || i.key_pressed(egui::Key::PageDown)
+                } else if i.key_pressed(egui::Key::ArrowRight) || i.key_pressed(egui::Key::PageDown)
                 {
                     self.pdf_reader.current_page_1 =
                         (self.pdf_reader.current_page_1 + 1).min(pc_init);
@@ -510,8 +509,7 @@ impl SitasiRsApp {
                 } else if cmd && i.key_pressed(egui::Key::Equals) {
                     self.pdf_reader.zoom_pct = (self.pdf_reader.zoom_pct + 10).min(260);
                 } else if cmd && i.key_pressed(egui::Key::Minus) {
-                    self.pdf_reader.zoom_pct =
-                        self.pdf_reader.zoom_pct.saturating_sub(10).max(40);
+                    self.pdf_reader.zoom_pct = self.pdf_reader.zoom_pct.saturating_sub(10).max(40);
                 } else if cmd && i.key_pressed(egui::Key::Num0) {
                     self.pdf_reader.zoom_pct = 100;
                 }
