@@ -146,6 +146,7 @@ impl SitasiRsApp {
     }
 
     pub(crate) fn show_collection_dialogs(&mut self, ctx: &egui::Context) {
+        let lang = self.cfg.language;
         let pal = palette_for(self.cfg.theme);
 
         // 1) Dialog Koleksi Baru
@@ -153,51 +154,56 @@ impl SitasiRsApp {
             let mut is_open = true;
             let mut do_create = false;
             let mut do_cancel_new = false;
-            egui::Window::new("Koleksi Baru")
+            egui::Window::new(tr(lang, "Koleksi Baru"))
                 .id(egui::Id::unique("win_new_collection"))
-                .open(&mut is_open)
+                .title_bar(false)
                 .collapsible(false)
+                .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
                 .constrain_to(crate::widgets::modal_bounds(ctx))
                 .resizable(false)
-                .default_width(370.0)
+                .fixed_size(egui::vec2(390.0, 175.0))
+                .frame(crate::widgets::modal_window_frame(&pal))
                 .show(ctx, |ui| {
-                    if let Some(pid) = &self.new_collection_parent {
-                        let bc = collection_breadcrumb(&self.collections, pid);
-                        ui.label(
-                            RichText::new(format!("Subkoleksi di dalam: {bc}"))
-                                .size(12.0)
-                                .color(pal.accent),
+                    crate::widgets::dialog_header(ui, &pal, tr(lang, "Koleksi Baru"), &mut is_open);
+                    crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
+                        if let Some(pid) = &self.new_collection_parent {
+                            let bc = collection_breadcrumb(&self.collections, pid);
+                            ui.label(
+                                RichText::new(format!("{}: {bc}", tr(lang, "Subkoleksi di dalam")))
+                                    .size(12.0)
+                                    .color(pal.accent),
+                            );
+                        }
+                        ui.label(tr(lang, "Nama koleksi:"));
+                        let te = ui.add(
+                            egui::TextEdit::singleline(&mut self.new_collection_name)
+                                .desired_width(ui.available_width()),
                         );
-                    }
-                    ui.label("Nama koleksi:");
-                    let te = ui.add(
-                        egui::TextEdit::singleline(&mut self.new_collection_name)
-                            .desired_width(ui.available_width()),
-                    );
-                    if ui.input(|i| i.key_pressed(Key::Enter))
-                        && !self.new_collection_name.trim().is_empty()
-                        && (te.has_focus() || ui.ctx().text_edit_focused())
-                    {
-                        do_create = true;
-                    }
-                    ui.add_space(10.0);
-                    ui.horizontal(|ui| {
-                        let can = !self.new_collection_name.trim().is_empty();
-                        if label_tool_button(
-                            ui,
-                            &pal,
-                            crate::icons::IconKind::FolderPlus,
-                            "Buat Koleksi",
-                            can,
-                            true,
-                        )
-                        .clicked()
+                        if ui.input(|i| i.key_pressed(Key::Enter))
+                            && !self.new_collection_name.trim().is_empty()
+                            && (te.has_focus() || ui.ctx().text_edit_focused())
                         {
                             do_create = true;
                         }
-                        if ui.button("Batal").clicked() {
-                            do_cancel_new = true;
-                        }
+                        ui.add_space(10.0);
+                        ui.horizontal(|ui| {
+                            let can = !self.new_collection_name.trim().is_empty();
+                            if label_tool_button(
+                                ui,
+                                &pal,
+                                crate::icons::IconKind::FolderPlus,
+                                tr(lang, "Buat Koleksi"),
+                                can,
+                                true,
+                            )
+                            .clicked()
+                            {
+                                do_create = true;
+                            }
+                            if ui.button(tr(lang, "Batal")).clicked() {
+                                do_cancel_new = true;
+                            }
+                        });
                     });
                 });
             if do_cancel_new {
@@ -218,40 +224,53 @@ impl SitasiRsApp {
             let mut is_open = true;
             let mut do_ren = false;
             let mut do_cancel_ren = false;
-            egui::Window::new("Ganti Nama Koleksi")
+            egui::Window::new(tr(lang, "Ganti Nama Koleksi"))
                 .id(egui::Id::unique("win_rename_collection"))
-                .open(&mut is_open)
+                .title_bar(false)
                 .collapsible(false)
+                .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
                 .constrain_to(crate::widgets::modal_bounds(ctx))
                 .resizable(false)
-                .default_width(350.0)
+                .fixed_size(egui::vec2(380.0, 155.0))
+                .frame(crate::widgets::modal_window_frame(&pal))
                 .show(ctx, |ui| {
-                    ui.label("Nama koleksi baru:");
-                    let te = ui.add(
-                        egui::TextEdit::singleline(&mut self.rename_collection_input)
-                            .desired_width(ui.available_width()),
+                    crate::widgets::dialog_header(
+                        ui,
+                        &pal,
+                        tr(lang, "Ganti Nama Koleksi"),
+                        &mut is_open,
                     );
-                    if te.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
-                        do_ren = true;
-                    }
-                    ui.add_space(10.0);
-                    ui.horizontal(|ui| {
-                        let can = !self.rename_collection_input.trim().is_empty();
-                        if label_tool_button(
-                            ui,
-                            &pal,
-                            crate::icons::IconKind::Check,
-                            "Simpan Nama",
-                            can,
-                            true,
-                        )
-                        .clicked()
+                    crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
+                        ui.label(tr(lang, "Nama koleksi baru:"));
+                        let te = ui.add(
+                            egui::TextEdit::singleline(&mut self.rename_collection_input)
+                                .desired_width(ui.available_width()),
+                        );
+                        if (te.lost_focus() || te.has_focus())
+                            && ui.input(|i| i.key_pressed(Key::Enter))
+                            && !self.rename_collection_input.trim().is_empty()
                         {
                             do_ren = true;
                         }
-                        if ui.button("Batal").clicked() {
-                            do_cancel_ren = true;
-                        }
+                        ui.add_space(10.0);
+                        ui.horizontal(|ui| {
+                            let can = !self.rename_collection_input.trim().is_empty();
+                            if label_tool_button(
+                                ui,
+                                &pal,
+                                crate::icons::IconKind::Check,
+                                tr(lang, "Simpan Nama"),
+                                can,
+                                true,
+                            )
+                            .clicked()
+                            {
+                                do_ren = true;
+                            }
+                            if ui.button(tr(lang, "Batal")).clicked() {
+                                do_cancel_ren = true;
+                            }
+                        });
                     });
                 });
             if do_cancel_ren {
@@ -259,151 +278,203 @@ impl SitasiRsApp {
             }
             if do_ren {
                 self.commit_rename_collection();
-            }
-            self.rename_collection_open = self.rename_collection_open && is_open;
-            if !self.rename_collection_open {
+            } else if !is_open {
+                self.rename_collection_open = false;
                 self.rename_collection_id = None;
             }
         }
 
         // 3) Konfirmasi Hapus Koleksi (referensi TIDAK ikut terhapus — sesuai perilaku DB asli)
         if let Some((cid, cname)) = self.delete_collection_confirm.clone() {
+            let mut is_open = true;
             let mut do_del = false;
             let mut do_cancel = false;
-            egui::Window::new("Konfirmasi Hapus Koleksi")
+            egui::Window::new(tr(lang, "Konfirmasi Hapus Koleksi"))
                 .id(egui::Id::unique("win_confirm_delete_col"))
+                .title_bar(false)
                 .collapsible(false)
-.constrain_to(crate::widgets::modal_bounds(ctx))
+                .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+                .constrain_to(crate::widgets::modal_bounds(ctx))
                 .resizable(false)
-                .default_width(410.0)
+                .fixed_size(egui::vec2(420.0, 195.0))
+                .frame(crate::widgets::modal_window_frame(&pal))
                 .show(ctx, |ui| {
-                    ui.label(
-                        RichText::new(format!("Hapus koleksi '{cname}'?"))
-                            .size(13.5)
-                            .strong()
-                            .color(pal.text_main),
+                    crate::widgets::dialog_header(
+                        ui,
+                        &pal,
+                        tr(lang, "Konfirmasi Hapus Koleksi"),
+                        &mut is_open,
                     );
-                    ui.add_space(6.0);
-                    ui.add(
-                        Label::new(
-                            RichText::new(
-                                "Referensi di dalamnya TIDAK akan dihapus — seluruh item tetap aman di pustaka (buka 'Semua Referensi' untuk melihatnya). Subkoleksi di bawahnya otomatis naik satu tingkat.",
+                    crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
+                        ui.label(
+                            RichText::new(format!("{} '{cname}'?", tr(lang, "Hapus koleksi")))
+                                .size(13.5)
+                                .strong()
+                                .color(pal.text_main),
+                        );
+                        ui.add_space(6.0);
+                        ui.add(
+                            Label::new(
+                                RichText::new(tr(
+                                    lang,
+                                    "Referensi di dalamnya TIDAK akan dihapus — seluruh item tetap aman di pustaka (buka 'Semua Referensi' untuk melihatnya). Subkoleksi di bawahnya otomatis naik satu tingkat.",
+                                ))
+                                .size(12.0)
+                                .color(pal.text_main),
                             )
-                            .size(12.0)
-                            .color(pal.text_main),
-                        )
-                        .wrap()
-                        .sense(egui::Sense::hover()),
-                    );
-                    ui.add_space(12.0);
-                    ui.horizontal(|ui| {
-                        if danger_button(ui, &pal, "Ya, Hapus Koleksi Saja", true).clicked()
-                        {
-                            do_del = true;
-                        }
-                        if ui.button("Batal").clicked() {
-                            do_cancel = true;
-                        }
+                            .wrap()
+                            .sense(egui::Sense::hover()),
+                        );
+                        ui.add_space(12.0);
+                        ui.horizontal(|ui| {
+                            if danger_button(
+                                ui,
+                                &pal,
+                                tr(lang, "Ya, Hapus Koleksi Saja"),
+                                true,
+                            )
+                            .clicked()
+                            {
+                                do_del = true;
+                            }
+                            if ui.button(tr(lang, "Batal")).clicked() {
+                                do_cancel = true;
+                            }
+                        });
                     });
                 });
             if do_del {
                 self.execute_delete_collection(&cid);
-            } else if do_cancel {
+            } else if do_cancel || !is_open {
                 self.delete_collection_confirm = None;
             }
         }
     }
 
     pub(crate) fn show_confirm_dialogs(&mut self, ctx: &egui::Context) {
+        let lang = self.cfg.language;
         let pal = palette_for(self.cfg.theme);
 
         if self.empty_trash_confirm_open {
+            let mut is_open = true;
             let mut do_empty = false;
             let mut do_cancel = false;
-            egui::Window::new("Konfirmasi Kosongkan Sampah")
+            egui::Window::new(tr(lang, "Konfirmasi Kosongkan Sampah"))
                 .id(egui::Id::unique("win_empty_trash"))
+                .title_bar(false)
                 .collapsible(false)
+                .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
                 .constrain_to(crate::widgets::modal_bounds(ctx))
                 .resizable(false)
-                .default_width(410.0)
+                .fixed_size(egui::vec2(420.0, 175.0))
+                .frame(crate::widgets::modal_window_frame(&pal))
                 .show(ctx, |ui| {
-                    ui.add(
-                        Label::new(
-                            RichText::new(format!(
-                                "Hapus permanen {} item di Sampah?",
-                                self.trash_count
-                            ))
-                            .size(13.0)
-                            .strong()
-                            .color(pal.unresolved),
-                        )
-                        .wrap()
-                        .sense(egui::Sense::hover()),
+                    crate::widgets::dialog_header(
+                        ui,
+                        &pal,
+                        tr(lang, "Konfirmasi Kosongkan Sampah"),
+                        &mut is_open,
                     );
-                    ui.label(
-                        RichText::new("Tindakan ini permanen dan tidak dapat dibatalkan.")
+                    crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
+                        ui.add(
+                            Label::new(
+                                RichText::new(format!(
+                                    "{} {} {}?",
+                                    tr(lang, "Hapus permanen"),
+                                    self.trash_count,
+                                    tr(lang, "item di Sampah")
+                                ))
+                                .size(13.0)
+                                .strong()
+                                .color(pal.unresolved),
+                            )
+                            .wrap()
+                            .sense(egui::Sense::hover()),
+                        );
+                        ui.label(
+                            RichText::new(tr(
+                                lang,
+                                "Tindakan ini permanen dan tidak dapat dibatalkan.",
+                            ))
                             .size(12.0)
                             .color(pal.text_secondary),
-                    );
-                    ui.add_space(12.0);
-                    ui.horizontal(|ui| {
-                        if danger_button(ui, &pal, "Kosongkan Sampah Permanen", true).clicked() {
-                            do_empty = true;
-                        }
-                        if ui.button("Batal").clicked() {
-                            do_cancel = true;
-                        }
+                        );
+                        ui.add_space(12.0);
+                        ui.horizontal(|ui| {
+                            if danger_button(ui, &pal, tr(lang, "Kosongkan Sampah Permanen"), true)
+                                .clicked()
+                            {
+                                do_empty = true;
+                            }
+                            if ui.button(tr(lang, "Batal")).clicked() {
+                                do_cancel = true;
+                            }
+                        });
                     });
                 });
             if do_empty {
                 self.empty_trash_now();
-            } else if do_cancel {
+            } else if do_cancel || !is_open {
                 self.empty_trash_confirm_open = false;
             }
         }
 
         if !self.confirm_perm_delete_ids.is_empty() {
             let n = self.confirm_perm_delete_ids.len();
+            let mut is_open = true;
             let mut do_del = false;
             let mut do_cancel = false;
-            egui::Window::new("Konfirmasi Hapus Permanen")
+            egui::Window::new(tr(lang, "Konfirmasi Hapus Permanen"))
                 .id(egui::Id::unique("win_perm_delete"))
+                .title_bar(false)
                 .collapsible(false)
-.constrain_to(crate::widgets::modal_bounds(ctx))
+                .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+                .constrain_to(crate::widgets::modal_bounds(ctx))
                 .resizable(false)
-                .default_width(410.0)
+                .fixed_size(egui::vec2(420.0, 175.0))
+                .frame(crate::widgets::modal_window_frame(&pal))
                 .show(ctx, |ui| {
-                    ui.label(
-                        RichText::new(format!(
-                            "Hapus permanen {n} referensi terpilih dari database?"
-                        ))
-                        .size(13.0)
-                        .strong()
-                        .color(pal.unresolved),
+                    crate::widgets::dialog_header(
+                        ui,
+                        &pal,
+                        tr(lang, "Konfirmasi Hapus Permanen"),
+                        &mut is_open,
                     );
-                    ui.label(
-                        RichText::new(
-                            "Referensi ini tidak akan dipindah ke Sampah — langsung dihapus permanen.",
-                        )
-                        .size(12.0)
-                        .color(pal.text_secondary),
-                    );
-                    ui.add_space(12.0);
-                    ui.horizontal(|ui| {
-                        if danger_button(ui, &pal, "Hapus Permanen", true).clicked()
-                        {
-                            do_del = true;
-                        }
-                        if ui.button("Batal").clicked() {
-                            do_cancel = true;
-                        }
+                    crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
+                        ui.label(
+                            RichText::new(format!(
+                                "{} {n} {}?",
+                                tr(lang, "Hapus permanen"),
+                                tr(lang, "referensi terpilih dari database")
+                            ))
+                            .size(13.0)
+                            .strong()
+                            .color(pal.unresolved),
+                        );
+                        ui.label(
+                            RichText::new(tr(
+                                lang,
+                                "Referensi ini tidak akan dipindah ke Sampah — langsung dihapus permanen.",
+                            ))
+                            .size(12.0)
+                            .color(pal.text_secondary),
+                        );
+                        ui.add_space(12.0);
+                        ui.horizontal(|ui| {
+                            if danger_button(ui, &pal, tr(lang, "Hapus Permanen"), true).clicked() {
+                                do_del = true;
+                            }
+                            if ui.button(tr(lang, "Batal")).clicked() {
+                                do_cancel = true;
+                            }
+                        });
                     });
                 });
             if do_del {
                 let ids = self.confirm_perm_delete_ids.clone();
                 self.permanently_delete_ids(&ids);
                 self.confirm_perm_delete_ids.clear();
-            } else if do_cancel {
+            } else if do_cancel || !is_open {
                 self.confirm_perm_delete_ids.clear();
             }
         }

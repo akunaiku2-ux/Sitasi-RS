@@ -221,19 +221,20 @@ impl SitasiRsApp {
                     chips_shown = true;
                 }
                 if chips_shown {
-                    if ui.small_button("Reset Filter").clicked() {
+                    if ui.small_button(tr(lang, "Reset Filter")).clicked() {
                         self.reset_filters();
                     }
                     if !matches!(self.nav, NavSelection::All)
-                        && ui.small_button("Semua Referensi").clicked()
+                        && ui.small_button(tr(lang, "Semua Referensi")).clicked()
                     {
                         self.navigate_to(NavSelection::All);
                     }
                 } else {
                     ui.label(
-                        RichText::new(
+                        RichText::new(tr(
+                            lang,
                             "Klik pilih • Ctrl/Shift+klik banyak • Klik ganda buka PDF • Seret ke koleksi",
-                        )
+                        ))
                         .size(10.5)
                         .color(pal.text_secondary),
                     );

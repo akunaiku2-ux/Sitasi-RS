@@ -154,13 +154,16 @@ impl SitasiRsApp {
             .show(ctx, |ui| {
                 ui.colored_label(
                     pal.text_secondary,
-                    "↑/↓ pilih item · Tab tambah ke multi-sitasi · Enter sisipkan ke Word · Esc tutup",
+                    tr(
+                        lang,
+                        "↑/↓ pilih item · Tab tambah ke multi-sitasi · Enter sisipkan ke Word · Esc tutup",
+                    ),
                 );
                 ui.horizontal(|ui| {
-                    ui.label("Cari:");
+                    ui.label(tr(lang, "Cari:"));
                     let r = ui.add(
                         egui::TextEdit::singleline(&mut self.picker_query)
-                            .hint_text("Judul, penulis, DOI, citekey...")
+                            .hint_text(tr(lang, "Judul, penulis, DOI, citekey..."))
                             .desired_width(320.0),
                     );
                     if !ui.ctx().memory(|m| m.focused().is_some()) {
@@ -170,7 +173,7 @@ impl SitasiRsApp {
                         self.picker_query_key.clear();
                         self.picker_cursor = 0;
                     }
-                    if ui.button("Cari Ulang").clicked() {
+                    if ui.button(tr(lang, "Cari Ulang")).clicked() {
                         self.picker_query_key.clear();
                     }
                 });
@@ -204,12 +207,12 @@ impl SitasiRsApp {
                                 if r.retraction_status
                                     != sitasirs_core_model::RetractionStatus::None
                                 {
-                                    ui.colored_label(pal.unresolved, "Retraksi!");
+                                    ui.colored_label(pal.unresolved, tr(lang, "Retraksi!"));
                                 }
                             });
                         }
                         if self.picker_results.is_empty() {
-                            ui.label("Tidak ada referensi yang cocok.");
+                            ui.label(tr(lang, "Tidak ada referensi yang cocok."));
                         }
                     });
 
@@ -220,7 +223,7 @@ impl SitasiRsApp {
                         tr(lang, "Dipilih untuk sitasi"),
                         self.picker_selected.len()
                     ));
-                    if ui.small_button("Bersihkan pilihan").clicked() {
+                    if ui.small_button(tr(lang, "Bersihkan pilihan")).clicked() {
                         self.picker_selected.clear();
                     }
                 });
@@ -235,7 +238,7 @@ impl SitasiRsApp {
                                 .unwrap_or_else(|| "n.d.".to_string()),
                             r.citekey
                         ));
-                        if ui.small_button("Hapus").clicked() {
+                        if ui.small_button(tr(lang, "Hapus")).clicked() {
                             remove_ids.push(r.id.clone());
                         }
                     });
@@ -247,7 +250,10 @@ impl SitasiRsApp {
                 if any_retracted {
                     ui.colored_label(
                         pal.unresolved,
-                        "PERINGATAN: Referensi terpilih berstatus retraksi (Retracted)! Periksa sebelum mengutip.",
+                        tr(
+                            lang,
+                            "PERINGATAN: Referensi terpilih berstatus retraksi (Retracted)! Periksa sebelum mengutip.",
+                        ),
                     );
                 }
 
@@ -276,22 +282,22 @@ impl SitasiRsApp {
                         });
                 });
                 ui.horizontal(|ui| {
-                    ui.label("Halaman/Bab");
+                    ui.label(tr(lang, "Halaman/Bab"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.picker_locator)
-                            .hint_text("mis. 23 atau Bab 3")
+                            .hint_text(tr(lang, "mis. 23 atau Bab 3"))
                             .desired_width(95.0),
                     );
-                    ui.label("Prefiks");
+                    ui.label(tr(lang, "Prefiks"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.picker_prefix)
-                            .hint_text("Lihat juga ")
+                            .hint_text(tr(lang, "Lihat juga "))
                             .desired_width(90.0),
                     );
-                    ui.label("Sufiks");
+                    ui.label(tr(lang, "Sufiks"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.picker_suffix)
-                            .hint_text(", penekanan")
+                            .hint_text(tr(lang, ", penekanan"))
                             .desired_width(90.0),
                     );
                 });
@@ -310,7 +316,10 @@ impl SitasiRsApp {
                     if let Ok(engine) = CslEngine::load(&style, Some(custom.as_path()), &loc) {
                         if let Ok(ft) = engine.format_citation(&inputs) {
                             ui.group(|ui| {
-                                ui.colored_label(pal.text_secondary, format!("Preview ({style}):"));
+                                ui.colored_label(
+                                    pal.text_secondary,
+                                    format!("{} ({style}):", tr(lang, "Pratinjau")),
+                                );
                                 ui.label(&ft.plain);
                             });
                         }
@@ -324,7 +333,7 @@ impl SitasiRsApp {
                     if ui.button(tr(lang, "Salin Sitasi (Teks)")).clicked() {
                         copy_now = true;
                     }
-                    if ui.button("Buka Library Utama").clicked() {
+                    if ui.button(tr(lang, "Buka Library Utama")).clicked() {
                         open_library_now = true;
                     }
                 });

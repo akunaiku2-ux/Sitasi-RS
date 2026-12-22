@@ -582,7 +582,7 @@ impl SitasiRsApp {
                         }
                     }
                 });
-                if ui.small_button("Ubah daftar Tag…").clicked() {
+                if ui.small_button(tr(lang, "Ubah daftar Tag…")).clicked() {
                     self.right_tab = RightTab::Details;
                 }
             });
