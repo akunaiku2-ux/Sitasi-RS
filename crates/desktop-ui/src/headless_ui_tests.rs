@@ -3452,3 +3452,36 @@ fn pdf_reader_keyboard_navigation_and_zoom_shortcuts() {
     h.key(&mut app, Key::Num0, Modifiers::COMMAND);
     assert_eq!(app.pdf_reader.zoom_pct, 100);
 }
+
+#[test]
+fn english_mode_renders_all_core_dialogs_cleanly() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("en-dialogs-v010");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::English;
+
+    assert_eq!(
+        crate::i18n::tr(UiLanguage::English, "Koleksi Baru"),
+        "New Collection"
+    );
+    assert_eq!(
+        crate::i18n::tr(UiLanguage::English, "Reset Filter"),
+        "Reset Filters"
+    );
+    assert_eq!(
+        crate::i18n::tr(UiLanguage::English, "Simpan sebagai..."),
+        "Save as..."
+    );
+
+    app.picker_open = true;
+    app.new_collection_dialog_open = true;
+    app.rename_collection_open = true;
+    app.rename_collection_input = "Bab 1".to_string();
+    app.delete_collection_confirm = Some(("c1".to_string(), "Old".to_string()));
+    app.empty_trash_confirm_open = true;
+    app.confirm_perm_delete_ids = vec!["r1".to_string()];
+
+    let _ = h.frame(&mut app, vec![]);
+    let _ = h.frame(&mut app, vec![]);
+}

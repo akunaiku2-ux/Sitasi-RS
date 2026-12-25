@@ -4,6 +4,15 @@ Semua perubahan mencolok dicatat di file ini, mengikuti prinsip [Keep a Changelo
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-22
+
+Penuntasan lokalisasi Bahasa Inggris menyeluruh di seluruh panel & dialog utama, penyeragaman bingkai modal *Naskah* pada **Quick Citation Picker**, serta tes regresi headless dialog Bahasa Inggris.
+
+### Fixed & Improved
+- **Quick Citation Picker (`views_dialogs.rs`):** diperbarui memakai bingkai modal *Naskah* terpadu (`title_bar(false)`, `dialog_header`, `modal_window_frame`, `modal_body_frame`, posisi tengah layar).
+- **Lokalisasi Bahasa Inggris 100% UI (`views_dialogs.rs`, `views_center.rs`, `views_menu.rs`, `views_right.rs`, `i18n.rs`):** menambahkan 44 entri terjemahan baru (**569 kunci unik**, 0 duplikat, 0 hilang) mencakup panel catatan **Pembaca PDF**, peringatan **Verify Metadata**, pesan kosong **Merger Duplikat**, seluruh label/hint/tombol `Browse...`/`Simpan ke...`/`Simpan sebagai...`/`Impor Zotero`/`Impor Mendeley` di **Alat SitasiRS**, 4 tombol empty-state **Panel Tengah**, menu koleksi **Menu**, dan seluruh tombol/tooltip/label halaman di **Panel Kanan**.
+- **Tes regresi headless (`headless_ui_tests.rs`):** menambahkan `english_mode_renders_all_core_dialogs_cleanly` untuk memastikan `Quick Citation Picker` dan seluruh 5 dialog koleksi/konfirmasi merender bersih dalam mode Bahasa Inggris.
+
 ## [0.9.0] — 2026-12-22
 
 Penyeragaman penuh desain modal *Naskah* pada seluruh dialog koleksi & konfirmasi, perbaikan bug `Enter` pada *Ganti Nama Koleksi*, serta pelengkapan lokalisasi Bahasa Inggris pada **Quick Citation Picker**, dialog koleksi/konfirmasi, menu konteks sidebar kiri, strip filter panel tengah, dan tombol edit tag panel kanan.

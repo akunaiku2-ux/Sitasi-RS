@@ -736,6 +736,78 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
                 "Click select • Ctrl/Shift+click multi • Double-click open PDF • Drag to collection"
             }
             "Ubah daftar Tag…" => "Edit Tags…",
+            "Manual…" => "Manual…",
+            "BibTeX/RIS…" => "BibTeX/RIS…",
+            "Belum ada koleksi. Buat di sidebar kiri." => {
+                "No collections yet. Create one in the left sidebar."
+            }
+            "Hapus Koleksi" => "Delete Collection",
+            "Tambah Manual" => "Add Manually",
+            "Membuka DOI atau URL artikel di peramban default" => {
+                "Open the article's DOI or URL in the default browser"
+            }
+            "Mencari PDF akses terbuka resmi melalui Unpaywall dan OpenAlex" => {
+                "Search for official open-access PDFs via Unpaywall and OpenAlex"
+            }
+            "Buka koleksi di tengah:" => "Open collection in center:",
+            "Keluarkan referensi dari koleksi ini. Item tetap ada di Semua Referensi." => {
+                "Remove reference from this collection. The item remains in All References."
+            }
+            "Klik untuk membuka tag" => "Click to open tag",
+            "Umum (tanpa halaman)" => "General (no page)",
+            "Halaman cocok (klik untuk loncat):" => "Matching pages (click to jump):",
+            "Menyiapkan tampilan PDF..." => "Preparing PDF view...",
+            "Panel Catatan PDF (terikat nomor halaman)" => "PDF Notes Panel (bound to page number)",
+            "Halaman aktif:" => "Active page:",
+            "Pilih referensi pemilik PDF ini di Library Utama agar catatan tertaut ke referensi." => {
+                "Select the reference owning this PDF in the Main Library to link notes to it."
+            }
+            "Belum ada catatan untuk halaman ini." => "No notes for this page yet.",
+            "Catatan baru untuk halaman ini:" => "New note for this page:",
+            "Nomor halaman:" => "Page number:",
+            "Catatan (Markdown sederhana)" => "Note (simple Markdown)",
+            "Hapus isian" => "Clear input",
+            "Ketik kata/frasa terlebih dahulu." => "Type a word or phrase first.",
+            "(Item baru — belum tersimpan)" => "(New item — not saved yet)",
+            "PDF terdeteksi hasil pindai (scan) — cocokkan metadata secara manual." => {
+                "PDF appears scanned — verify metadata manually."
+            }
+            "Tidak ada saran penggabungan duplikat saat ini." => {
+                "No duplicate merge suggestions right now."
+            }
+            "Path lengkap file .docx yang akan diaudit" => "Full path to .docx file to audit",
+            "Menghasilkan salinan *_clean.docx tanpa field ADDIN (Zotero/Mendeley/SitasiRS di-unlink) sambil mempertahankan italic jurnal dan teks hasil. File asli tidak diubah." => {
+                "Produces a *_clean.docx copy without ADDIN fields (Zotero/Mendeley/SitasiRS unlinked) while preserving journal italics and rendered text. Original file is untouched."
+            }
+            "File .docx sumber:" => "Source .docx file:",
+            "Tujuan .docx:" => "Destination .docx file:",
+            "Simpan ke..." => "Save to...",
+            "Dari Word yang Sedang Terbuka (via Snapshot)" => {
+                "From Currently Open Word (via Snapshot)"
+            }
+            "Impor Traveling Library dari Berkas .docx (Zotero, Mendeley Desktop, atau SitasiRS)" => {
+                "Import Traveling Library from .docx (Zotero, Mendeley Desktop, or SitasiRS)"
+            }
+            "Path file .docx teman/kolega" => "Path to colleague's .docx file",
+            "100% offline & deterministik: gunakan snapshot CSV Retraction Watch milik Anda sendiri. CSV ditempatkan di folder retraction_watch/ di bawah folder data." => {
+                "100% offline & deterministic: use your own Retraction Watch CSV snapshot. Place the CSV inside retraction_watch/ under your data folder."
+            }
+            "Path file retraction-watch.csv" => "Path to retraction-watch.csv",
+            "Folder lokal:" => "Local folder:",
+            "Path file .bib/.ris/.enw/.nbib/.json/.yml atau .pdf" => {
+                "Path to .bib/.ris/.enw/.nbib/.json/.yml or .pdf"
+            }
+            "Dibaca READ-ONLY dari salinan sementara — database asli Zotero/Mendeley Anda tidak pernah diubah maupun dibuka langsung." => {
+                "Read READ-ONLY from a temporary copy — your original Zotero/Mendeley database is never modified or opened directly."
+            }
+            "Impor Zotero" => "Import Zotero",
+            "Impor Mendeley" => "Import Mendeley",
+            "Ekspor seluruh pustaka aktif (jika tidak dicentang: ekspor yang dicentang/terpilih)" => {
+                "Export entire active library (unchecked: export checked/selected items)"
+            }
+            "Format:" => "Format:",
+            "File tujuan:" => "Destination file:",
+            "Simpan sebagai..." => "Save as...",
             _ => key,
         },
     }

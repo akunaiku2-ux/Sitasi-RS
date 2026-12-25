@@ -145,197 +145,208 @@ impl SitasiRsApp {
         let mut open_library_now = false;
 
         egui::Window::new(tr(lang, "Quick Citation Picker — SitasiRS"))
-            .open(&mut open)
-            .default_size(egui::vec2(660.0, 500.0))
+            .id(egui::Id::unique("win_quick_picker"))
+            .title_bar(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .default_size(egui::vec2(680.0, 520.0))
             .resizable(true)
             .constrain_to(crate::widgets::modal_bounds(ctx))
             .collapsible(false)
             .order(egui::Order::Foreground)
+            .frame(crate::widgets::modal_window_frame(&pal))
             .show(ctx, |ui| {
-                ui.colored_label(
-                    pal.text_secondary,
-                    tr(
-                        lang,
-                        "↑/↓ pilih item · Tab tambah ke multi-sitasi · Enter sisipkan ke Word · Esc tutup",
-                    ),
+                crate::widgets::dialog_header(
+                    ui,
+                    &pal,
+                    tr(lang, "Quick Citation Picker — SitasiRS"),
+                    &mut open,
                 );
-                ui.horizontal(|ui| {
-                    ui.label(tr(lang, "Cari:"));
-                    let r = ui.add(
-                        egui::TextEdit::singleline(&mut self.picker_query)
-                            .hint_text(tr(lang, "Judul, penulis, DOI, citekey..."))
-                            .desired_width(320.0),
-                    );
-                    if !ui.ctx().memory(|m| m.focused().is_some()) {
-                        r.request_focus();
-                    }
-                    if r.changed() {
-                        self.picker_query_key.clear();
-                        self.picker_cursor = 0;
-                    }
-                    if ui.button(tr(lang, "Cari Ulang")).clicked() {
-                        self.picker_query_key.clear();
-                    }
-                });
-                self.refresh_picker_results();
-
-                egui::ScrollArea::vertical()
-                    .id_salt("picker_results_scroll")
-                    .max_height(165.0)
-                    .auto_shrink([false, true])
-                    .show(ui, |ui| {
-                        let max_idx = self.picker_results.len().saturating_sub(1);
-                        self.picker_cursor = self.picker_cursor.min(max_idx);
-                        for (idx, r) in self.picker_results.iter().enumerate().take(200) {
-                            ui.horizontal(|ui| {
-                                if ui.small_button("+").clicked() {
-                                    add_idx_list.push(idx);
-                                }
-                                if ui
-                                    .selectable_label(
-                                        idx == self.picker_cursor,
-                                        format!(
-                                            "{} — {}",
-                                            crate::authors_short_text(r),
-                                            r.title
-                                        ),
-                                    )
-                                    .clicked()
-                                {
-                                    self.picker_cursor = idx;
-                                }
-                                if r.retraction_status
-                                    != sitasirs_core_model::RetractionStatus::None
-                                {
-                                    ui.colored_label(pal.unresolved, tr(lang, "Retraksi!"));
-                                }
-                            });
-                        }
-                        if self.picker_results.is_empty() {
-                            ui.label(tr(lang, "Tidak ada referensi yang cocok."));
-                        }
-                    });
-
-                ui.separator();
-                ui.horizontal(|ui| {
-                    ui.label(format!(
-                        "{} ({})",
-                        tr(lang, "Dipilih untuk sitasi"),
-                        self.picker_selected.len()
-                    ));
-                    if ui.small_button(tr(lang, "Bersihkan pilihan")).clicked() {
-                        self.picker_selected.clear();
-                    }
-                });
-                let chosen = self.picker_selected.clone();
-                for r in &chosen {
-                    ui.horizontal(|ui| {
-                        ui.label(format!(
-                            "{} ({}) — {}",
-                            crate::authors_short_text(r),
-                            r.year
-                                .map(|y| y.to_string())
-                                .unwrap_or_else(|| "n.d.".to_string()),
-                            r.citekey
-                        ));
-                        if ui.small_button(tr(lang, "Hapus")).clicked() {
-                            remove_ids.push(r.id.clone());
-                        }
-                    });
-                }
-
-                let any_retracted = self.picker_selected.iter().any(|r| {
-                    r.retraction_status != sitasirs_core_model::RetractionStatus::None
-                });
-                if any_retracted {
+                crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
                     ui.colored_label(
-                        pal.unresolved,
+                        pal.text_secondary,
                         tr(
                             lang,
-                            "PERINGATAN: Referensi terpilih berstatus retraksi (Retracted)! Periksa sebelum mengutip.",
+                            "↑/↓ pilih item · Tab tambah ke multi-sitasi · Enter sisipkan ke Word · Esc tutup",
                         ),
                     );
-                }
+                    ui.horizontal(|ui| {
+                        ui.label(tr(lang, "Cari:"));
+                        let r = ui.add(
+                            egui::TextEdit::singleline(&mut self.picker_query)
+                                .hint_text(tr(lang, "Judul, penulis, DOI, citekey..."))
+                                .desired_width(320.0),
+                        );
+                        if !ui.ctx().memory(|m| m.focused().is_some()) {
+                            r.request_focus();
+                        }
+                        if r.changed() {
+                            self.picker_query_key.clear();
+                            self.picker_cursor = 0;
+                        }
+                        if ui.button(tr(lang, "Cari Ulang")).clicked() {
+                            self.picker_query_key.clear();
+                        }
+                    });
+                    self.refresh_picker_results();
 
-                ui.horizontal(|ui| {
-                    ui.label(tr(lang, "Mode Sitasi"));
-                    egui::ComboBox::from_id_salt("picker_mode_cb")
-                        .selected_text(match self.picker_mode {
-                            PickerMode::Normal => tr(lang, "Normal (dengan penulis)"),
-                            PickerMode::Narrative => tr(lang, "Narrative (Penulis (tahun))"),
-                            PickerMode::SuppressAuthor => tr(lang, "Tanpa Penulis ((tahun))"),
-                        })
-                        .show_ui(ui, |ui| {
-                            for (m, lbl) in [
-                                (PickerMode::Normal, tr(lang, "Normal (dengan penulis)")),
-                                (
-                                    PickerMode::Narrative,
-                                    tr(lang, "Narrative (Penulis (tahun))"),
-                                ),
-                                (
-                                    PickerMode::SuppressAuthor,
-                                    tr(lang, "Tanpa Penulis ((tahun))"),
-                                ),
-                            ] {
-                                ui.selectable_value(&mut self.picker_mode, m, lbl);
+                    egui::ScrollArea::vertical()
+                        .id_salt("picker_results_scroll")
+                        .max_height(165.0)
+                        .auto_shrink([false, true])
+                        .show(ui, |ui| {
+                            let max_idx = self.picker_results.len().saturating_sub(1);
+                            self.picker_cursor = self.picker_cursor.min(max_idx);
+                            for (idx, r) in self.picker_results.iter().enumerate().take(200) {
+                                ui.horizontal(|ui| {
+                                    if ui.small_button("+").clicked() {
+                                        add_idx_list.push(idx);
+                                    }
+                                    if ui
+                                        .selectable_label(
+                                            idx == self.picker_cursor,
+                                            format!(
+                                                "{} — {}",
+                                                crate::authors_short_text(r),
+                                                r.title
+                                            ),
+                                        )
+                                        .clicked()
+                                    {
+                                        self.picker_cursor = idx;
+                                    }
+                                    if r.retraction_status
+                                        != sitasirs_core_model::RetractionStatus::None
+                                    {
+                                        ui.colored_label(pal.unresolved, tr(lang, "Retraksi!"));
+                                    }
+                                });
+                            }
+                            if self.picker_results.is_empty() {
+                                ui.label(tr(lang, "Tidak ada referensi yang cocok."));
                             }
                         });
-                });
-                ui.horizontal(|ui| {
-                    ui.label(tr(lang, "Halaman/Bab"));
-                    ui.add(
-                        egui::TextEdit::singleline(&mut self.picker_locator)
-                            .hint_text(tr(lang, "mis. 23 atau Bab 3"))
-                            .desired_width(95.0),
-                    );
-                    ui.label(tr(lang, "Prefiks"));
-                    ui.add(
-                        egui::TextEdit::singleline(&mut self.picker_prefix)
-                            .hint_text(tr(lang, "Lihat juga "))
-                            .desired_width(90.0),
-                    );
-                    ui.label(tr(lang, "Sufiks"));
-                    ui.add(
-                        egui::TextEdit::singleline(&mut self.picker_suffix)
-                            .hint_text(tr(lang, ", penekanan"))
-                            .desired_width(90.0),
-                    );
-                });
 
-                if !self.picker_selected.is_empty() {
-                    let inputs = format_inputs_for(
-                        &self.picker_selected,
-                        self.picker_mode,
-                        &self.picker_locator,
-                        &self.picker_prefix,
-                        &self.picker_suffix,
-                    );
-                    let style = self.cfg.csl_style_id.clone();
-                    let loc = self.cfg.csl_locale.clone();
-                    let custom = self.layout.csl_styles_dir();
-                    if let Ok(engine) = CslEngine::load(&style, Some(custom.as_path()), &loc) {
-                        if let Ok(ft) = engine.format_citation(&inputs) {
-                            ui.group(|ui| {
-                                ui.colored_label(
-                                    pal.text_secondary,
-                                    format!("{} ({style}):", tr(lang, "Pratinjau")),
-                                );
-                                ui.label(&ft.plain);
+                    ui.separator();
+                    ui.horizontal(|ui| {
+                        ui.label(format!(
+                            "{} ({})",
+                            tr(lang, "Dipilih untuk sitasi"),
+                            self.picker_selected.len()
+                        ));
+                        if ui.small_button(tr(lang, "Bersihkan pilihan")).clicked() {
+                            self.picker_selected.clear();
+                        }
+                    });
+                    let chosen = self.picker_selected.clone();
+                    for r in &chosen {
+                        ui.horizontal(|ui| {
+                            ui.label(format!(
+                                "{} ({}) — {}",
+                                crate::authors_short_text(r),
+                                r.year
+                                    .map(|y| y.to_string())
+                                    .unwrap_or_else(|| "n.d.".to_string()),
+                                r.citekey
+                            ));
+                            if ui.small_button(tr(lang, "Hapus")).clicked() {
+                                remove_ids.push(r.id.clone());
+                            }
+                        });
+                    }
+
+                    let any_retracted = self.picker_selected.iter().any(|r| {
+                        r.retraction_status != sitasirs_core_model::RetractionStatus::None
+                    });
+                    if any_retracted {
+                        ui.colored_label(
+                            pal.unresolved,
+                            tr(
+                                lang,
+                                "PERINGATAN: Referensi terpilih berstatus retraksi (Retracted)! Periksa sebelum mengutip.",
+                            ),
+                        );
+                    }
+
+                    ui.horizontal(|ui| {
+                        ui.label(tr(lang, "Mode Sitasi"));
+                        egui::ComboBox::from_id_salt("picker_mode_cb")
+                            .selected_text(match self.picker_mode {
+                                PickerMode::Normal => tr(lang, "Normal (dengan penulis)"),
+                                PickerMode::Narrative => tr(lang, "Narrative (Penulis (tahun))"),
+                                PickerMode::SuppressAuthor => tr(lang, "Tanpa Penulis ((tahun))"),
+                            })
+                            .show_ui(ui, |ui| {
+                                for (m, lbl) in [
+                                    (PickerMode::Normal, tr(lang, "Normal (dengan penulis)")),
+                                    (
+                                        PickerMode::Narrative,
+                                        tr(lang, "Narrative (Penulis (tahun))"),
+                                    ),
+                                    (
+                                        PickerMode::SuppressAuthor,
+                                        tr(lang, "Tanpa Penulis ((tahun))"),
+                                    ),
+                                ] {
+                                    ui.selectable_value(&mut self.picker_mode, m, lbl);
+                                }
                             });
+                    });
+                    ui.horizontal(|ui| {
+                        ui.label(tr(lang, "Halaman/Bab"));
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.picker_locator)
+                                .hint_text(tr(lang, "mis. 23 atau Bab 3"))
+                                .desired_width(95.0),
+                        );
+                        ui.label(tr(lang, "Prefiks"));
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.picker_prefix)
+                                .hint_text(tr(lang, "Lihat juga "))
+                                .desired_width(90.0),
+                        );
+                        ui.label(tr(lang, "Sufiks"));
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.picker_suffix)
+                                .hint_text(tr(lang, ", penekanan"))
+                                .desired_width(90.0),
+                        );
+                    });
+
+                    if !self.picker_selected.is_empty() {
+                        let inputs = format_inputs_for(
+                            &self.picker_selected,
+                            self.picker_mode,
+                            &self.picker_locator,
+                            &self.picker_prefix,
+                            &self.picker_suffix,
+                        );
+                        let style = self.cfg.csl_style_id.clone();
+                        let loc = self.cfg.csl_locale.clone();
+                        let custom = self.layout.csl_styles_dir();
+                        if let Ok(engine) = CslEngine::load(&style, Some(custom.as_path()), &loc) {
+                            if let Ok(ft) = engine.format_citation(&inputs) {
+                                ui.group(|ui| {
+                                    ui.colored_label(
+                                        pal.text_secondary,
+                                        format!("{} ({style}):", tr(lang, "Pratinjau")),
+                                    );
+                                    ui.label(&ft.plain);
+                                });
+                            }
                         }
                     }
-                }
 
-                ui.horizontal(|ui| {
-                    if ui.button(tr(lang, "Sisipkan Sitasi")).clicked() {
-                        insert_now = true;
-                    }
-                    if ui.button(tr(lang, "Salin Sitasi (Teks)")).clicked() {
-                        copy_now = true;
-                    }
-                    if ui.button(tr(lang, "Buka Library Utama")).clicked() {
-                        open_library_now = true;
-                    }
+                    ui.horizontal(|ui| {
+                        if ui.button(tr(lang, "Sisipkan Sitasi")).clicked() {
+                            insert_now = true;
+                        }
+                        if ui.button(tr(lang, "Salin Sitasi (Teks)")).clicked() {
+                            copy_now = true;
+                        }
+                        if ui.button(tr(lang, "Buka Library Utama")).clicked() {
+                            open_library_now = true;
+                        }
+                    });
                 });
             });
 
@@ -673,7 +684,7 @@ impl SitasiRsApp {
                 if !self.pdf_reader.search_hits.is_empty() {
                     let hits_snapshot = self.pdf_reader.search_hits.clone();
                     ui.horizontal_wrapped(|ui| {
-                        ui.label("Halaman cocok (klik untuk loncat):");
+                        ui.label(tr(lang, "Halaman cocok (klik untuk loncat):"));
                         for pg in hits_snapshot {
                             if ui.small_button(format!("p. {pg}")).clicked() {
                                 jump_to = Some(pg);
@@ -707,19 +718,22 @@ impl SitasiRsApp {
                                     sz,
                                 )));
                             } else {
-                                ui.label("Menyiapkan tampilan PDF...");
+                                ui.label(tr(lang, "Menyiapkan tampilan PDF..."));
                             }
                         });
 
-                    right.strong("Panel Catatan PDF (terikat nomor halaman)");
+                    right.strong(tr(lang, "Panel Catatan PDF (terikat nomor halaman)"));
                     right.colored_label(
                         pal.accent,
-                        format!("Halaman {cur_page_for_notes} yang sedang dibuka"),
+                        format!("{} {cur_page_for_notes}", tr(lang, "Halaman aktif:")),
                     );
                     if !has_selected_ref {
                         right.colored_label(
                             pal.needs_review,
-                            "Pilih referensi pemilik PDF ini di Library Utama agar catatan tertaut ke referensi.",
+                            tr(
+                                lang,
+                                "Pilih referensi pemilik PDF ini di Library Utama agar catatan tertaut ke referensi.",
+                            ),
                         );
                     }
                     right.separator();
@@ -730,7 +744,7 @@ impl SitasiRsApp {
                         .auto_shrink([false, false])
                         .show(right, |ui| {
                             if page_notes.is_empty() {
-                                ui.label("Belum ada catatan untuk halaman ini.");
+                                ui.label(tr(lang, "Belum ada catatan untuk halaman ini."));
                             }
                             for (idx, n) in page_notes.iter().enumerate() {
                                 ui.group(|ui| {
@@ -748,7 +762,7 @@ impl SitasiRsApp {
                                         {
                                             copy_note_idx = Some(idx);
                                         }
-                                        if ui.small_button("Edit").clicked() {
+                                        if ui.small_button(tr(lang, "Edit")).clicked() {
                                             edit_note_idx = Some(idx);
                                         }
                                     });
@@ -757,35 +771,34 @@ impl SitasiRsApp {
                         });
 
                     right.separator();
-                    right.label("Catatan baru untuk halaman ini:");
-                    right.label("Nomor halaman:");
+                    right.label(tr(lang, "Catatan baru untuk halaman ini:"));
+                    right.label(tr(lang, "Nomor halaman:"));
                     right.add(
                         egui::DragValue::new(&mut self.note_page_input).range(0..=1_000_000),
                     );
-                    right.label("Teks kutipan dari PDF (opsional)");
+                    right.label(tr(lang, "Teks kutipan dari PDF (opsional)"));
                     let rw = right.available_width();
                     right.add(
                         egui::TextEdit::multiline(&mut self.note_quote_input)
                             .desired_rows(2)
                             .desired_width(rw),
                     );
-                    right.label("Catatan (Markdown sederhana)");
+                    right.label(tr(lang, "Catatan (Markdown sederhana)"));
                     let rw2 = right.available_width();
                     right.add(
                         egui::TextEdit::multiline(&mut self.note_text_input)
                             .desired_rows(3)
                             .desired_width(rw2),
                     );
-                    if right.button(if self.note_edit_id.is_some() {
-                        "Simpan Edit Catatan"
+                    let save_note_lbl = if self.note_edit_id.is_some() {
+                        tr(lang, "Simpan Edit Catatan")
                     } else {
-                        "Simpan Catatan"
-                    })
-                    .clicked()
-                    {
+                        tr(lang, "Simpan Catatan")
+                    };
+                    if right.button(save_note_lbl).clicked() {
                         save_note_here = true;
                     }
-                    if right.small_button("Hapus isian").clicked() {
+                    if right.small_button(tr(lang, "Hapus isian")).clicked() {
                         self.note_text_input.clear();
                         self.note_quote_input.clear();
                         self.note_edit_id = None;
@@ -804,7 +817,8 @@ impl SitasiRsApp {
         if run_search {
             if self.pdf_reader.search_input.trim().is_empty() {
                 self.pdf_reader.search_hits.clear();
-                self.pdf_reader.search_info = "Ketik kata/frasa terlebih dahulu.".to_string();
+                self.pdf_reader.search_info =
+                    tr(lang, "Ketik kata/frasa terlebih dahulu.").to_string();
             } else if let Some(bytes) = self.pdf_reader.bytes.as_ref() {
                 match sitasirs_pdf_pipeline::search_text_in_pdf_bytes(
                     bytes,
@@ -1000,13 +1014,16 @@ impl SitasiRsApp {
                             .color(pal.text_main),
                         );
                         if self.verify.is_new_item {
-                            ui.colored_label(pal.accent, "(Item baru — belum tersimpan)");
+                            ui.colored_label(pal.accent, tr(lang, "(Item baru — belum tersimpan)"));
                         }
                     });
                     if self.verify.is_scanned {
                         ui.colored_label(
                             pal.needs_review,
-                            "PDF terdeteksi hasil pindai (scan) — cocokkan metadata secara manual.",
+                            tr(
+                                lang,
+                                "PDF terdeteksi hasil pindai (scan) — cocokkan metadata secara manual.",
+                            ),
                         );
                     }
 
@@ -1342,7 +1359,10 @@ impl SitasiRsApp {
                                 });
                             }
                             if sugs.is_empty() {
-                                ui.label("Tidak ada saran penggabungan duplikat saat ini.");
+                                ui.label(tr(
+                                    lang,
+                                    "Tidak ada saran penggabungan duplikat saat ini.",
+                                ));
                             }
                         });
                 });
@@ -1441,10 +1461,10 @@ impl SitasiRsApp {
                 ui.horizontal(|ui| {
                     ui.add(
                         egui::TextEdit::singleline(&mut self.tools.audit_path)
-                            .hint_text("Path lengkap file .docx yang akan diaudit")
+                            .hint_text(tr(lang, "Path lengkap file .docx yang akan diaudit"))
                             .desired_width(420.0),
                     );
-                    if supports_native_dialog() && ui.button("Browse...").clicked() {
+                    if supports_native_dialog() && ui.button(tr(lang, "Browse...")).clicked() {
                         if let Some(p) = pick_file("Pilih .docx", "Word Document", &["docx"]) {
                             self.tools.audit_path = p.display().to_string();
                         }
@@ -1520,15 +1540,18 @@ impl SitasiRsApp {
                 ui.label(tr(lang, "Export Clean Copy dari Berkas .docx"));
                 ui.colored_label(
                     pal.text_secondary,
-                    "Menghasilkan salinan *_clean.docx tanpa field ADDIN (Zotero/Mendeley/SitasiRS di-unlink) sambil mempertahankan italic jurnal dan teks hasil. File asli tidak diubah.",
+                    tr(
+                        lang,
+                        "Menghasilkan salinan *_clean.docx tanpa field ADDIN (Zotero/Mendeley/SitasiRS di-unlink) sambil mempertahankan italic jurnal dan teks hasil. File asli tidak diubah.",
+                    ),
                 );
                 ui.horizontal(|ui| {
-                    ui.label("File .docx sumber:");
+                    ui.label(tr(lang, "File .docx sumber:"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.tools.clean_input)
                             .desired_width(370.0),
                     );
-                    if supports_native_dialog() && ui.button("Browse...").clicked() {
+                    if supports_native_dialog() && ui.button(tr(lang, "Browse...")).clicked() {
                         if let Some(p) = pick_file("Pilih .docx", "Word Document", &["docx"]) {
                             let dest = default_clean_dest(&p);
                             self.tools.clean_output = dest.display().to_string();
@@ -1537,12 +1560,12 @@ impl SitasiRsApp {
                     }
                 });
                 ui.horizontal(|ui| {
-                    ui.label("Tujuan .docx:");
+                    ui.label(tr(lang, "Tujuan .docx:"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.tools.clean_output)
                             .desired_width(390.0),
                     );
-                    if supports_native_dialog() && ui.button("Simpan ke...").clicked() {
+                    if supports_native_dialog() && ui.button(tr(lang, "Simpan ke...")).clicked() {
                         if let Some(p) = save_file("Simpan Clean Copy sebagai", "Dokumen_clean.docx") {
                             self.tools.clean_output = p.display().to_string();
                         }
@@ -1570,7 +1593,10 @@ impl SitasiRsApp {
                             }
                         }
                     }
-                    if ui.button("Dari Word yang Sedang Terbuka (via Snapshot)").clicked() {
+                    if ui
+                        .button(tr(lang, "Dari Word yang Sedang Terbuka (via Snapshot)"))
+                        .clicked()
+                    {
                         let exp_dir = self.layout.exports_dir();
                         let snap = exp_dir.join("snapshot_kerja_sitasisrs.docx");
                         let clean_p = exp_dir.join("Dokumen_Sedang_Dibuka_clean.docx");
@@ -1601,7 +1627,10 @@ impl SitasiRsApp {
             }
 
             ToolsTab::TravelingLibrary => {
-                ui.label("Impor Traveling Library dari Berkas .docx (Zotero, Mendeley Desktop, atau SitasiRS)");
+                ui.label(tr(
+                    lang,
+                    "Impor Traveling Library dari Berkas .docx (Zotero, Mendeley Desktop, atau SitasiRS)",
+                ));
                 ui.horizontal(|ui| {
                     ui.label(
                         egui::RichText::new(tr(
@@ -1619,10 +1648,10 @@ impl SitasiRsApp {
                 ui.horizontal(|ui| {
                     ui.add(
                         egui::TextEdit::singleline(&mut self.tools.travel_input)
-                            .hint_text("Path file .docx teman/kolega")
+                            .hint_text(tr(lang, "Path file .docx teman/kolega"))
                             .desired_width(420.0),
                     );
-                    if supports_native_dialog() && ui.button("Browse...").clicked() {
+                    if supports_native_dialog() && ui.button(tr(lang, "Browse...")).clicked() {
                         if let Some(p) = pick_file("Pilih .docx Traveling Library", "Word Document", &["docx"]) {
                             self.tools.travel_input = p.display().to_string();
                         }
@@ -1665,22 +1694,28 @@ impl SitasiRsApp {
                 ui.label(tr(lang, "Cek Retraksi (CSV Retraction Watch Lokal)"));
                 ui.colored_label(
                     pal.text_secondary,
-                    "100% offline & deterministik: gunakan snapshot CSV Retraction Watch milik Anda sendiri. CSV ditempatkan di folder retraction_watch/ di bawah folder data.",
+                    tr(
+                        lang,
+                        "100% offline & deterministik: gunakan snapshot CSV Retraction Watch milik Anda sendiri. CSV ditempatkan di folder retraction_watch/ di bawah folder data.",
+                    ),
                 );
                 ui.horizontal(|ui| {
                     ui.add(
                         egui::TextEdit::singleline(&mut self.tools.rw_csv_path)
-                            .hint_text("Path file retraction-watch.csv")
+                            .hint_text(tr(lang, "Path file retraction-watch.csv"))
                             .desired_width(420.0),
                     );
-                    if supports_native_dialog() && ui.button("Browse...").clicked() {
+                    if supports_native_dialog() && ui.button(tr(lang, "Browse...")).clicked() {
                         if let Some(p) = pick_file("Pilih CSV Retraction Watch", "CSV", &["csv"]) {
                             self.tools.rw_csv_path = p.display().to_string();
                         }
                     }
                 });
                 let rw_dir = self.layout.retraction_watch_dir();
-                ui.colored_label(pal.text_secondary, format!("Folder lokal: {}", rw_dir.display()));
+                ui.colored_label(
+                    pal.text_secondary,
+                    format!("{} {}", tr(lang, "Folder lokal:"), rw_dir.display()),
+                );
                 if let Ok(rd) = std::fs::read_dir(&rw_dir) {
                     let mut found_csvs: Vec<PathBuf> = rd
                         .filter_map(std::result::Result::ok)
@@ -1753,10 +1788,13 @@ impl SitasiRsApp {
                 ui.horizontal(|ui| {
                     ui.add(
                         egui::TextEdit::singleline(&mut self.tools.import_path)
-                            .hint_text("Path file .bib/.ris/.enw/.nbib/.json/.yml atau .pdf")
+                            .hint_text(tr(
+                                lang,
+                                "Path file .bib/.ris/.enw/.nbib/.json/.yml atau .pdf",
+                            ))
                             .desired_width(420.0),
                     );
-                    if supports_native_dialog() && ui.button("Browse...").clicked() {
+                    if supports_native_dialog() && ui.button(tr(lang, "Browse...")).clicked() {
                         if let Some(p) = pick_file(
                             "Pilih berkas referensi atau PDF",
                             "Referensi / PDF",
@@ -1786,7 +1824,10 @@ impl SitasiRsApp {
                 ui.label(tr(lang, "Impor dari Zotero/Mendeley (.sqlite)"));
                 ui.colored_label(
                     pal.text_secondary,
-                    "Dibaca READ-ONLY dari salinan sementara — database asli Zotero/Mendeley Anda tidak pernah diubah maupun dibuka langsung.",
+                    tr(
+                        lang,
+                        "Dibaca READ-ONLY dari salinan sementara — database asli Zotero/Mendeley Anda tidak pernah diubah maupun dibuka langsung.",
+                    ),
                 );
                 ui.horizontal(|ui| {
                     ui.label("zotero.sqlite:");
@@ -1794,12 +1835,12 @@ impl SitasiRsApp {
                         egui::TextEdit::singleline(&mut self.tools.zotero_sqlite_path)
                             .desired_width(330.0),
                     );
-                    if supports_native_dialog() && ui.button("Browse...").clicked() {
+                    if supports_native_dialog() && ui.button(tr(lang, "Browse...")).clicked() {
                         if let Some(p) = pick_file("Pilih zotero.sqlite", "SQLite", &["sqlite"]) {
                             self.tools.zotero_sqlite_path = p.display().to_string();
                         }
                     }
-                    if ui.button("Impor Zotero").clicked() {
+                    if ui.button(tr(lang, "Impor Zotero")).clicked() {
                         if self.tools.zotero_sqlite_path.trim().is_empty() {
                             self.tools.import_status = "Isi path zotero.sqlite terlebih dahulu.".to_string();
                         } else {
@@ -1817,12 +1858,12 @@ impl SitasiRsApp {
                         egui::TextEdit::singleline(&mut self.tools.mendeley_sqlite_path)
                             .desired_width(330.0),
                     );
-                    if supports_native_dialog() && ui.button("Browse...").clicked() {
+                    if supports_native_dialog() && ui.button(tr(lang, "Browse...")).clicked() {
                         if let Some(p) = pick_file("Pilih database Mendeley .sqlite", "SQLite", &["sqlite"]) {
                             self.tools.mendeley_sqlite_path = p.display().to_string();
                         }
                     }
-                    if ui.button("Impor Mendeley").clicked() {
+                    if ui.button(tr(lang, "Impor Mendeley")).clicked() {
                         if self.tools.mendeley_sqlite_path.trim().is_empty() {
                             self.tools.import_status = "Isi path database .sqlite Mendeley Desktop terlebih dahulu.".to_string();
                         } else {
@@ -1842,10 +1883,13 @@ impl SitasiRsApp {
                 ui.label(tr(lang, "Ekspor Pustaka"));
                 ui.checkbox(
                     &mut self.tools.export_all,
-                    "Ekspor seluruh pustaka aktif (jika tidak dicentang: ekspor yang dicentang/terpilih)",
+                    tr(
+                        lang,
+                        "Ekspor seluruh pustaka aktif (jika tidak dicentang: ekspor yang dicentang/terpilih)",
+                    ),
                 );
                 ui.horizontal(|ui| {
-                    ui.label("Format:");
+                    ui.label(tr(lang, "Format:"));
                     egui::ComboBox::from_id_salt("export_fmt_cb")
                         .selected_text(self.tools.export_fmt.label())
                         .show_ui(ui, |ui| {
@@ -1862,12 +1906,14 @@ impl SitasiRsApp {
                         });
                 });
                 ui.horizontal(|ui| {
-                    ui.label("File tujuan:");
+                    ui.label(tr(lang, "File tujuan:"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.tools.export_path)
                             .desired_width(380.0),
                     );
-                    if supports_native_dialog() && ui.button("Simpan sebagai...").clicked() {
+                    if supports_native_dialog()
+                        && ui.button(tr(lang, "Simpan sebagai...")).clicked()
+                    {
                         let fname = format!("references.{}", self.tools.export_fmt.extension());
                         if let Some(p) = save_file("Simpan ekspor sebagai", &fname) {
                             self.tools.export_path = p.display().to_string();
