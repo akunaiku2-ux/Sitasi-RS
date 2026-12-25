@@ -446,3 +446,11 @@ Menindaklanjuti entri di atas yang saat pertama ditulis berstatus `in-progress` 
 - **Bump versi:** `0.9.0` → **`0.10.0`** (`Cargo.toml`, `Cargo.lock`, `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`).
 - **Rilis terbit (`v0.10.0`):** `https://github.com/akunaiku2-ux/Sitasi-RS/releases/tag/v0.10.0` (merge `3a578e938de99b233bc7a97a30aca16828fff601`, CI `51759105503` 3/3 PASS, release run `51761115599` PASS, zip `13974558` byte, SHA-256 `a18bcd8e13d2c8a10883a86b2d36abd4c72872572c7bf6a1ce1ab9d811c994c9`).
 - **Perapihan dokumentasi & isu GitHub:** memperbarui ringkasan status `v0.10.0` dan status *system tray* di `docs/STATE.md`, menutup isu `#1`–`#5`, `#7`, `#8` yang sudah tuntas di `v0.10.0`, serta mencatat status `needs-manual-uat` terbaru pada `#6`.
+
+### 2026-12-25 — Rilis `v0.11.0`: Bingkai Naskah Pembaca PDF & Lokalisasi EN Seluruh Pesan Status/Toast/Error
+- **Branch:** `arena/a4a0f2c6-sitasi-rs` → PR #32 ke `main` & rilis tag **`v0.11.0`**.
+- **Perubahan utama:**
+  1. `views_dialogs.rs`: seragamkan jendela **Pembaca PDF** ke bingkai *Naskah* (`title_bar(false)`, `dialog_header`, `modal_window_frame`, `modal_body_frame`, tetap *resizable* & *movable*). Seluruh **16/16** jendela aplikasi kini konsisten bergaya *Naskah*.
+  2. `actions.rs`, `app.rs`, `views_dialogs.rs`, `i18n.rs`: lokalisasi EN penuh pada seluruh pesan `status_message`, `show_toast`, `tools.*_status`, dan `pdf_reader.search_info` (+86 kunci baru, total **655 kunci unik**, 0 duplikat, 0 hilang).
+  3. `headless_ui_tests.rs`: tambahkan `english_status_messages_and_pdf_reader_naskah_frame`.
+- **Bump versi:** `0.10.0` → **`0.11.0`** (`Cargo.toml`, `Cargo.lock`, `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`).

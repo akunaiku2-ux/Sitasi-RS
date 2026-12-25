@@ -3485,3 +3485,31 @@ fn english_mode_renders_all_core_dialogs_cleanly() {
     let _ = h.frame(&mut app, vec![]);
     let _ = h.frame(&mut app, vec![]);
 }
+
+#[test]
+fn english_status_messages_and_pdf_reader_naskah_frame() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("en-status-pdf-v011");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    app.cfg.language = UiLanguage::English;
+
+    assert_eq!(
+        crate::i18n::tr(UiLanguage::English, "Catatan halaman disimpan."),
+        "Page note saved."
+    );
+    assert_eq!(
+        crate::i18n::tr(UiLanguage::English, "Tidak ada aksi untuk di-Undo."),
+        "Nothing to undo."
+    );
+    assert_eq!(
+        crate::i18n::tr(UiLanguage::English, "PDF terbaru diantrekan:"),
+        "Latest PDF queued:"
+    );
+
+    app.pdf_reader.open = true;
+    app.pdf_reader.title = "Sample PDF".to_string();
+    app.pdf_reader.page_count = 3;
+    let _ = h.frame(&mut app, vec![]);
+    let _ = h.frame(&mut app, vec![]);
+}
