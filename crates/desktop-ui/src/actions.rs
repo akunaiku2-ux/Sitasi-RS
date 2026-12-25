@@ -223,11 +223,10 @@ impl SitasiRsApp {
                 self.refresh_library_view();
             }
             Err(e) => {
-                self.status_message =
-                    format!(
-                        "{} '{col_name}': {e}",
-                        tr(self.cfg.language, "Gagal menghapus koleksi:")
-                    );
+                self.status_message = format!(
+                    "{} '{col_name}': {e}",
+                    tr(self.cfg.language, "Gagal menghapus koleksi:")
+                );
             }
         }
     }
@@ -272,8 +271,11 @@ impl SitasiRsApp {
         refs: Vec<Reference>,
     ) {
         if refs.is_empty() {
-            self.status_message =
-                tr(self.cfg.language, "Pilih minimal satu referensi untuk menyalin sitasi.").to_string();
+            self.status_message = tr(
+                self.cfg.language,
+                "Pilih minimal satu referensi untuk menyalin sitasi.",
+            )
+            .to_string();
             return;
         }
         match CslEngine::load(
@@ -407,20 +409,18 @@ impl SitasiRsApp {
                         refs.len(),
                         fmt.label()
                     );
-                    self.tools.export_status =
-                        format!(
-                            "{} {}",
-                            tr(self.cfg.language, "File tersimpan di:"),
-                            path.display()
-                        );
+                    self.tools.export_status = format!(
+                        "{} {}",
+                        tr(self.cfg.language, "File tersimpan di:"),
+                        path.display()
+                    );
                 }
                 Err(e) => {
-                    self.status_message =
-                        format!(
-                            "{} {}: {e}",
-                            tr(self.cfg.language, "Gagal mengekspor ke"),
-                            path.display()
-                        );
+                    self.status_message = format!(
+                        "{} {}: {e}",
+                        tr(self.cfg.language, "Gagal mengekspor ke"),
+                        path.display()
+                    );
                 }
             }
         } else {
@@ -440,12 +440,11 @@ impl SitasiRsApp {
                     self.tools.export_status = self.status_message.clone();
                 }
                 Err(e) => {
-                    self.status_message =
-                        format!(
-                            "{} {}: {e}",
-                            tr(self.cfg.language, "Gagal mengekspor ke"),
-                            dest.display()
-                        );
+                    self.status_message = format!(
+                        "{} {}: {e}",
+                        tr(self.cfg.language, "Gagal mengekspor ke"),
+                        dest.display()
+                    );
                 }
             }
         }
@@ -471,20 +470,22 @@ impl SitasiRsApp {
                     format!("Cadangan pustaka berhasil disimpan ke {}", path.display());
             }
             Err(e) => {
-                self.status_message =
-                    format!(
-                        "{} {}: {e}",
-                        tr(self.cfg.language, "Gagal membuat cadangan ke"),
-                        path.display()
-                    );
+                self.status_message = format!(
+                    "{} {}: {e}",
+                    tr(self.cfg.language, "Gagal membuat cadangan ke"),
+                    path.display()
+                );
             }
         }
     }
 
     pub(crate) fn restore_backup_from_picker(&mut self) {
         if !supports_native_dialog() {
-            self.status_message =
-                tr(self.cfg.language, "Pemulihan cadangan lewat pemilih file tersedia di Windows. Anda juga dapat membuka Tools > Impor untuk jalur berkas.").to_string();
+            self.status_message = tr(
+                self.cfg.language,
+                "Pemulihan cadangan lewat pemilih file tersedia di Windows. Anda juga dapat membuka Tools > Impor untuk jalur berkas.",
+            )
+            .to_string();
             return;
         }
         let Some(p) = pick_file(
@@ -516,18 +517,16 @@ impl SitasiRsApp {
     }
 
     pub(crate) fn import_reference_file(&mut self, p: PathBuf) {
-        self.tools.import_status =
-            format!(
-                "{} '{}'...",
-                tr(self.cfg.language, "Mengimpor di latar belakang:"),
-                p.display()
-            );
-        self.status_message =
-            format!(
-                "{} '{}'...",
-                tr(self.cfg.language, "Mengimpor berkas referensi:"),
-                p.display()
-            );
+        self.tools.import_status = format!(
+            "{} '{}'...",
+            tr(self.cfg.language, "Mengimpor di latar belakang:"),
+            p.display()
+        );
+        self.status_message = format!(
+            "{} '{}'...",
+            tr(self.cfg.language, "Mengimpor berkas referensi:"),
+            p.display()
+        );
         self.worker.submit(WorkerJob::ImportFile { path: p });
     }
 
@@ -544,8 +543,11 @@ impl SitasiRsApp {
             self.tools.import_path.clear();
             self.tools.tab = ToolsTab::ImportMigrate;
             self.tools.open = true;
-            self.tools.import_status =
-                tr(self.cfg.language, "Ketik atau tempel path file .bib/.ris/.enw/.nbib/.json/.yml di kolom path lalu klik 'Impor Berkas' (atau seret & letakkan berkas langsung ke jendela SitasiRS).").to_string();
+            self.tools.import_status = tr(
+                self.cfg.language,
+                "Ketik atau tempel path file .bib/.ris/.enw/.nbib/.json/.yml di kolom path lalu klik 'Impor Berkas' (atau seret & letakkan berkas langsung ke jendela SitasiRS).",
+            )
+            .to_string();
         }
     }
 
@@ -559,8 +561,11 @@ impl SitasiRsApp {
             self.tools.import_path.clear();
             self.tools.tab = ToolsTab::ImportMigrate;
             self.tools.open = true;
-            self.tools.import_status =
-                tr(self.cfg.language, "Ketik/tempel path file .pdf lalu klik 'Impor Berkas', atau seret & letakkan file PDF langsung ke jendela SitasiRS.").to_string();
+            self.tools.import_status = tr(
+                self.cfg.language,
+                "Ketik/tempel path file .pdf lalu klik 'Impor Berkas', atau seret & letakkan file PDF langsung ke jendela SitasiRS.",
+            )
+            .to_string();
         }
     }
 
@@ -955,8 +960,11 @@ impl SitasiRsApp {
             self.select_reference(Some(first.clone()));
             self.open_verify_for_selected();
         } else {
-            self.status_message =
-                tr(self.cfg.language, "Pilih minimal satu referensi untuk diverifikasi.").to_string();
+            self.status_message = tr(
+                self.cfg.language,
+                "Pilih minimal satu referensi untuk diverifikasi.",
+            )
+            .to_string();
         }
     }
 }

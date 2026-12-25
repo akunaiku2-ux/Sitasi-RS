@@ -436,9 +436,11 @@ impl SitasiRsApp {
                 self.picker_selected.clone()
             };
             if refs_sel.is_empty() {
-                self.status_message =
-                    tr(lang, "Pilih minimal satu referensi terlebih dahulu (klik '+' atau tekan Tab).")
-                        .to_string();
+                self.status_message = tr(
+                    lang,
+                    "Pilih minimal satu referensi terlebih dahulu (klik '+' atau tekan Tab).",
+                )
+                .to_string();
             } else {
                 match CslEngine::load(&style, Some(custom.as_path()), &loc) {
                     Ok(engine) => {
@@ -465,10 +467,8 @@ impl SitasiRsApp {
                         }
                     }
                     Err(e) => {
-                        self.status_message = format!(
-                            "{} '{style}': {e}",
-                            tr(lang, "Gagal memuat gaya:")
-                        );
+                        self.status_message =
+                            format!("{} '{style}': {e}", tr(lang, "Gagal memuat gaya:"));
                     }
                 }
             }
@@ -476,9 +476,11 @@ impl SitasiRsApp {
 
         if insert_now || kb_insert {
             if refs_to_insert.is_empty() {
-                self.status_message =
-                    tr(lang, "Pilih minimal satu referensi terlebih dahulu (klik '+' atau tekan Tab).")
-                        .to_string();
+                self.status_message = tr(
+                    lang,
+                    "Pilih minimal satu referensi terlebih dahulu (klik '+' atau tekan Tab).",
+                )
+                .to_string();
             } else {
                 match CslEngine::load(&style, Some(custom.as_path()), &loc) {
                     Ok(engine) => {
@@ -495,8 +497,10 @@ impl SitasiRsApp {
                             &self.picker_suffix,
                         ) {
                             Ok(cit) => {
-                                self.status_message =
-                                    format!("{} {cit}", tr(lang, "Sitasi berhasil disisipkan ke dokumen Word:"));
+                                self.status_message = format!(
+                                    "{} {cit}",
+                                    tr(lang, "Sitasi berhasil disisipkan ke dokumen Word:")
+                                );
                                 self.picker_open = false;
                             }
                             Err(e) => {
@@ -506,10 +510,8 @@ impl SitasiRsApp {
                         }
                     }
                     Err(e) => {
-                        self.status_message = format!(
-                            "{} '{style}': {e}",
-                            tr(lang, "Gagal memuat gaya:")
-                        );
+                        self.status_message =
+                            format!("{} '{style}': {e}", tr(lang, "Gagal memuat gaya:"));
                     }
                 }
             }
@@ -847,12 +849,16 @@ impl SitasiRsApp {
                     Ok(hits) => {
                         let count = hits.len();
                         self.pdf_reader.search_hits = hits;
-                        self.pdf_reader.search_info =
-                            format!("{count} {}", tr(lang, "halaman mengandung kata/frasa tersebut."));
+                        self.pdf_reader.search_info = format!(
+                            "{count} {}",
+                            tr(lang, "halaman mengandung kata/frasa tersebut.")
+                        );
                         if count == 0 {
-                            self.pdf_reader.search_info =
-                                tr(lang, "0 halaman cocok (teks PDF mungkin hasil scan tanpa lapisan teks).")
-                                    .to_string();
+                            self.pdf_reader.search_info = tr(
+                                lang,
+                                "0 halaman cocok (teks PDF mungkin hasil scan tanpa lapisan teks).",
+                            )
+                            .to_string();
                         }
                     }
                     Err(e) => {
@@ -1613,8 +1619,7 @@ impl SitasiRsApp {
                                 );
                             }
                             Err(e) => {
-                                self.tools.clean_status =
-                                    format!("Gagal membuat Clean Copy: {e}");
+                                self.tools.clean_status = format!("Gagal membuat Clean Copy: {e}");
                             }
                         }
                     }
@@ -1710,8 +1715,10 @@ impl SitasiRsApp {
                             }
                         }
                         Err(e) => {
-                            self.tools.travel_status =
-                                format!("Gagal membaca file .docx '{}' sebagai OOXML: {e}", p.display());
+                            self.tools.travel_status = format!(
+                                "Gagal membaca file .docx '{}' sebagai OOXML: {e}",
+                                p.display()
+                            );
                         }
                     }
                 }
@@ -1785,8 +1792,10 @@ impl SitasiRsApp {
                                     self.refresh_library_view();
                                 }
                                 Err(e) => {
-                                    self.tools.rw_status =
-                                        format!("{} {e}", tr(lang, "Gagal menyimpan status retraksi:"));
+                                    self.tools.rw_status = format!(
+                                        "{} {e}",
+                                        tr(lang, "Gagal menyimpan status retraksi:")
+                                    );
                                 }
                             }
                         }

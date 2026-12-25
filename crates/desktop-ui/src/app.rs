@@ -554,12 +554,11 @@ impl SitasiRsApp {
                     self.status_message =
                         format!("Metadata tersimpan, tetapi tag gagal diperbarui: {e}");
                 } else {
-                    self.status_message =
-                        format!(
-                            "{} '{}'.",
-                            tr(self.cfg.language, "Perubahan disimpan:"),
-                            updated.title
-                        );
+                    self.status_message = format!(
+                        "{} '{}'.",
+                        tr(self.cfg.language, "Perubahan disimpan:"),
+                        updated.title
+                    );
                 }
                 if self.cfg.auto_rename_pdf {
                     let (renamed, errs) = self.rename_attachments_for(&updated);
@@ -762,19 +761,21 @@ impl SitasiRsApp {
                 self.show_toast(msg);
             }
             Err(e) => {
-                self.status_message =
-                    format!(
-                        "{} '{p_str}': {e}",
-                        tr(self.cfg.language, "Gagal melampirkan PDF dari:")
-                    );
+                self.status_message = format!(
+                    "{} '{p_str}': {e}",
+                    tr(self.cfg.language, "Gagal melampirkan PDF dari:")
+                );
             }
         }
     }
 
     pub(crate) fn open_pdf_for_selected(&mut self) {
         let Some(r) = self.selected_ref.clone() else {
-            self.status_message =
-                tr(self.cfg.language, "Pilih referensi yang memiliki PDF terlebih dahulu.").to_string();
+            self.status_message = tr(
+                self.cfg.language,
+                "Pilih referensi yang memiliki PDF terlebih dahulu.",
+            )
+            .to_string();
             return;
         };
         let atts = self.db.attachments_for(&r.id).unwrap_or_default();
@@ -1228,11 +1229,10 @@ impl SitasiRsApp {
                             match self.db.save_reference(&mut r) {
                                 Ok(()) => r.id.clone(),
                                 Err(e) => {
-                                    self.status_message =
-                                        format!(
-                                            "{} {e}",
-                                            tr(self.cfg.language, "Gagal menyimpan metadata:")
-                                        );
+                                    self.status_message = format!(
+                                        "{} {e}",
+                                        tr(self.cfg.language, "Gagal menyimpan metadata:")
+                                    );
                                     continue;
                                 }
                             }
@@ -1292,19 +1292,17 @@ impl SitasiRsApp {
                     }
                     Ok(_) => {
                         self.quick_add_target_col = None;
-                        self.status_message =
-                            format!(
-                                "{} '{query}'.",
-                                tr(self.cfg.language, "Tidak ada hasil untuk:")
-                            );
+                        self.status_message = format!(
+                            "{} '{query}'.",
+                            tr(self.cfg.language, "Tidak ada hasil untuk:")
+                        );
                     }
                     Err(msg) => {
                         self.quick_add_target_col = None;
-                        self.status_message =
-                            format!(
-                                "{} '{query}': {msg}",
-                                tr(self.cfg.language, "Pencarian gagal:")
-                            );
+                        self.status_message = format!(
+                            "{} '{query}': {msg}",
+                            tr(self.cfg.language, "Pencarian gagal:")
+                        );
                     }
                 },
                 WorkerEvent::PdfAnalyzed {
@@ -1414,11 +1412,10 @@ impl SitasiRsApp {
                         }
                     },
                     Err(e) => {
-                        self.status_message =
-                            format!(
-                                "{} {e}",
-                                tr(self.cfg.language, "Unduh PDF Open Access gagal:")
-                            );
+                        self.status_message = format!(
+                            "{} {e}",
+                            tr(self.cfg.language, "Unduh PDF Open Access gagal:")
+                        );
                     }
                 },
                 WorkerEvent::ImportFileParsed { path, result } => match result {
@@ -1543,20 +1540,18 @@ impl SitasiRsApp {
                                 self.refresh_library_view();
                             }
                             Err(e) => {
-                                self.tools.import_status =
-                                    format!(
-                                        "{} {e}",
-                                        tr(self.cfg.language, "Gagal menyimpan ke DB:")
-                                    );
+                                self.tools.import_status = format!(
+                                    "{} {e}",
+                                    tr(self.cfg.language, "Gagal menyimpan ke DB:")
+                                );
                             }
                         }
                     }
                     Err(e) => {
-                        self.tools.import_status =
-                            format!(
-                                "{} {e}",
-                                tr(self.cfg.language, "Gagal membaca salinan SQLite:")
-                            );
+                        self.tools.import_status = format!(
+                            "{} {e}",
+                            tr(self.cfg.language, "Gagal membaca salinan SQLite:")
+                        );
                     }
                 },
             }
