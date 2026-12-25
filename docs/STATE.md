@@ -1,6 +1,6 @@
 # STATE — Status Real-Time SitasiRS
 
-> **Status terbaru (`2026-12-25` — Rilis `v0.11.0`):** Rilis `v0.10.0` telah terbit (`3a578e9`, release run [`51761115599`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/51761115599), SHA-256 `a18bcd8e13d2c8a10883a86b2d36abd4c72872572c7bf6a1ce1ab9d811c994c9`). Pembaruan **`v0.11.0`** menyeragamkan jendela **Pembaca PDF** ke desain *Naskah* (**16/16** jendela konsisten) serta melokalisasi seluruh pesan status, toast, progres latar belakang, pencarian PDF, dan pesan error ke Bahasa Inggris (**655 kunci unik**).
+> **Status terbaru (`2026-12-25` — Rilis `v0.12.0`):** Rilis `v0.11.0` telah terbit (`cea9f06`, release run [`51772019695`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/51772019695), SHA-256 `7dd0bb0eabe3f38f6ac5e0c6d87cb221391a7ab96344fa4d86a94e8107a19971`). Pembaruan **`v0.12.0`** memperbaiki bug `preview_cache_key` yang tidak menyertakan bahasa UI saat beralih ID ↔ EN serta melengkapi lokalisasi EN pada sisa pesan error catatan, pratinjau CSL, *Verify Metadata*, *Clean Copy*, impor, tooltip bantuan *Alat SitasiRS*, dan *Smart Folder* (**670 kunci unik**).
 >
 > | Area (`v0.10.0`) | Status | Catatan |
 > |---|---|---|

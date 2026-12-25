@@ -3513,3 +3513,28 @@ fn english_status_messages_and_pdf_reader_naskah_frame() {
     let _ = h.frame(&mut app, vec![]);
     let _ = h.frame(&mut app, vec![]);
 }
+
+#[test]
+fn preview_cache_key_refreshes_on_language_change() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("preview-lang-v012");
+    let h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    let r = make_ref(
+        "Semantic Scholar Caching",
+        2024,
+        "10.1000/lang1",
+        VerificationStatus::Verified,
+    );
+    app.preview_kind = PreviewKind::Bibliography;
+
+    app.cfg.language = UiLanguage::Indonesian;
+    app.rebuild_preview_cache(&r);
+    let id_note = app.preview_layout_note.clone();
+    assert!(id_note.contains("Gaya sitasi aktif:"), "got: {id_note}");
+
+    app.cfg.language = UiLanguage::English;
+    app.rebuild_preview_cache(&r);
+    let en_note = app.preview_layout_note.clone();
+    assert!(en_note.contains("Active citation style:"), "got: {en_note}");
+}

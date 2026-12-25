@@ -1619,7 +1619,10 @@ impl SitasiRsApp {
                                 );
                             }
                             Err(e) => {
-                                self.tools.clean_status = format!("Gagal membuat Clean Copy: {e}");
+                                self.tools.clean_status = format!(
+                                    "{} {e}",
+                                    tr(lang, "Gagal membuat Clean Copy:")
+                                );
                             }
                         }
                     }
@@ -1673,7 +1676,10 @@ impl SitasiRsApp {
                     crate::widgets::info_help_dot(
                         ui,
                         pal,
-                        "Mendukung field sitasi standar dari Zotero, Mendeley Desktop, dan SitasiRS (itemData / CSL JSON).",
+                        tr(
+                            lang,
+                            "Mendukung field sitasi standar dari Zotero, Mendeley Desktop, dan SitasiRS (itemData / CSL JSON).",
+                        ),
                     );
                 });
                 ui.horizontal(|ui| {
@@ -1824,7 +1830,10 @@ impl SitasiRsApp {
                     crate::widgets::info_help_dot(
                         ui,
                         pal,
-                        "Mendukung CSL-JSON (.json) dan Hayagriva YAML (.yml/.yaml) untuk alur kerja Pandoc/Typst.",
+                        tr(
+                            lang,
+                            "Mendukung CSL-JSON (.json) dan Hayagriva YAML (.yml/.yaml) untuk alur kerja Pandoc/Typst.",
+                        ),
                     );
                 });
                 ui.horizontal(|ui| {

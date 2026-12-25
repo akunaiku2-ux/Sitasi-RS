@@ -349,8 +349,13 @@ impl SitasiRsApp {
                                         );
                                     }
                                     Err(e) => {
-                                        self.status_message =
-                                            format!("Gagal menghapus Smart Folder: {e}");
+                                        self.status_message = format!(
+                                            "{} {e}",
+                                            crate::i18n::tr(
+                                                ui_lang,
+                                                "Gagal menghapus Smart Folder:",
+                                            )
+                                        );
                                     }
                                 }
                             }

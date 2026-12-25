@@ -454,3 +454,11 @@ Menindaklanjuti entri di atas yang saat pertama ditulis berstatus `in-progress` 
   2. `actions.rs`, `app.rs`, `views_dialogs.rs`, `i18n.rs`: lokalisasi EN penuh pada seluruh pesan `status_message`, `show_toast`, `tools.*_status`, dan `pdf_reader.search_info` (+86 kunci baru, total **655 kunci unik**, 0 duplikat, 0 hilang).
   3. `headless_ui_tests.rs`: tambahkan `english_status_messages_and_pdf_reader_naskah_frame`.
 - **Bump versi:** `0.10.0` → **`0.11.0`** (`Cargo.toml`, `Cargo.lock`, `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`).
+
+### 2026-12-25 — Rilis `v0.12.0`: Perbaikan Cache Bahasa Pratinjau & Lokalisasi EN Sisa Error/Tooltip
+- **Branch:** `arena/a4a0f2c6-sitasi-rs` → PR #33 ke `main` & rilis tag **`v0.12.0`**.
+- **Perubahan utama:**
+  1. `app.rs`: perbaiki bug `preview_cache_key` agar menyertakan `self.cfg.language` sehingga label pratinjau langsung berubah saat berpindah ID ↔ EN.
+  2. `app.rs`, `views_dialogs.rs`, `views_left.rs`, `i18n.rs`: lokalisasi EN penuh pada sisa pesan error catatan/CSL/pratinjau/verifikasi/impor/Clean Copy/Smart Folder serta 2 tooltip `info_help_dot` (total **670 kunci unik**, 0 duplikat, 0 hilang).
+  3. `headless_ui_tests.rs`: tambahkan `preview_cache_key_refreshes_on_language_change`.
+- **Bump versi:** `0.11.0` → **`0.12.0`** (`Cargo.toml`, `Cargo.lock`, `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`).
