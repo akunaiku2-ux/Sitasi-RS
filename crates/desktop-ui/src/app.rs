@@ -928,11 +928,18 @@ impl SitasiRsApp {
             match self.db.get_reference(&n.reference_id) {
                 Ok(Some(r)) => r,
                 Ok(None) => {
-                    return Err(
-                        "Referensi pemilik catatan tidak ditemukan di pustaka lokal.".to_string(),
-                    );
+                    return Err(tr(
+                        self.cfg.language,
+                        "Referensi pemilik catatan tidak ditemukan di pustaka lokal.",
+                    )
+                    .to_string());
                 }
-                Err(e) => return Err(format!("Gagal membaca referensi dari SQLite: {e}")),
+                Err(e) => {
+                    return Err(format!(
+                        "{} {e}",
+                        tr(self.cfg.language, "Gagal membaca referensi dari SQLite:")
+                    ));
+                }
             }
         };
 
@@ -945,7 +952,13 @@ impl SitasiRsApp {
         let text_to_quote = match quote {
             Some(q) => q,
             None if !body.is_empty() => body,
-            None => return Err("Catatan ini belum memiliki teks kutipan maupun isi.".to_string()),
+            None => {
+                return Err(tr(
+                    self.cfg.language,
+                    "Catatan ini belum memiliki teks kutipan maupun isi.",
+                )
+                .to_string());
+            }
         };
 
         let custom_dir = self.layout.csl_styles_dir();
@@ -954,14 +967,25 @@ impl SitasiRsApp {
             Some(custom_dir.as_path()),
             &self.cfg.csl_locale,
         )
-        .map_err(|e| format!("Gagal memuat gaya sitasi '{}': {e}", self.cfg.csl_style_id))?;
+        .map_err(|e| {
+            format!(
+                "{} '{}': {e}",
+                tr(self.cfg.language, "Gagal memuat gaya sitasi:"),
+                self.cfg.csl_style_id
+            )
+        })?;
 
         let mut ci = sitasirs_csl_engine::CitationInput::new(&reference);
         ci.options.locator = n.page_number.map(|p| p.to_string());
         ci.options.locator_label = n.page_number.map(|_| "page".to_string());
         let formatted = engine
             .format_citation(std::slice::from_ref(&ci))
-            .map_err(|e| format!("Gagal merender sitasi CSL: {e}"))?;
+            .map_err(|e| {
+                format!(
+                    "{} {e}",
+                    tr(self.cfg.language, "Gagal merender sitasi CSL:")
+                )
+            })?;
         Ok(format!("\"{text_to_quote}\" {}", formatted.plain))
     }
 
@@ -1153,13 +1177,14 @@ impl SitasiRsApp {
         let engine_style = self.cfg.csl_style_id.clone();
         let locale = self.cfg.csl_locale.clone();
         let key = format!(
-            "{}|{}|{}|{}|{}|doi_url={}",
+            "{}|{}|{}|{}|{}|doi_url={}|lang={:?}",
             reference.id,
             reference.updated_at,
             engine_style,
             locale,
             self.preview_kind_label(),
-            self.cfg.doi_as_url
+            self.cfg.doi_as_url,
+            self.cfg.language
         );
         if self.preview_cache_key == key {
             return;
@@ -1178,9 +1203,15 @@ impl SitasiRsApp {
                 ) {
                     Ok(engine) => match engine.format_single_in_text(reference) {
                         Ok(t) => t.plain,
-                        Err(e) => format!("Gagal memformat sitasi: {e}"),
+                        Err(e) => format!(
+                            "{} {e}",
+                            tr(self.cfg.language, "Gagal memformat sitasi:")
+                        ),
                     },
-                    Err(e) => format!("Gagal memuat gaya CSL '{engine_style}': {e}"),
+                    Err(e) => format!(
+                        "{} '{engine_style}': {e}",
+                        tr(self.cfg.language, "Gagal memuat gaya CSL:")
+                    ),
                 }
             }
             PreviewKind::Bibliography => {
@@ -1193,13 +1224,24 @@ impl SitasiRsApp {
                     {
                         Ok(b) => {
                             self.preview_layout_note = format!(
-                                "Gaya sitasi aktif: {engine_style}. Salin sitasi ke dokumen untuk mendapatkan format paragraf lengkap."
+                                "{} {engine_style}. {}",
+                                tr(self.cfg.language, "Gaya sitasi aktif:"),
+                                tr(
+                                    self.cfg.language,
+                                    "Salin sitasi ke dokumen untuk mendapatkan format paragraf lengkap."
+                                )
                             );
                             b.plain_text()
                         }
-                        Err(e) => format!("Gagal memformat daftar pustaka: {e}"),
+                        Err(e) => format!(
+                            "{} {e}",
+                            tr(self.cfg.language, "Gagal memformat daftar pustaka:")
+                        ),
                     },
-                    Err(e) => format!("Gagal memuat gaya CSL '{engine_style}': {e}"),
+                    Err(e) => format!(
+                        "{} '{engine_style}': {e}",
+                        tr(self.cfg.language, "Gagal memuat gaya CSL:")
+                    ),
                 }
             }
         };
@@ -1390,7 +1432,10 @@ impl SitasiRsApp {
                         );
                         self.verify.open = true;
                     } else if let Some(err) = error {
-                        self.verify.note = format!("Gagal mengambil metadata online: {err}");
+                        self.verify.note = format!(
+                        "{} {err}",
+                        tr(self.cfg.language, "Gagal mengambil metadata online:")
+                    );
                         self.verify.open = true;
                     } else {
                         self.verify.note =
@@ -1491,13 +1536,23 @@ impl SitasiRsApp {
                             }
                             Err(e) => {
                                 self.tools.import_status =
-                                    format!("Gagal menyimpan hasil impor ke database: {e}");
+                                    format!(
+                                    "{} {e}",
+                                    tr(
+                                        self.cfg.language,
+                                        "Gagal menyimpan hasil impor ke database:"
+                                    )
+                                );
                             }
                         }
                     }
                     Err(e) => {
                         self.tools.import_status =
-                            format!("Gagal membaca file '{}': {e}", path.display());
+                            format!(
+                            "{} '{}': {e}",
+                            tr(self.cfg.language, "Gagal membaca file:"),
+                            path.display()
+                        );
                     }
                 },
                 WorkerEvent::SqliteMigrated { path, result } => match result {

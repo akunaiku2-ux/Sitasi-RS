@@ -4,6 +4,15 @@ Semua perubahan mencolok dicatat di file ini, mengikuti prinsip [Keep a Changelo
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-25
+
+Perbaikan bug penyegaran cache pratinjau saat berpindah bahasa ID ↔ EN (`preview_cache_key`) serta penuntasan lokalisasi Bahasa Inggris pada sisa pesan error catatan, pratinjau sitasi/daftar pustaka, *Verify Metadata*, *Clean Copy*, *Traveling Library* help tooltip, impor, dan penghapusan *Smart Folder*.
+
+### Fixed & Improved
+- **Cache pratinjau mengikuti bahasa UI (`app.rs`):** `preview_cache_key` kini menyertakan `self.cfg.language`, sehingga `preview_layout_note` langsung diperbarui saat pengguna berpindah Bahasa Indonesia ↔ English tanpa perlu mengganti referensi.
+- **Penuntasan lokalisasi Bahasa Inggris (`app.rs`, `views_dialogs.rs`, `views_left.rs`, `i18n.rs`):** menambahkan 15 entri terjemahan baru (total **670 kunci unik**, 0 duplikat, 0 `tr()` hilang) untuk pesan error catatan/CSL/pratinjau/verifikasi/impor/Clean Copy/Smart Folder serta 2 tooltip bantuan *info_help_dot* di *Alat SitasiRS*.
+- **Tes regresi headless (`headless_ui_tests.rs`):** menambahkan `preview_cache_key_refreshes_on_language_change`.
+
 ## [0.11.0] — 2026-12-25
 
 Penyeragaman akhir desain *Naskah* pada seluruh **16/16** jendela aplikasi (termasuk **Pembaca PDF**) serta lokalisasi Bahasa Inggris menyeluruh untuk **seluruh** pesan status, toast, progres latar belakang, pencarian PDF, dan pesan error.

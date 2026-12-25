@@ -926,6 +926,33 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Gagal membuka File Explorer:" => "Failed to open File Explorer:",
             "PDF terbaru diantrekan:" => "Latest PDF queued:",
             "Lookup metadata dimulai untuk:" => "Metadata lookup started for:",
+            "Referensi pemilik catatan tidak ditemukan di pustaka lokal." => {
+                "The reference owning this note was not found in the local library."
+            }
+            "Gagal membaca referensi dari SQLite:" => "Failed to read reference from SQLite:",
+            "Catatan ini belum memiliki teks kutipan maupun isi." => {
+                "This note has no quoted text or body yet."
+            }
+            "Gagal memuat gaya sitasi:" => "Failed to load citation style:",
+            "Gagal merender sitasi CSL:" => "Failed to render CSL citation:",
+            "Gaya sitasi aktif:" => "Active citation style:",
+            "Salin sitasi ke dokumen untuk mendapatkan format paragraf lengkap." => {
+                "Copy the citation into your document for full paragraph formatting."
+            }
+            "Gagal memformat daftar pustaka:" => "Failed to format bibliography:",
+            "Gagal mengambil metadata online:" => "Failed to fetch online metadata:",
+            "Gagal menyimpan hasil impor ke database:" => {
+                "Failed to save imported references to database:"
+            }
+            "Gagal membaca file:" => "Failed to read file:",
+            "Gagal membuat Clean Copy:" => "Failed to create Clean Copy:",
+            "Mendukung field sitasi standar dari Zotero, Mendeley Desktop, dan SitasiRS (itemData / CSL JSON)." => {
+                "Supports standard citation fields from Zotero, Mendeley Desktop, and SitasiRS (itemData / CSL JSON)."
+            }
+            "Mendukung CSL-JSON (.json) dan Hayagriva YAML (.yml/.yaml) untuk alur kerja Pandoc/Typst." => {
+                "Supports CSL-JSON (.json) and Hayagriva YAML (.yml/.yaml) for Pandoc/Typst workflows."
+            }
+            "Gagal menghapus Smart Folder:" => "Failed to delete Smart Folder:",
             _ => key,
         },
     }
