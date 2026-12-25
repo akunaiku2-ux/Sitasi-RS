@@ -808,6 +808,124 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Format:" => "Format:",
             "File tujuan:" => "Destination file:",
             "Simpan sebagai..." => "Save as...",
+            "Sitasi disalin ke clipboard:" => "Citation copied to clipboard:",
+            "Gagal format sitasi:" => "Failed to format citation:",
+            "Gagal memuat gaya:" => "Failed to load style:",
+            "Pilih minimal satu referensi terlebih dahulu (klik '+' atau tekan Tab)." => {
+                "Select at least one reference first (click '+' or press Tab)."
+            }
+            "Sitasi berhasil disisipkan ke dokumen Word:" => {
+                "Citation inserted into Word document:"
+            }
+            "Gagal menyisipkan ke Word:" => "Failed to insert into Word:",
+            "halaman mengandung kata/frasa tersebut." => "page(s) contain that word/phrase.",
+            "0 halaman cocok (teks PDF mungkin hasil scan tanpa lapisan teks)." => {
+                "0 matching pages (PDF may be scanned without a text layer)."
+            }
+            "Pencarian gagal:" => "Search failed:",
+            "Audit gagal:" => "Audit failed:",
+            "Gagal menulis laporan .docx:" => "Failed to write .docx report:",
+            "Gagal strip field snapshot:" => "Failed to strip snapshot fields:",
+            "Gagal menyimpan referensi hasil traveling library:" => {
+                "Failed to save traveling library references:"
+            }
+            "Gagal menyimpan status retraksi:" => "Failed to save retraction status:",
+            "Gagal memuat CSV Retraction Watch:" => "Failed to load Retraction Watch CSV:",
+            "Mengimpor di latar belakang:" => "Importing in background:",
+            "Isi path zotero.sqlite terlebih dahulu." => "Enter the zotero.sqlite path first.",
+            "Membaca salinan zotero.sqlite di latar belakang..." => {
+                "Reading zotero.sqlite copy in background..."
+            }
+            "Isi path database .sqlite Mendeley Desktop terlebih dahulu." => {
+                "Enter the Mendeley Desktop .sqlite database path first."
+            }
+            "Membaca salinan database Mendeley di latar belakang..." => {
+                "Reading Mendeley database copy in background..."
+            }
+            "Ekspor gagal:" => "Export failed:",
+            "Smart Folder dibuat:" => "Smart Folder created:",
+            "Gagal membuat Smart Folder:" => "Failed to create Smart Folder:",
+            "Nama koleksi tidak boleh kosong." => "Collection name cannot be empty.",
+            "Koleksi berhasil dibuat:" => "Collection created:",
+            "Gagal membuat koleksi:" => "Failed to create collection:",
+            "Koleksi diganti nama menjadi:" => "Collection renamed to:",
+            "Gagal mengganti nama koleksi:" => "Failed to rename collection:",
+            "Gagal menghapus koleksi:" => "Failed to delete collection:",
+            "Pilih minimal satu referensi untuk menyalin sitasi." => {
+                "Select at least one reference to copy its citation."
+            }
+            "Gagal memformat sitasi:" => "Failed to format citation:",
+            "Gagal memuat gaya CSL:" => "Failed to load CSL style:",
+            "Referensi terpilih tidak memiliki DOI." => "Selected reference has no DOI.",
+            "DOI disalin ke papan klip." => "DOI(s) copied to clipboard.",
+            "Membuka di peramban:" => "Opening in browser:",
+            "Pilih referensi terlebih dahulu." => "Select a reference first.",
+            "Tidak ada referensi untuk diekspor." => "No references to export.",
+            "Ekspor dibatalkan oleh pengguna." => "Export cancelled by user.",
+            "File tersimpan di:" => "File saved to:",
+            "Gagal mengekspor ke" => "Failed to export to",
+            "Pembuatan cadangan dibatalkan." => "Backup cancelled.",
+            "Gagal membuat cadangan ke" => "Failed to create backup at",
+            "Pemulihan cadangan lewat pemilih file tersedia di Windows. Anda juga dapat membuka Tools > Impor untuk jalur berkas." => {
+                "Backup restore via file picker is available on Windows. You can also open Tools > Import for a file path."
+            }
+            "Gagal memulihkan cadangan:" => "Failed to restore backup:",
+            "Gagal membaca file cadangan:" => "Failed to read backup file:",
+            "Mengimpor berkas referensi:" => "Importing reference file:",
+            "Ketik atau tempel path file .bib/.ris/.enw/.nbib/.json/.yml di kolom path lalu klik 'Impor Berkas' (atau seret & letakkan berkas langsung ke jendela SitasiRS)." => {
+                "Type or paste a .bib/.ris/.enw/.nbib/.json/.yml path in the input field and click 'Import File' (or drag & drop directly onto SitasiRS)."
+            }
+            "Ketik/tempel path file .pdf lalu klik 'Impor Berkas', atau seret & letakkan file PDF langsung ke jendela SitasiRS." => {
+                "Type or paste a .pdf path and click 'Import File', or drag & drop the PDF directly onto SitasiRS."
+            }
+            "referensi berhasil dipulihkan dari Sampah." => "reference(s) restored from Trash.",
+            "referensi dihapus permanen dari database." => {
+                "reference(s) permanently deleted from database."
+            }
+            "Gagal mengosongkan Sampah:" => "Failed to empty Trash:",
+            "Gagal mengeluarkan dari koleksi:" => "Failed to remove from collection:",
+            "Gagal memasukkan ke koleksi:" => "Failed to add to collection:",
+            "Gagal menyimpan pengaturan:" => "Failed to save settings:",
+            "Status baca diperbarui:" => "Reading status updated:",
+            "Status retraksi diperbarui:" => "Retraction status updated:",
+            "Tidak ada aksi untuk di-Undo." => "Nothing to undo.",
+            "Gagal menjalankan Undo:" => "Undo failed:",
+            "Tidak ada aksi untuk di-Redo." => "Nothing to redo.",
+            "Gagal menjalankan Redo:" => "Redo failed:",
+            "Pilih minimal satu referensi untuk diverifikasi." => {
+                "Select at least one reference to verify."
+            }
+            "Gagal memuat daftar referensi:" => "Failed to load reference list:",
+            "Perubahan disimpan:" => "Changes saved:",
+            "Gagal menyimpan perubahan:" => "Failed to save changes:",
+            "Isi minimal Judul atau DOI sebelum menyimpan." => {
+                "Enter at least a Title or DOI before saving."
+            }
+            "Referensi berhasil ditambahkan:" => "Reference added:",
+            "Gagal menambah referensi manual:" => "Failed to add manual reference:",
+            "Gagal menyimpan hasil verifikasi:" => "Failed to save verification result:",
+            "Gagal melampirkan PDF dari:" => "Failed to attach PDF from:",
+            "Pilih referensi yang memiliki PDF terlebih dahulu." => {
+                "Select a reference with a PDF first."
+            }
+            "Path PDF tidak valid:" => "Invalid PDF path:",
+            "Pilih referensi untuk menulis catatan." => "Select a reference to write a note.",
+            "Catatan halaman disimpan." => "Page note saved.",
+            "Gagal menyimpan catatan:" => "Failed to save note:",
+            "Catatan dihapus." => "Note deleted.",
+            "Gagal menghapus catatan:" => "Failed to delete note:",
+            "Ketik DOI, PMID, ISBN, arXiv ID, atau judul di kolom 'Tambah DOI/PMID/ISBN/URL' lalu tekan Tambah." => {
+                "Type a DOI, PMID, ISBN, arXiv ID, or title in the Quick Add box and press Add."
+            }
+            "Gagal memindai duplikat:" => "Failed to scan duplicates:",
+            "Gagal menyimpan metadata:" => "Failed to save metadata:",
+            "Tidak ada hasil untuk:" => "No results for:",
+            "Unduh PDF Open Access gagal:" => "Open Access PDF download failed:",
+            "Gagal menyimpan ke DB:" => "Failed to save to DB:",
+            "Gagal membaca salinan SQLite:" => "Failed to read SQLite copy:",
+            "Gagal membuka File Explorer:" => "Failed to open File Explorer:",
+            "PDF terbaru diantrekan:" => "Latest PDF queued:",
+            "Lookup metadata dimulai untuk:" => "Metadata lookup started for:",
             _ => key,
         },
     }

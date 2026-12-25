@@ -10,6 +10,7 @@ use sitasirs_storage::ListScope;
 
 use crate::app::SitasiRsApp;
 use crate::file_picker::{pick_file, pick_files, pick_save_file, supports_native_dialog};
+use crate::i18n::tr;
 use crate::logic::{is_biblio_path, is_pdf_path};
 use crate::state::{EditForm, NavSelection, PickerMode, StatusFilter, ToolsTab};
 use crate::word_ops::{BridgeWordTarget, insert_citations_in_port, refresh_bib_in_port};
@@ -148,7 +149,8 @@ impl SitasiRsApp {
     pub(crate) fn create_new_collection(&mut self) {
         let name = self.new_collection_name.trim().to_string();
         if name.is_empty() {
-            self.status_message = "Nama koleksi tidak boleh kosong.".to_string();
+            self.status_message =
+                tr(self.cfg.language, "Nama koleksi tidak boleh kosong.").to_string();
             return;
         }
         match self
@@ -160,7 +162,8 @@ impl SitasiRsApp {
                 if let Some(pid) = &self.new_collection_parent {
                     self.expanded_collection_ids.insert(pid.clone());
                 }
-                self.status_message = format!("Koleksi '{name}' berhasil dibuat.");
+                self.status_message =
+                    format!("{} '{name}'.", tr(self.cfg.language, "Koleksi berhasil dibuat:"));
                 self.new_collection_name.clear();
                 self.new_collection_dialog_open = false;
                 self.new_collection_parent = None;
@@ -168,7 +171,8 @@ impl SitasiRsApp {
                 self.navigate_to(NavSelection::Collection(col.id));
             }
             Err(e) => {
-                self.status_message = format!("Gagal membuat koleksi '{name}': {e}");
+                self.status_message =
+                    format!("{} '{name}': {e}", tr(self.cfg.language, "Gagal membuat koleksi:"));
             }
         }
     }
@@ -180,18 +184,21 @@ impl SitasiRsApp {
         };
         let name = self.rename_collection_input.trim().to_string();
         if name.is_empty() {
-            self.status_message = "Nama koleksi tidak boleh kosong.".to_string();
+            self.status_message =
+                tr(self.cfg.language, "Nama koleksi tidak boleh kosong.").to_string();
             return;
         }
         match self.db.rename_collection(&id, &name) {
             Ok(()) => {
-                self.status_message = format!("Koleksi diganti nama menjadi '{name}'.");
+                self.status_message =
+                    format!("{} '{name}'.", tr(self.cfg.language, "Koleksi diganti nama menjadi:"));
                 self.rename_collection_open = false;
                 self.rename_collection_id = None;
                 self.refresh_sidebar();
             }
             Err(e) => {
-                self.status_message = format!("Gagal mengganti nama koleksi: {e}");
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal mengganti nama koleksi:"));
             }
         }
     }
@@ -216,7 +223,11 @@ impl SitasiRsApp {
                 self.refresh_library_view();
             }
             Err(e) => {
-                self.status_message = format!("Gagal menghapus koleksi '{col_name}': {e}");
+                self.status_message =
+                    format!(
+                        "{} '{col_name}': {e}",
+                        tr(self.cfg.language, "Gagal menghapus koleksi:")
+                    );
             }
         }
     }
@@ -261,7 +272,8 @@ impl SitasiRsApp {
         refs: Vec<Reference>,
     ) {
         if refs.is_empty() {
-            self.status_message = "Pilih minimal satu referensi untuk menyalin sitasi.".to_string();
+            self.status_message =
+                tr(self.cfg.language, "Pilih minimal satu referensi untuk menyalin sitasi.").to_string();
             return;
         }
         match CslEngine::load(
@@ -285,11 +297,13 @@ impl SitasiRsApp {
                     );
                 }
                 Err(e) => {
-                    self.status_message = format!("Gagal memformat sitasi: {e}");
+                    self.status_message =
+                        format!("{} {e}", tr(self.cfg.language, "Gagal memformat sitasi:"));
                 }
             },
             Err(e) => {
-                self.status_message = format!("Gagal memuat gaya CSL: {e}");
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal memuat gaya CSL:"));
             }
         }
     }
@@ -307,11 +321,13 @@ impl SitasiRsApp {
             .map(str::to_string)
             .collect();
         if dois.is_empty() {
-            self.status_message = "Referensi terpilih tidak memiliki DOI.".to_string();
+            self.status_message =
+                tr(self.cfg.language, "Referensi terpilih tidak memiliki DOI.").to_string();
             return;
         }
         ctx.copy_text(dois.join("\n"));
-        self.status_message = format!("{} DOI disalin ke papan klip.", dois.len());
+        self.status_message =
+            format!("{} {}", dois.len(), tr(self.cfg.language, "DOI disalin ke papan klip."));
     }
 
     pub(crate) fn open_selected_doi_in_browser(&mut self, ctx: &egui::Context) {
@@ -333,9 +349,11 @@ impl SitasiRsApp {
                 return;
             }
             ctx.open_url(egui::OpenUrl::new_tab(url.clone()));
-            self.status_message = format!("Membuka di peramban: {url}");
+            self.status_message =
+                format!("{} {url}", tr(self.cfg.language, "Membuka di peramban:"));
         } else {
-            self.status_message = "Pilih referensi terlebih dahulu.".to_string();
+            self.status_message =
+                tr(self.cfg.language, "Pilih referensi terlebih dahulu.").to_string();
         }
     }
 
@@ -367,7 +385,8 @@ impl SitasiRsApp {
         default_stem: &str,
     ) {
         if refs.is_empty() {
-            self.status_message = "Tidak ada referensi untuk diekspor.".to_string();
+            self.status_message =
+                tr(self.cfg.language, "Tidak ada referensi untuk diekspor.").to_string();
             return;
         }
         let ext = fmt.extension();
@@ -377,7 +396,8 @@ impl SitasiRsApp {
                 fmt.label(),
                 ext,
             ) else {
-                self.status_message = "Ekspor dibatalkan oleh pengguna.".to_string();
+                self.status_message =
+                    tr(self.cfg.language, "Ekspor dibatalkan oleh pengguna.").to_string();
                 return;
             };
             match export_to_path(refs, fmt, &path) {
@@ -387,10 +407,20 @@ impl SitasiRsApp {
                         refs.len(),
                         fmt.label()
                     );
-                    self.tools.export_status = format!("File tersimpan di: {}", path.display());
+                    self.tools.export_status =
+                        format!(
+                            "{} {}",
+                            tr(self.cfg.language, "File tersimpan di:"),
+                            path.display()
+                        );
                 }
                 Err(e) => {
-                    self.status_message = format!("Gagal mengekspor ke {}: {e}", path.display());
+                    self.status_message =
+                        format!(
+                            "{} {}: {e}",
+                            tr(self.cfg.language, "Gagal mengekspor ke"),
+                            path.display()
+                        );
                 }
             }
         } else {
@@ -410,7 +440,12 @@ impl SitasiRsApp {
                     self.tools.export_status = self.status_message.clone();
                 }
                 Err(e) => {
-                    self.status_message = format!("Gagal mengekspor ke {}: {e}", dest.display());
+                    self.status_message =
+                        format!(
+                            "{} {}: {e}",
+                            tr(self.cfg.language, "Gagal mengekspor ke"),
+                            dest.display()
+                        );
                 }
             }
         }
@@ -426,7 +461,8 @@ impl SitasiRsApp {
             Some(dir.join(default_name))
         };
         let Some(path) = dest else {
-            self.status_message = "Pembuatan cadangan dibatalkan.".to_string();
+            self.status_message =
+                tr(self.cfg.language, "Pembuatan cadangan dibatalkan.").to_string();
             return;
         };
         match self.db.write_backup_to_file(&path) {
@@ -435,14 +471,20 @@ impl SitasiRsApp {
                     format!("Cadangan pustaka berhasil disimpan ke {}", path.display());
             }
             Err(e) => {
-                self.status_message = format!("Gagal membuat cadangan ke {}: {e}", path.display());
+                self.status_message =
+                    format!(
+                        "{} {}: {e}",
+                        tr(self.cfg.language, "Gagal membuat cadangan ke"),
+                        path.display()
+                    );
             }
         }
     }
 
     pub(crate) fn restore_backup_from_picker(&mut self) {
         if !supports_native_dialog() {
-            self.status_message = "Pemulihan cadangan lewat pemilih file tersedia di Windows. Anda juga dapat membuka Tools > Impor untuk jalur berkas.".to_string();
+            self.status_message =
+                tr(self.cfg.language, "Pemulihan cadangan lewat pemilih file tersedia di Windows. Anda juga dapat membuka Tools > Impor untuk jalur berkas.").to_string();
             return;
         }
         let Some(p) = pick_file(
@@ -462,18 +504,30 @@ impl SitasiRsApp {
                     self.refresh_library_view();
                 }
                 Err(e) => {
-                    self.status_message = format!("Gagal memulihkan cadangan: {e}");
+                    self.status_message =
+                        format!("{} {e}", tr(self.cfg.language, "Gagal memulihkan cadangan:"));
                 }
             },
             Err(e) => {
-                self.status_message = format!("Gagal membaca file cadangan: {e}");
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal membaca file cadangan:"));
             }
         }
     }
 
     pub(crate) fn import_reference_file(&mut self, p: PathBuf) {
-        self.tools.import_status = format!("Mengimpor '{}' di latar belakang...", p.display());
-        self.status_message = format!("Mengimpor berkas referensi '{}'...", p.display());
+        self.tools.import_status =
+            format!(
+                "{} '{}'...",
+                tr(self.cfg.language, "Mengimpor di latar belakang:"),
+                p.display()
+            );
+        self.status_message =
+            format!(
+                "{} '{}'...",
+                tr(self.cfg.language, "Mengimpor berkas referensi:"),
+                p.display()
+            );
         self.worker.submit(WorkerJob::ImportFile { path: p });
     }
 
@@ -490,7 +544,8 @@ impl SitasiRsApp {
             self.tools.import_path.clear();
             self.tools.tab = ToolsTab::ImportMigrate;
             self.tools.open = true;
-            self.tools.import_status = "Ketik atau tempel path file .bib/.ris/.enw/.nbib/.json/.yml di kolom path lalu klik 'Impor Berkas' (atau seret & letakkan berkas langsung ke jendela SitasiRS).".to_string();
+            self.tools.import_status =
+                tr(self.cfg.language, "Ketik atau tempel path file .bib/.ris/.enw/.nbib/.json/.yml di kolom path lalu klik 'Impor Berkas' (atau seret & letakkan berkas langsung ke jendela SitasiRS).").to_string();
         }
     }
 
@@ -504,7 +559,8 @@ impl SitasiRsApp {
             self.tools.import_path.clear();
             self.tools.tab = ToolsTab::ImportMigrate;
             self.tools.open = true;
-            self.tools.import_status = "Ketik/tempel path file .pdf lalu klik 'Impor Berkas', atau seret & letakkan file PDF langsung ke jendela SitasiRS.".to_string();
+            self.tools.import_status =
+                tr(self.cfg.language, "Ketik/tempel path file .pdf lalu klik 'Impor Berkas', atau seret & letakkan file PDF langsung ke jendela SitasiRS.").to_string();
         }
     }
 
@@ -642,7 +698,8 @@ impl SitasiRsApp {
                 }
             }
             Err(e) => {
-                self.status_message = format!("Gagal memuat gaya CSL '{style}': {e}");
+                self.status_message =
+                    format!("{} '{style}': {e}", tr(self.cfg.language, "Gagal memuat gaya CSL:"));
             }
         }
     }
@@ -675,7 +732,8 @@ impl SitasiRsApp {
                 }
             }
             Err(e) => {
-                self.status_message = format!("Gagal memuat gaya CSL: {e}");
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal memuat gaya CSL:"));
             }
         }
     }
@@ -708,7 +766,8 @@ impl SitasiRsApp {
                 ok += 1;
             }
         }
-        self.status_message = format!("{ok} referensi berhasil dipulihkan dari Sampah.");
+        self.status_message =
+            format!("{ok} {}", tr(self.cfg.language, "referensi berhasil dipulihkan dari Sampah."));
         self.refresh_library_view();
     }
 
@@ -720,7 +779,8 @@ impl SitasiRsApp {
             }
         }
         self.checked_ids.retain(|id| !ids.contains(id));
-        self.status_message = format!("{ok} referensi dihapus permanen dari database.");
+        self.status_message =
+            format!("{ok} {}", tr(self.cfg.language, "referensi dihapus permanen dari database."));
         self.refresh_library_view();
     }
 
@@ -733,7 +793,8 @@ impl SitasiRsApp {
                 self.refresh_library_view();
             }
             Err(e) => {
-                self.status_message = format!("Gagal mengosongkan Sampah: {e}");
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal mengosongkan Sampah:"));
             }
         }
     }
@@ -751,7 +812,8 @@ impl SitasiRsApp {
                 self.refresh_library_view();
             }
             Err(e) => {
-                self.status_message = format!("Gagal mengeluarkan dari koleksi: {e}");
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal mengeluarkan dari koleksi:"));
             }
         }
     }
@@ -778,7 +840,8 @@ impl SitasiRsApp {
                 self.refresh_library_view();
             }
             Err(e) => {
-                self.status_message = format!("Gagal memasukkan ke koleksi: {e}");
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal memasukkan ke koleksi:"));
             }
         }
     }
@@ -796,7 +859,8 @@ impl SitasiRsApp {
 
     pub(crate) fn persist_cfg(&mut self) {
         if let Err(e) = save_config(&self.data_root, &self.cfg) {
-            self.status_message = format!("Gagal menyimpan pengaturan: {e}");
+            self.status_message =
+                format!("{} {e}", tr(self.cfg.language, "Gagal menyimpan pengaturan:"));
         }
     }
 
@@ -827,7 +891,8 @@ impl SitasiRsApp {
             }
         }
         if changed > 0 {
-            self.status_message = format!("Status baca {changed} referensi diperbarui.");
+            self.status_message =
+                format!("{} {changed}", tr(self.cfg.language, "Status baca diperbarui:"));
             self.refresh_library_view();
         }
     }
@@ -845,7 +910,8 @@ impl SitasiRsApp {
             }
         }
         if changed > 0 {
-            self.status_message = format!("Status retraksi {changed} referensi diperbarui.");
+            self.status_message =
+                format!("{} {changed}", tr(self.cfg.language, "Status retraksi diperbarui:"));
             self.refresh_library_view();
         }
     }
@@ -857,10 +923,12 @@ impl SitasiRsApp {
                 self.refresh_library_view();
             }
             Ok(None) => {
-                self.status_message = "Tidak ada aksi untuk di-Undo.".to_string();
+                self.status_message =
+                    tr(self.cfg.language, "Tidak ada aksi untuk di-Undo.").to_string();
             }
             Err(e) => {
-                self.status_message = format!("Gagal menjalankan Undo: {e}");
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal menjalankan Undo:"));
             }
         }
     }
@@ -872,10 +940,12 @@ impl SitasiRsApp {
                 self.refresh_library_view();
             }
             Ok(None) => {
-                self.status_message = "Tidak ada aksi untuk di-Redo.".to_string();
+                self.status_message =
+                    tr(self.cfg.language, "Tidak ada aksi untuk di-Redo.").to_string();
             }
             Err(e) => {
-                self.status_message = format!("Gagal menjalankan Redo: {e}");
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal menjalankan Redo:"));
             }
         }
     }
@@ -885,7 +955,8 @@ impl SitasiRsApp {
             self.select_reference(Some(first.clone()));
             self.open_verify_for_selected();
         } else {
-            self.status_message = "Pilih minimal satu referensi untuk diverifikasi.".to_string();
+            self.status_message =
+                tr(self.cfg.language, "Pilih minimal satu referensi untuk diverifikasi.").to_string();
         }
     }
 }

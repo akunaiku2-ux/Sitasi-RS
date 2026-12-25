@@ -4,7 +4,16 @@ Semua perubahan mencolok dicatat di file ini, mengikuti prinsip [Keep a Changelo
 
 ## [Unreleased]
 
-## [0.10.0] — 2026-12-22
+## [0.11.0] — 2026-12-25
+
+Penyeragaman akhir desain *Naskah* pada seluruh **16/16** jendela aplikasi (termasuk **Pembaca PDF**) serta lokalisasi Bahasa Inggris menyeluruh untuk **seluruh** pesan status, toast, progres latar belakang, pencarian PDF, dan pesan error.
+
+### Fixed & Improved
+- **Pembaca PDF bergaya *Naskah* (`views_dialogs.rs`):** diperbarui memakai bingkai *Naskah* terpadu (`title_bar(false)`, `dialog_header`, `modal_window_frame`, `modal_body_frame`) sambil tetap *resizable* & dapat digeser bebas.
+- **Lokalisasi Bahasa Inggris pesan status/toast/error (`actions.rs`, `app.rs`, `views_dialogs.rs`, `i18n.rs`):** menambahkan **86 entri terjemahan baru** (total **655 kunci unik**, 0 duplikat, 0 `tr()` hilang) sehingga seluruh pesan status bar bawah, toast, progres impor/migrasi SQLite, pencarian PDF, dan pesan error tampil dalam Bahasa Inggris saat mode English aktif.
+- **Tes regresi headless (`headless_ui_tests.rs`):** menambahkan `english_status_messages_and_pdf_reader_naskah_frame`.
+
+## [0.10.0] — 2026-12-25
 
 Penuntasan lokalisasi Bahasa Inggris menyeluruh di seluruh panel & dialog utama, penyeragaman bingkai modal *Naskah* pada **Quick Citation Picker**, serta tes regresi headless dialog Bahasa Inggris.
 
