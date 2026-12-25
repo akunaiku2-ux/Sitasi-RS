@@ -1203,10 +1203,9 @@ impl SitasiRsApp {
                 ) {
                     Ok(engine) => match engine.format_single_in_text(reference) {
                         Ok(t) => t.plain,
-                        Err(e) => format!(
-                            "{} {e}",
-                            tr(self.cfg.language, "Gagal memformat sitasi:")
-                        ),
+                        Err(e) => {
+                            format!("{} {e}", tr(self.cfg.language, "Gagal memformat sitasi:"))
+                        }
                     },
                     Err(e) => format!(
                         "{} '{engine_style}': {e}",
@@ -1433,9 +1432,9 @@ impl SitasiRsApp {
                         self.verify.open = true;
                     } else if let Some(err) = error {
                         self.verify.note = format!(
-                        "{} {err}",
-                        tr(self.cfg.language, "Gagal mengambil metadata online:")
-                    );
+                            "{} {err}",
+                            tr(self.cfg.language, "Gagal mengambil metadata online:")
+                        );
                         self.verify.open = true;
                     } else {
                         self.verify.note =
@@ -1535,8 +1534,7 @@ impl SitasiRsApp {
                                 }
                             }
                             Err(e) => {
-                                self.tools.import_status =
-                                    format!(
+                                self.tools.import_status = format!(
                                     "{} {e}",
                                     tr(
                                         self.cfg.language,
@@ -1547,8 +1545,7 @@ impl SitasiRsApp {
                         }
                     }
                     Err(e) => {
-                        self.tools.import_status =
-                            format!(
+                        self.tools.import_status = format!(
                             "{} '{}': {e}",
                             tr(self.cfg.language, "Gagal membaca file:"),
                             path.display()
