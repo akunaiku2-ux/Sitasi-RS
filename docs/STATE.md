@@ -1,7 +1,15 @@
 # STATE — Status Real-Time SitasiRS
 
-> **Status terbaru (`2026-12-22` — Rilis `v0.10.0`):** Rilis `v0.9.0` telah terbit (`2cc97f0`, release run `50989963218`). Pembaruan **`v0.10.0`** menuntaskan lokalisasi Bahasa Inggris menyeluruh (**569 kunci unik**) di **Pembaca PDF**, **Verify Metadata**, **Merger Duplikat**, **Alat SitasiRS**, **Panel Tengah**, **Menu**, dan **Panel Kanan**, menyeragamkan bingkai modal *Naskah* pada **Quick Citation Picker**, serta menambahkan tes regresi headless dialog Bahasa Inggris.
-Terakhir diperbarui: **2026-12-20** — **Rilis `v0.2.0` (revisi besar UI/UX desktop) telah terbit dan lulus `ci.yml` penuh pada commit `ea4cbe309d67b5b4cb8b54039b4a1b0fd5df1c08`** (lihat tabel **[Status Revisi `v0.2.0`](#status-revisi-v020-revisi-uiux-desktop--2026-12-20)** di akhir file untuk link Release, run CI/rilis, ukuran aset, dan SHA-256 nyata dari API GitHub; GUI visual & Microsoft Word Desktop asli tetap `needs-manual-uat`). Rilis pertama `v0.1.0` beserta tag `v0.1.0` (`3ea6c38c63e308e6c8fd676856f928c6b3f9e89a`) dan checksum-nya **tetap utuh & tersedia publik**; tabel-tabel di bawah ini adalah bukti historis `v0.1.0` yang tetap dipertahankan.
+> **Status terbaru (`2026-12-25` — Rilis `v0.10.0`):** Rilis portabel **`v0.10.0`** telah terbit (`3a578e938de99b233bc7a97a30aca16828fff601`, release run [`51761115599`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/51761115599), SHA-256 `a18bcd8e13d2c8a10883a86b2d36abd4c72872572c7bf6a1ce1ab9d811c994c9`, 6 berkas flat, PDFium tertaut statis dari `chromium/8196`).
+>
+> | Area (`v0.10.0`) | Status | Catatan |
+> |---|---|---|
+> | `System tray` Windows (`crates/desktop-ui/src/tray.rs`) | `implemented` | Terhubung penuh ke `minimize_to_tray`, menu Buka/Keluar, & *single-instance guard*. |
+> | Desain modal **Naskah** & `Quick Citation Picker` | `implemented` | Seluruh 15 dialog utama & modal memakai bingkai *Naskah* terpadu + kontras WCAG AA (Light/Dark/Sepia). |
+> | Lokalisasi Bahasa Inggris UI (`i18n.rs`) | `implemented` | **569 kunci unik**, 0 duplikat, 0 `tr()` hilang; mencakup menu, toolbar, sidebar, tabel, inspektor, Pembaca PDF, Verify, Merger, Tools, Quick Picker, dan Pengaturan. |
+> | Uji visual & interaktif Microsoft Word Desktop asli | `needs-manual-uat` | Lihat `docs/UAT_CHECKLIST_WINDOWS_WORD.md` & Issue `#6`. |
+>
+> *Catatan sejarah di bawah menyimpan bukti rilis `v0.1.0`/`v0.2.0` secara utuh.*
 
 Legenda wajib (`docs/MASTER_PROMPT.md` §2.3): `implemented` / `partial` / `in-progress` / `planned` / `needs-manual-uat`.
 Aturan kejujuran proyek: modul di bawah baru dinaikkan dari `in-progress` menjadi `implemented` setelah ada commit SHA dan run ID/URL GitHub Actions yang lulus, dan file ini diperbarui di PR menuju `main`.
@@ -29,7 +37,7 @@ Aturan kejujuran proyek: modul di bawah baru dinaikkan dari `in-progress` menjad
 | Katalog CSL luring & gaya bundel luring | `implemented` | 10.876 entri di `assets/csl-catalog.json` (2.868 independen + 8.008 dependen ber-`parent`) diindeks untuk pencarian judul offline; 9 berkas `.csl` (APA 7, APA 6, IEEE, Vancouver/NLM 2 varian, Harvard Cite Them Right 12, Chicago 18 author-date, Chicago 18 notes, MLA 9) + 2 locale (`id-ID`, `en-US`) disematkan penuh untuk render luring. Verifikasi render terbukti lewat unit test `csl-engine` (8 lulus di Ubuntu & Windows) dan smoke CI (`CSL APA: OK` / `CSL IEEE: OK` di run `50615349073`). |
 | Build/test/clippy/cargo-deny lulus CI | `implemented` | Run `ci.yml` [#50615349073](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/50615349073) pada commit `915c23a0617637e9816ffdc1679fe747142972c9`: `lint-audit-ubuntu` (`success`), `test-core-ubuntu` (`success`), `build-and-test-windows` (`success`), termasuk `Enforce job gate` `success` di ketiganya. |
 | Uji visual Field Shading, `Alt+F9`, `Alt+M` pada fokus Word, `Ctrl+Z` di Word Desktop asli | `needs-manual-uat` | Permanen memerlukan PC Windows dengan Microsoft Word Desktop asli — tidak tersedia di runner GitHub gratis. Prosedur: `docs/UAT_CHECKLIST_WINDOWS_WORD.md`. |
-| System tray Windows (ikon + menu konteks tray) | `planned` | Belum diimplementasikan di v0.1.0. Tidak ada stub ikon tray kosong yang diklaim selesai. |
+| System tray Windows (ikon + menu konteks tray) | `implemented` (sejak pasca-`v0.2.0`, aktif di `v0.10.0`) | Diimplementasikan di `crates/desktop-ui/src/tray.rs` dan terhubung ke `cfg.minimize_to_tray` (uji interaksi taskbar Windows nyata: `needs-manual-uat`). |
 | Mini floating toolbar Word (jendela toolbar terpisah di dekat kursor Word) | `planned` | Opsi konfigurasi `mini_floating_toolbar` tersedia dan disimpan di `config.toml`, tetapi jendela toolbar mengambang khusus belum diimplementasikan pada v0.1.0. |
 | Installer `setup.exe` | `planned` (opsional) | Opsional NON-BLOCKING menurut `MASTER_PROMPT.md` §7.2; sengaja di-skip pada `v0.1.0` agar rilis portabel utama tidak tertunda. |
 | Pengaturan metadata GitHub (description repo) | `planned` (manual) | `PATCH` metadata repo mengembalikan HTTP 403 untuk token integrasi sesi (`docs/BLOCKERS.md` B-02). |
