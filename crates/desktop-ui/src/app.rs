@@ -441,8 +441,10 @@ impl SitasiRsApp {
                 self.scope_refs = list;
             }
             Err(e) => {
-                self.status_message =
-                    format!("{} {e}", tr(self.cfg.language, "Gagal memuat daftar referensi:"));
+                self.status_message = format!(
+                    "{} {e}",
+                    tr(self.cfg.language, "Gagal memuat daftar referensi:")
+                );
             }
         }
         self.filter_dirty = true;
@@ -576,8 +578,10 @@ impl SitasiRsApp {
                 self.trigger_auto_sync(false);
             }
             Err(e) => {
-                self.status_message =
-                    format!("{} {e}", tr(self.cfg.language, "Gagal menyimpan perubahan:"));
+                self.status_message = format!(
+                    "{} {e}",
+                    tr(self.cfg.language, "Gagal menyimpan perubahan:")
+                );
             }
         }
         self.preview_cache_key.clear();
@@ -585,8 +589,11 @@ impl SitasiRsApp {
 
     pub(crate) fn save_manual_form(&mut self) {
         if self.manual_form.title.trim().is_empty() && self.manual_form.doi.trim().is_empty() {
-            self.status_message =
-                tr(self.cfg.language, "Isi minimal Judul atau DOI sebelum menyimpan.").to_string();
+            self.status_message = tr(
+                self.cfg.language,
+                "Isi minimal Judul atau DOI sebelum menyimpan.",
+            )
+            .to_string();
             return;
         }
         let target_cid = self.target_collection_for_insert();
@@ -620,8 +627,10 @@ impl SitasiRsApp {
                 self.trigger_auto_sync(false);
             }
             Err(e) => {
-                self.status_message =
-                    format!("{} {e}", tr(self.cfg.language, "Gagal menambah referensi manual:"));
+                self.status_message = format!(
+                    "{} {e}",
+                    tr(self.cfg.language, "Gagal menambah referensi manual:")
+                );
             }
         }
     }
@@ -715,8 +724,10 @@ impl SitasiRsApp {
                 self.trigger_auto_sync(false);
             }
             Err(e) => {
-                self.status_message =
-                    format!("{} {e}", tr(self.cfg.language, "Gagal menyimpan hasil verifikasi:"));
+                self.status_message = format!(
+                    "{} {e}",
+                    tr(self.cfg.language, "Gagal menyimpan hasil verifikasi:")
+                );
             }
         }
     }
@@ -796,8 +807,10 @@ impl SitasiRsApp {
                         self.status_message = e;
                     }
                 },
-                Err(e) => self.status_message =
-                    format!("{} {e}", tr(self.cfg.language, "Path PDF tidak valid:")),
+                Err(e) => {
+                    self.status_message =
+                        format!("{} {e}", tr(self.cfg.language, "Path PDF tidak valid:"))
+                }
             }
         } else if !self.attach_pdf_path_input.trim().is_empty() {
             let p = PathBuf::from(self.attach_pdf_path_input.trim());
@@ -863,8 +876,10 @@ impl SitasiRsApp {
                 self.refresh_library_view();
             }
             Err(e) => {
-                self.status_message =
-                    format!("{} {e}", tr(self.cfg.language, "Gagal menyimpan catatan:"));
+                self.status_message = format!(
+                    "{} {e}",
+                    tr(self.cfg.language, "Gagal menyimpan catatan:")
+                );
             }
         }
     }
@@ -887,8 +902,10 @@ impl SitasiRsApp {
                 self.status_message = tr(self.cfg.language, "Catatan dihapus.").to_string();
                 self.reload_notes();
             }
-            Err(e) => self.status_message =
-                format!("{} {e}", tr(self.cfg.language, "Gagal menghapus catatan:")),
+            Err(e) => {
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal menghapus catatan:"))
+            }
         }
     }
 
@@ -1055,8 +1072,10 @@ impl SitasiRsApp {
                 }
             }
             Err(e) => {
-                self.status_message =
-                    format!("{} {e}", tr(self.cfg.language, "Gagal memindai duplikat:"));
+                self.status_message = format!(
+                    "{} {e}",
+                    tr(self.cfg.language, "Gagal memindai duplikat:")
+                );
             }
         }
     }
@@ -1083,8 +1102,10 @@ impl SitasiRsApp {
                 self.trigger_auto_sync(false);
             }
             Err(e) => {
-                self.status_message =
-                    format!("{} {e}", tr(self.cfg.language, "Gagal menyimpan pengaturan:"));
+                self.status_message = format!(
+                    "{} {e}",
+                    tr(self.cfg.language, "Gagal menyimpan pengaturan:")
+                );
             }
         }
     }
@@ -1479,8 +1500,10 @@ impl SitasiRsApp {
                         }
                     }
                     Err(e) => {
-                        self.tools.import_status =
-                            format!("Gagal membaca file '{}': {e}", path.display());
+                        self.tools.import_status = format!(
+                            "Gagal membaca file '{}': {e}",
+                            path.display()
+                        );
                     }
                 },
                 WorkerEvent::SqliteMigrated { path, result } => match result {
@@ -1655,8 +1678,10 @@ impl SitasiRsApp {
                 .arg(format!("/select,{}", path.display()))
                 .spawn();
             if let Err(e) = res {
-                self.status_message =
-                    format!("{} {e}", tr(self.cfg.language, "Gagal membuka File Explorer:"));
+                self.status_message = format!(
+                    "{} {e}",
+                    tr(self.cfg.language, "Gagal membuka File Explorer:")
+                );
             }
         }
         #[cfg(not(windows))]
@@ -2080,7 +2105,10 @@ impl SitasiRsApp {
             "pdf",
             &format!("PDF terbaru ditangkap dari Downloads: {name}"),
         );
-        self.show_toast(format!("{} {name}", tr(self.cfg.language, "PDF terbaru diantrekan:")));
+        self.show_toast(format!(
+            "{} {name}",
+            tr(self.cfg.language, "PDF terbaru diantrekan:")
+        ));
     }
 
     /// Mengantrekan pemeriksaan metadata online (maks. 10 item) untuk item terpilih atau `NeedsReview`.
