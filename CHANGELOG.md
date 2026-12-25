@@ -4,6 +4,13 @@ Semua perubahan mencolok dicatat di file ini, mengikuti prinsip [Keep a Changelo
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-25
+
+Lokalisasi Bahasa Inggris lanjutan untuk seluruh panel utama (*left sidebar*, *center table* empty state & tooltip retraksi, *right inspector*, *Verify Metadata*, *Duplicate Merger*, *Pembaca PDF*, *Alat SitasiRS*, serta *auto-sync*).
+
+### Improved
+- **Panel utama & dialog (`views_left.rs`, `views_center.rs`, `views_right.rs`, `views_dialogs.rs`, `app.rs`, `i18n.rs`):** menambahkan **47** entri terjemahan EN baru (total **717 kunci unik**, 0 duplikat, 0 `tr()` hilang) mencakup *empty state*, tooltip *drag-and-drop* koleksi, banner/tooltip peringatan retraksi, aksi PDF/OA & koleksi/tag di panel kanan, hasil audit `.docx`, *Clean Copy*, *Traveling Library*, *Duplicate Merger*, *Verify Metadata*, dan status *auto-sync* latar belakang.
+
 ## [0.12.0] — 2026-12-25
 
 Perbaikan bug penyegaran cache pratinjau saat berpindah bahasa ID ↔ EN (`preview_cache_key`) serta penuntasan lokalisasi Bahasa Inggris pada sisa pesan error catatan, pratinjau sitasi/daftar pustaka, *Verify Metadata*, *Clean Copy*, *Traveling Library* help tooltip, impor, dan penghapusan *Smart Folder*.

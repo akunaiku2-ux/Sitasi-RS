@@ -148,9 +148,10 @@ impl SitasiRsApp {
                     ui.add_space(6.0);
                     ui.add(
                         Label::new(
-                            RichText::new(
+                            RichText::new(tr(
+                                lang,
                                 "Pilih salah satu referensi pada tabel di tengah untuk melihat pratinjau sitasi, menulis catatan per halaman PDF, atau mengedit metadata.",
-                            )
+                            ))
                             .size(12.0)
                             .color(pal.text_secondary),
                         )
@@ -290,9 +291,13 @@ impl SitasiRsApp {
                     ui.add(
                         Label::new(
                             RichText::new(format!(
-                                "PERINGATAN RETRAKSI: {}",
+                                "{} {}",
+                                tr(lang, "PERINGATAN RETRAKSI:"),
                                 if r.retraction_note.trim().is_empty() {
-                                    "Artikel ini memiliki status retraksi/pernyataan kekhawatiran."
+                                    tr(
+                                        lang,
+                                        "Artikel ini memiliki status retraksi/pernyataan kekhawatiran.",
+                                    )
                                 } else {
                                     r.retraction_note.as_str()
                                 }
@@ -401,11 +406,14 @@ impl SitasiRsApp {
                         has_pdf,
                         false,
                     )
-                    .on_hover_text(if has_pdf {
-                        "Buka lampiran PDF referensi ini di pembaca PDF SitasiRS".to_string()
-                    } else {
-                        "Referensi ini belum punya lampiran PDF. Lampirkan PDF dari tab Detail & Edit atau unduh Open Access.".to_string()
-                    })
+                    .on_hover_text(tr(
+                        lang,
+                        if has_pdf {
+                            "Buka lampiran PDF referensi ini di pembaca PDF SitasiRS"
+                        } else {
+                            "Referensi ini belum punya lampiran PDF. Lampirkan PDF dari tab Detail & Edit atau unduh Open Access."
+                        },
+                    ))
                     .clicked()
                     {
                         self.open_pdf_for_selected();
@@ -441,8 +449,11 @@ impl SitasiRsApp {
                 {
                     if r.doi.trim().is_empty() {
                         self.show_toast(
-                            "Referensi ini belum memiliki DOI — isi DOI di Detail & Edit agar pencarian PDF Open Access dapat berjalan."
-                                .to_string(),
+                            tr(
+                                lang,
+                                "Referensi ini belum memiliki DOI — isi DOI di Detail & Edit agar pencarian PDF Open Access dapat berjalan.",
+                            )
+                            .to_string(),
                         );
                     } else {
                         let dir = self.layout.cache_dir().join("oa_download");
@@ -481,7 +492,7 @@ impl SitasiRsApp {
 
                 if members.is_empty() {
                     ui.label(
-                        RichText::new("Belum masuk ke koleksi mana pun.")
+                        RichText::new(tr(lang, "Belum masuk ke koleksi mana pun."))
                             .size(11.5)
                             .color(pal.text_secondary),
                     );
@@ -550,11 +561,14 @@ impl SitasiRsApp {
                 egui::ComboBox::from_id_salt(format!("right_add_col_{}", r.id))
                     .width(ui.available_width().clamp(120.0, 320.0))
                     .selected_text(
-                        RichText::new(if non_members.is_empty() {
-                            "Sudah di semua koleksi".to_string()
-                        } else {
-                            "+ Tambah ke koleksi…".to_string()
-                        })
+                        RichText::new(tr(
+                            lang,
+                            if non_members.is_empty() {
+                                "Sudah di semua koleksi"
+                            } else {
+                                "+ Tambah ke koleksi…"
+                            },
+                        ))
                         .size(12.0),
                     )
                     .show_ui(ui, |ui| {
@@ -569,7 +583,8 @@ impl SitasiRsApp {
                 if let Some((cid, cname)) = add_pick {
                     self.add_ids_to_collection(std::slice::from_ref(&r.id), &cid);
                     self.status_message = format!(
-                        "Referensi ditambahkan ke koleksi '{cname}'. Anda tetap berada di tampilan ini."
+                        "{} '{cname}'.",
+                        tr(lang, "Referensi ditambahkan ke koleksi")
                     );
                     // Pastikan kita tidak mengganti nav saat menambah dari panel kanan:
                     self.recompute_visible();
@@ -579,7 +594,7 @@ impl SitasiRsApp {
                 section_title(ui, "Tag", pal);
                 if r.tags.is_empty() {
                     ui.label(
-                        RichText::new("Belum ada tag pada referensi ini.")
+                        RichText::new(tr(lang, "Belum ada tag pada referensi ini."))
                             .size(11.5)
                             .color(pal.text_secondary),
                     );

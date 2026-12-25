@@ -4,6 +4,7 @@
 use egui::{Align, Align2, FontId, Layout, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2};
 
 use crate::app::SitasiRsApp;
+use crate::i18n::tr;
 use crate::icons::{IconKind, paint_icon};
 use crate::logic::{build_collection_rows, parse_hex_color};
 use crate::state::{DragRefsPayload, NavSelection};
@@ -13,6 +14,7 @@ use crate::widgets::{ellipsize_text, section_header, tree_row};
 impl SitasiRsApp {
     pub(crate) fn ui_left_nav(&mut self, ui: &mut Ui) {
         let pal = palette_for(self.cfg.theme);
+        let lang = self.cfg.language;
         let mut drop_actions: Vec<(String, Vec<String>)> = Vec::new();
 
         let brand_h = 28.0;
@@ -28,7 +30,7 @@ impl SitasiRsApp {
                     pal.accent,
                 );
                 ui.label(
-                    RichText::new("Pustaka Referensi")
+                    RichText::new(tr(lang, "Pustaka Referensi"))
                         .size(13.5)
                         .strong()
                         .color(pal.text_main),
@@ -130,7 +132,10 @@ impl SitasiRsApp {
                         if self.sidebar_sec_collections {
                             if self.collections.is_empty() {
                                 ui.label(
-                                    RichText::new("Belum ada koleksi. Klik + di atas untuk membuat.")
+                                    RichText::new(tr(
+                                        lang,
+                                        "Belum ada koleksi. Klik + di atas untuk membuat.",
+                                    ))
                                         .size(11.5)
                                         .color(pal.text_secondary),
                                 );
@@ -181,8 +186,12 @@ impl SitasiRsApp {
                                 }
 
                                 let tip_text = format!(
-                                    "{} — klik untuk membuka koleksi; klik kanan untuk opsi; letakkan referensi yang diseret ke sini.",
-                                    col.name
+                                    "{} — {}",
+                                    col.name,
+                                    tr(
+                                        lang,
+                                        "klik untuk membuka koleksi; klik kanan untuk opsi; letakkan referensi yang diseret ke sini.",
+                                    )
                                 );
                                 resp.clone().on_hover_text(tip_text);
 

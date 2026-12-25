@@ -953,6 +953,83 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
                 "Supports CSL-JSON (.json) and Hayagriva YAML (.yml/.yaml) for Pandoc/Typst workflows."
             }
             "Gagal menghapus Smart Folder:" => "Failed to delete Smart Folder:",
+            "Belum ada koleksi. Klik + di atas untuk membuat." => {
+                "No collections yet. Click + above to create one."
+            }
+            "klik untuk membuka koleksi; klik kanan untuk opsi; letakkan referensi yang diseret ke sini." => {
+                "click to open collection; right-click for options; drop dragged references here."
+            }
+            "Tidak ada referensi yang cocok dengan tampilan saat ini" => {
+                "No references match the current view"
+            }
+            "Pustaka Anda masih kosong" => "Your library is empty",
+            "Tambahkan dari DOI/PMID/judul, buat entri manual, atau impor berkas PDF / BibTeX / RIS." => {
+                "Add via DOI/PMID/title, create a manual entry, or import PDF / BibTeX / RIS files."
+            }
+            "STATUS RETRAKSI / PERINGATAN: artikel memiliki tanda retraksi atau pernyataan kekhawatiran." => {
+                "RETRACTION / ALERT STATUS: article carries a retraction notice or expression of concern."
+            }
+            "STATUS RETRAKSI / PERINGATAN:" => "RETRACTION / ALERT STATUS:",
+            "Pilih salah satu referensi pada tabel di tengah untuk melihat pratinjau sitasi, menulis catatan per halaman PDF, atau mengedit metadata." => {
+                "Select a reference in the center table to preview citations, write PDF page notes, or edit metadata."
+            }
+            "PERINGATAN RETRAKSI:" => "RETRACTION ALERT:",
+            "Artikel ini memiliki status retraksi/pernyataan kekhawatiran." => {
+                "This article has a retraction notice or expression of concern."
+            }
+            "Referensi ini belum punya lampiran PDF. Lampirkan PDF dari tab Detail & Edit atau unduh Open Access." => {
+                "This reference has no PDF attachment yet. Attach a PDF in Details & Edit or download Open Access."
+            }
+            "Referensi ini belum memiliki DOI — isi DOI di Detail & Edit agar pencarian PDF Open Access dapat berjalan." => {
+                "This reference has no DOI yet — add a DOI in Details & Edit to enable Open Access PDF lookup."
+            }
+            "Belum masuk ke koleksi mana pun." => "Not in any collection yet.",
+            "Sudah di semua koleksi" => "In all collections",
+            "+ Tambah ke koleksi…" => "+ Add to collection…",
+            "Referensi ditambahkan ke koleksi" => "Reference added to collection",
+            "Belum ada tag pada referensi ini." => "No tags on this reference yet.",
+            "Render PDFium gagal:" => "PDFium render failed:",
+            "Kutipan + sitasi disalin ke clipboard:" => "Quote + citation copied to clipboard:",
+            "Salin PDF ke folder pdfs/ & tautkan" => "Copy PDF to pdfs/ folder & link",
+            "Pratinjau PDF belum tersedia untuk berkas ini." => {
+                "PDF preview is not available for this file yet."
+            }
+            "Item duplikat dipindahkan ke Sampah. Tag, catatan, dan lampiran PDF digabung ke item utama dan dapat diurungkan (Undo)." => {
+                "Duplicate items are moved to Trash. Tags, notes, and PDF attachments are merged into the primary item and can be undone."
+            }
+            "Audit selesai:" => "Audit complete:",
+            "field sitasi ditemukan" => "citation fields found",
+            "Laporan audit .docx ditulis ke" => "Audit report .docx written to",
+            "Ringkasan sitasi/field:" => "Summary citations/fields:",
+            "retraksi dikutip" => "retracted cited",
+            "belum dikutip" => "uncited",
+            "kurang metadata" => "missing metadata",
+            "field Zotero/Mendeley lama" => "legacy Zotero/Mendeley fields",
+            "Clean Copy berhasil dibuat di" => "Clean Copy created at",
+            "field ADDIN di-unlink, italic & teks hasil tetap utuh" => {
+                "ADDIN fields unlinked, italics & rendered text preserved"
+            }
+            "Clean Copy dari Word aktif tersimpan:" => "Clean Copy from active Word saved:",
+            "field di-unlink" => "fields unlinked",
+            "Gagal menyimpan salinan dokumen dari Word (pastikan Microsoft Word terbuka):" => {
+                "Failed to save document copy from Word (make sure Microsoft Word is open):"
+            }
+            "Traveling Library berhasil dibaca:" => "Traveling Library read:",
+            "field diperiksa" => "fields inspected",
+            "referensi baru" => "new references",
+            "duplikat dilewati" => "duplicates skipped",
+            "Gagal membaca file .docx sebagai OOXML:" => "Failed to read .docx file as OOXML:",
+            "Berhasil mengekspor referensi:" => "Exported references:",
+            "Sinkronisasi auto-sync sedang berjalan di latar belakang — mohon tunggu." => {
+                "Auto-sync is already running in the background — please wait."
+            }
+            "Gagal membuka basis data untuk auto-sync:" => "Failed to open database for auto-sync:",
+            "Auto-sync gagal:" => "Auto-sync failed:",
+            "Sinkronisasi selesai (entri ditulis):" => "Sync complete (entries written):",
+            "Menyinkronkan references.bib & references.yml di latar belakang..." => {
+                "Syncing references.bib & references.yml in the background..."
+            }
+            "Gagal memulai thread auto-sync:" => "Failed to start auto-sync thread:",
             _ => key,
         },
     }

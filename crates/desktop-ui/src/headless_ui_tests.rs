@@ -2235,7 +2235,7 @@ fn tools_export_and_import_buttons_roundtrip_six_reference_formats_to_collection
         app.tools.export_path = dest.display().to_string();
         app.tools.export_status.clear();
 
-        let expected_export_prefix = "Berhasil mengekspor 2 referensi";
+        let expected_export_prefix = "Berhasil mengekspor referensi: 2";
         h.click_label_until(&mut app, "Ekspor Pustaka", |a| {
             a.tools.export_status.starts_with(expected_export_prefix) && dest.is_file()
         });
@@ -2714,8 +2714,8 @@ fn tools_audit_buttons_generate_and_save_docx_report_on_disk() {
     assert_eq!(rep.document_name, "w3_audit_input.docx");
     assert!(
         app.status_message
-            .contains("Audit 'w3_audit_input.docx' selesai")
-            && app.status_message.contains("2 field sitasi ditemukan"),
+            .contains("Audit selesai: 'w3_audit_input.docx'")
+            && app.status_message.contains("field sitasi ditemukan: 2"),
         "status_message hasil tombol Audit harus sesuai: {}",
         app.status_message
     );
@@ -2856,7 +2856,7 @@ fn tools_traveling_library_button_imports_mendeley_fixture_to_sqlite() {
 
     assert!(
         app.tools.travel_status.contains("berhasil dibaca")
-            && app.tools.travel_status.contains("1 referensi baru diimpor"),
+            && app.tools.travel_status.contains("referensi baru: 1"),
         "status Traveling Library dari tombol harus menyatakan 1 referensi baru: {}",
         app.tools.travel_status
     );

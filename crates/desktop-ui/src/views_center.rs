@@ -337,20 +337,24 @@ impl SitasiRsApp {
 
                 ui.add_space(8.0);
                 ui.label(
-                    RichText::new(if filtered_or_scope {
-                        "Tidak ada referensi yang cocok dengan tampilan saat ini"
-                    } else {
-                        "Pustaka Anda masih kosong"
-                    })
+                    RichText::new(tr(
+                        lang,
+                        if filtered_or_scope {
+                            "Tidak ada referensi yang cocok dengan tampilan saat ini"
+                        } else {
+                            "Pustaka Anda masih kosong"
+                        },
+                    ))
                     .size(15.0)
                     .strong()
                     .color(pal.text_main),
                 );
                 ui.add_space(4.0);
                 ui.label(
-                    RichText::new(
+                    RichText::new(tr(
+                        lang,
                         "Tambahkan dari DOI/PMID/judul, buat entri manual, atau impor berkas PDF / BibTeX / RIS.",
-                    )
+                    ))
                     .size(12.0)
                     .color(pal.text_secondary),
                 );
@@ -428,6 +432,7 @@ impl SitasiRsApp {
     }
 
     fn build_rows_data(&self, pal: &AppPalette) -> Vec<RowData> {
+        let lang = self.cfg.language;
         self.visible_refs
             .iter()
             .map(|r| {
@@ -445,10 +450,19 @@ impl SitasiRsApp {
                 };
                 let ret_note = if retracted {
                     if r.retraction_note.trim().is_empty() {
-                        "\nSTATUS RETRAKSI / PERINGATAN: artikel memiliki tanda retraksi atau pernyataan kekhawatiran."
-                            .to_string()
+                        format!(
+                            "\n{}",
+                            tr(
+                                lang,
+                                "STATUS RETRAKSI / PERINGATAN: artikel memiliki tanda retraksi atau pernyataan kekhawatiran.",
+                            )
+                        )
                     } else {
-                        format!("\nSTATUS RETRAKSI / PERINGATAN: {}", r.retraction_note)
+                        format!(
+                            "\n{} {}",
+                            tr(lang, "STATUS RETRAKSI / PERINGATAN:"),
+                            r.retraction_note
+                        )
                     }
                 } else {
                     String::new()
