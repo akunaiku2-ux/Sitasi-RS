@@ -757,9 +757,7 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Umum (tanpa halaman)" => "General (no page)",
             "Halaman cocok (klik untuk loncat):" => "Matching pages (click to jump):",
             "Menyiapkan tampilan PDF..." => "Preparing PDF view...",
-            "Panel Catatan PDF (terikat nomor halaman)" => {
-                "PDF Notes Panel (bound to page number)"
-            }
+            "Panel Catatan PDF (terikat nomor halaman)" => "PDF Notes Panel (bound to page number)",
             "Halaman aktif:" => "Active page:",
             "Pilih referensi pemilik PDF ini di Library Utama agar catatan tertaut ke referensi." => {
                 "Select the reference owning this PDF in the Main Library to link notes to it."
