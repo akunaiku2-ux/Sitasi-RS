@@ -307,17 +307,13 @@ impl SitasiRsApp {
                     );
                 }
                 Err(e) => {
-                    self.status_message = format!(
-                        "{} {e}",
-                        tr(self.cfg.language, "Gagal memformat sitasi:")
-                    );
+                    self.status_message =
+                        format!("{} {e}", tr(self.cfg.language, "Gagal memformat sitasi:"));
                 }
             },
             Err(e) => {
-                self.status_message = format!(
-                    "{} {e}",
-                    tr(self.cfg.language, "Gagal memuat gaya CSL:")
-                );
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal memuat gaya CSL:"));
             }
         }
     }
@@ -342,7 +338,8 @@ impl SitasiRsApp {
         ctx.copy_text(dois.join("\n"));
         self.status_message = format!(
             "{} {}",
-            dois.len(), tr(self.cfg.language, "DOI disalin ke papan klip.")
+            dois.len(),
+            tr(self.cfg.language, "DOI disalin ke papan klip.")
         );
     }
 
@@ -365,10 +362,8 @@ impl SitasiRsApp {
                 return;
             }
             ctx.open_url(egui::OpenUrl::new_tab(url.clone()));
-            self.status_message = format!(
-                "{} {url}",
-                tr(self.cfg.language, "Membuka di peramban:")
-            );
+            self.status_message =
+                format!("{} {url}", tr(self.cfg.language, "Membuka di peramban:"));
         } else {
             self.status_message =
                 tr(self.cfg.language, "Pilih referensi terlebih dahulu.").to_string();
@@ -482,10 +477,8 @@ impl SitasiRsApp {
         };
         match self.db.write_backup_to_file(&path) {
             Ok(()) => {
-                self.status_message = format!(
-                    "Cadangan pustaka berhasil disimpan ke {}",
-                    path.display()
-                );
+                self.status_message =
+                    format!("Cadangan pustaka berhasil disimpan ke {}", path.display());
             }
             Err(e) => {
                 self.status_message = format!(
@@ -761,10 +754,8 @@ impl SitasiRsApp {
                 }
             }
             Err(e) => {
-                self.status_message = format!(
-                    "{} {e}",
-                    tr(self.cfg.language, "Gagal memuat gaya CSL:")
-                );
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal memuat gaya CSL:"));
             }
         }
     }
@@ -799,7 +790,10 @@ impl SitasiRsApp {
         }
         self.status_message = format!(
             "{ok} {}",
-            tr(self.cfg.language, "referensi berhasil dipulihkan dari Sampah.")
+            tr(
+                self.cfg.language,
+                "referensi berhasil dipulihkan dari Sampah."
+            )
         );
         self.refresh_library_view();
     }
@@ -814,7 +808,10 @@ impl SitasiRsApp {
         self.checked_ids.retain(|id| !ids.contains(id));
         self.status_message = format!(
             "{ok} {}",
-            tr(self.cfg.language, "referensi dihapus permanen dari database.")
+            tr(
+                self.cfg.language,
+                "referensi dihapus permanen dari database."
+            )
         );
         self.refresh_library_view();
     }
@@ -974,10 +971,8 @@ impl SitasiRsApp {
                     tr(self.cfg.language, "Tidak ada aksi untuk di-Undo.").to_string();
             }
             Err(e) => {
-                self.status_message = format!(
-                    "{} {e}",
-                    tr(self.cfg.language, "Gagal menjalankan Undo:")
-                );
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal menjalankan Undo:"));
             }
         }
     }
@@ -993,10 +988,8 @@ impl SitasiRsApp {
                     tr(self.cfg.language, "Tidak ada aksi untuk di-Redo.").to_string();
             }
             Err(e) => {
-                self.status_message = format!(
-                    "{} {e}",
-                    tr(self.cfg.language, "Gagal menjalankan Redo:")
-                );
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal menjalankan Redo:"));
             }
         }
     }

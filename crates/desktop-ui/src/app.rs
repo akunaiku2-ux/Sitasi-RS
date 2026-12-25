@@ -876,10 +876,8 @@ impl SitasiRsApp {
                 self.refresh_library_view();
             }
             Err(e) => {
-                self.status_message = format!(
-                    "{} {e}",
-                    tr(self.cfg.language, "Gagal menyimpan catatan:")
-                );
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal menyimpan catatan:"));
             }
         }
     }
@@ -1072,10 +1070,8 @@ impl SitasiRsApp {
                 }
             }
             Err(e) => {
-                self.status_message = format!(
-                    "{} {e}",
-                    tr(self.cfg.language, "Gagal memindai duplikat:")
-                );
+                self.status_message =
+                    format!("{} {e}", tr(self.cfg.language, "Gagal memindai duplikat:"));
             }
         }
     }
@@ -1500,10 +1496,8 @@ impl SitasiRsApp {
                         }
                     }
                     Err(e) => {
-                        self.tools.import_status = format!(
-                            "Gagal membaca file '{}': {e}",
-                            path.display()
-                        );
+                        self.tools.import_status =
+                            format!("Gagal membaca file '{}': {e}", path.display());
                     }
                 },
                 WorkerEvent::SqliteMigrated { path, result } => match result {
