@@ -436,3 +436,11 @@ Menindaklanjuti entri di atas yang saat pertama ditulis berstatus `in-progress` 
   1. `views_extras.rs`: seragamkan 5 dialog koleksi & konfirmasi ke desain modal *Naskah* (`title_bar(false)`, `dialog_header`, `modal_window_frame`, `modal_body_frame`, posisi tengah layar), perbaiki bug `Enter` di *Ganti Nama Koleksi*.
   2. `views_dialogs.rs`, `views_extras.rs`, `views_left.rs`, `views_center.rs`, `views_right.rs`, `i18n.rs`: lokalisasi Bahasa Inggris penuh pada **Quick Citation Picker**, 5 dialog koleksi/konfirmasi, menu konteks koleksi sidebar kiri, strip filter panel tengah, dan tombol `Ubah daftar Tag…` panel kanan.
 - **Bump versi:** `0.8.0` → **`0.9.0`** (`Cargo.toml` + `Cargo.lock`), pembaruan `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`.
+
+### 2026-12-22 — Rilis `v0.10.0`: Lokalisasi EN Menyeluruh & Modal Naskah Quick Citation Picker
+- **Branch:** `arena/a4a0f2c6-sitasi-rs` → PR #30 ke `main` & rilis tag **`v0.10.0`**.
+- **Perubahan utama:**
+  1. `views_dialogs.rs`: seragamkan **Quick Citation Picker** ke bingkai modal *Naskah* (`title_bar(false)`, `dialog_header`, `modal_window_frame`, `modal_body_frame`, posisi tengah).
+  2. `views_dialogs.rs`, `views_center.rs`, `views_menu.rs`, `views_right.rs`, `i18n.rs`: lokalisasi EN penuh pada catatan **Pembaca PDF**, **Verify Metadata**, **Merger Duplikat**, **Alat SitasiRS** (termasuk seluruh 7 `Browse...`, `Simpan ke...`, `Simpan sebagai...`, `Impor Zotero`, `Impor Mendeley`), empty-state **Panel Tengah**, **Menu**, dan **Panel Kanan** (total **569 kunci unik**, 0 duplikat, 0 hilang).
+  3. `headless_ui_tests.rs`: tambahkan `english_mode_renders_all_core_dialogs_cleanly`.
+- **Bump versi:** `0.9.0` → **`0.10.0`** (`Cargo.toml`, `Cargo.lock`, `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`).

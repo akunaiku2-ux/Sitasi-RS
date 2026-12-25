@@ -158,14 +158,28 @@ impl SitasiRsApp {
                         .sense(Sense::hover()),
                     );
                     ui.add_space(14.0);
-                    if label_tool_button(ui, &pal, IconKind::Globe, "Quick Add", true, true)
-                        .clicked()
+                    if label_tool_button(
+                        ui,
+                        &pal,
+                        IconKind::Globe,
+                        tr(lang, "Quick Add"),
+                        true,
+                        true,
+                    )
+                    .clicked()
                     {
                         self.open_quick_add_modal(None);
                     }
                     ui.add_space(6.0);
-                    if label_tool_button(ui, &pal, IconKind::Plus, "Tambah Manual", true, false)
-                        .clicked()
+                    if label_tool_button(
+                        ui,
+                        &pal,
+                        IconKind::Plus,
+                        tr(lang, "Tambah Manual"),
+                        true,
+                        false,
+                    )
+                    .clicked()
                     {
                         self.open_manual_add_window();
                     }
@@ -408,7 +422,10 @@ impl SitasiRsApp {
                     }
                     let has_url = !r.doi.trim().is_empty() || !r.url.trim().is_empty();
                     if label_tool_button(ui, pal, IconKind::Link, tr(lang, "Buka Artikel"), has_url, false)
-                        .on_hover_text("Membuka DOI atau URL artikel di peramban default")
+                        .on_hover_text(tr(
+                            lang,
+                            "Membuka DOI atau URL artikel di peramban default",
+                        ))
                         .clicked()
                     {
                         self.open_selected_doi_in_browser(ui.ctx());
@@ -416,7 +433,10 @@ impl SitasiRsApp {
                 });
 
                 if secondary_button(ui, pal, tr(lang, "Unduh PDF Open Access"), true)
-                    .on_hover_text("Mencari PDF akses terbuka resmi melalui Unpaywall dan OpenAlex")
+                    .on_hover_text(tr(
+                        lang,
+                        "Mencari PDF akses terbuka resmi melalui Unpaywall dan OpenAlex",
+                    ))
                     .clicked()
                 {
                     if r.doi.trim().is_empty() {
@@ -490,16 +510,21 @@ impl SitasiRsApp {
                                     .sense(Sense::click()),
                                 );
                                 if lbl_resp
-                                    .on_hover_text(format!("Buka koleksi '{}' di tengah", col.name))
+                                    .on_hover_text(format!(
+                                        "{} '{}'",
+                                        tr(lang, "Buka koleksi di tengah:"),
+                                        col.name
+                                    ))
                                     .clicked()
                                 {
                                     open_cid = Some(col.id.clone());
                                 }
                                 if ui
                                     .small_button(tr(lang, "Keluarkan"))
-                                    .on_hover_text(
+                                    .on_hover_text(tr(
+                                        lang,
                                         "Keluarkan referensi dari koleksi ini. Item tetap ada di Semua Referensi.",
-                                    )
+                                    ))
                                     .clicked()
                                 {
                                     remove_cid = Some(col.id.clone());
@@ -575,7 +600,10 @@ impl SitasiRsApp {
                         .stroke(Stroke::new(1.0, dot_col));
                         if ui
                             .add(btn)
-                            .on_hover_text(format!("Klik untuk membuka tag '{tag}'"))
+                            .on_hover_text(format!(
+                                "{} '{tag}'",
+                                tr(lang, "Klik untuk membuka tag")
+                            ))
                             .clicked()
                         {
                             self.navigate_to(NavSelection::Tag(tag.clone()));
@@ -703,8 +731,8 @@ impl SitasiRsApp {
                         ui.spacing_mut().item_spacing.y = 8.0;
                         let p_lbl = n
                             .page_number
-                            .map(|p| format!("Halaman {p}"))
-                            .unwrap_or_else(|| "Umum (tanpa halaman)".to_string());
+                            .map(|p| format!("{} {p}", tr(lang, "Halaman")))
+                            .unwrap_or_else(|| tr(lang, "Umum (tanpa halaman)").to_string());
                         ui.label(RichText::new(p_lbl).size(11.5).strong().color(pal.accent));
                         if let Some(q) = &n.quoted_text {
                             if !q.trim().is_empty() {

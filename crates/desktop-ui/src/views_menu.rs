@@ -796,7 +796,9 @@ impl SitasiRsApp {
         ui.menu_button(tr(lang, "Tambahkan ke Koleksi"), |ui| {
             ui.set_min_width(220.0);
             if self.collections.is_empty() {
-                ui.label(RichText::new("Belum ada koleksi. Buat di sidebar kiri.").size(12.0));
+                ui.label(
+                    RichText::new(tr(lang, "Belum ada koleksi. Buat di sidebar kiri.")).size(12.0),
+                );
             }
             for col in self.collections.clone() {
                 if menu_item_tip(
@@ -1200,7 +1202,7 @@ impl SitasiRsApp {
                 ui,
                 pal,
                 Some(IconKind::Trash),
-                &format!("Hapus Koleksi '{cname}'…"),
+                &format!("{} '{cname}'…", tr(lang, "Hapus Koleksi")),
                 "",
                 true,
             ) {

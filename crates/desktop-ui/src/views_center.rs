@@ -362,16 +362,32 @@ impl SitasiRsApp {
                     {
                         self.open_quick_add_modal(None);
                     }
-                    if label_tool_button(ui, pal, IconKind::Plus, "Manual…", true, false).clicked() {
+                    if label_tool_button(ui, pal, IconKind::Plus, tr(lang, "Manual…"), true, false)
+                        .clicked()
+                    {
                         self.open_manual_add_window();
                     }
-                    if label_tool_button(ui, pal, IconKind::FilePdf, "Impor PDF…", true, false)
-                        .clicked()
+                    if label_tool_button(
+                        ui,
+                        pal,
+                        IconKind::FilePdf,
+                        tr(lang, "Impor PDF…"),
+                        true,
+                        false,
+                    )
+                    .clicked()
                     {
                         self.open_import_pdf_picker();
                     }
-                    if label_tool_button(ui, pal, IconKind::Import, "BibTeX/RIS…", true, false)
-                        .clicked()
+                    if label_tool_button(
+                        ui,
+                        pal,
+                        IconKind::Import,
+                        tr(lang, "BibTeX/RIS…"),
+                        true,
+                        false,
+                    )
+                    .clicked()
                     {
                         self.open_import_reference_picker();
                     }
@@ -381,8 +397,15 @@ impl SitasiRsApp {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
                     if self.has_active_filters()
-                        && label_tool_button(ui, pal, IconKind::Refresh, "Reset Filter", true, false)
-                            .clicked()
+                        && label_tool_button(
+                            ui,
+                            pal,
+                            IconKind::Refresh,
+                            tr(lang, "Reset Filter"),
+                            true,
+                            false,
+                        )
+                        .clicked()
                     {
                         self.reset_filters();
                     }
