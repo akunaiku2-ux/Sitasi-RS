@@ -1765,14 +1765,17 @@ impl SitasiRsApp {
         let do_yml = force_manual || self.cfg.auto_sync_yml;
         if self.sync_in_flight || (!do_bib && !do_yml) {
             if force_manual && self.sync_in_flight {
-                self.status_message =
-                    "Sinkronisasi auto-sync sedang berjalan di latar belakang — mohon tunggu."
-                        .to_string();
+                self.status_message = tr(
+                    self.cfg.language,
+                    "Sinkronisasi auto-sync sedang berjalan di latar belakang — mohon tunggu.",
+                )
+                .to_string();
             }
             return;
         }
 
         let data_root = self.data_root.clone();
+        let lang = self.cfg.language;
         let (tx, rx) = channel::<Result<String, String>>();
         let ctx = self.egui_ctx.clone();
         match std::thread::Builder::new()
@@ -1780,11 +1783,15 @@ impl SitasiRsApp {
             .spawn(move || {
                 let res = (|| -> Result<String, String> {
                     // Buka handle SQLite baru di thread ini (LibraryDb tidak boleh dibawa lintas thread).
-                    let db = LibraryDb::open(&data_root)
-                        .map_err(|e| format!("Gagal membuka basis data untuk auto-sync: {e}"))?;
+                    let db = LibraryDb::open(&data_root).map_err(|e| {
+                        format!(
+                            "{} {e}",
+                            tr(lang, "Gagal membuka basis data untuk auto-sync:")
+                        )
+                    })?;
                     let layout = DataLayout::new(&data_root);
                     let sp = sitasirs_auditor::sync_bib_and_yml(&db, &layout, do_bib, do_yml)
-                        .map_err(|e| format!("Auto-sync gagal: {e}"))?;
+                        .map_err(|e| format!("{} {e}", tr(lang, "Auto-sync gagal:")))?;
                     let mut targets = Vec::new();
                     if do_bib {
                         targets.push(sp.bib_path.display().to_string());
@@ -1793,9 +1800,10 @@ impl SitasiRsApp {
                         targets.push(sp.yml_path.display().to_string());
                     }
                     Ok(format!(
-                        "Sinkronisasi selesai: {} entri ditulis ke {}.",
+                        "{} {} → {}.",
+                        tr(lang, "Sinkronisasi selesai (entri ditulis):"),
                         sp.exported_count,
-                        targets.join(" dan ")
+                        targets.join(", ")
                     ))
                 })();
                 let _ = tx.send(res);
@@ -1805,14 +1813,19 @@ impl SitasiRsApp {
                 self.sync_in_flight = true;
                 self.sync_rx = Some(rx);
                 if force_manual {
-                    self.tools.export_status =
-                        "Menyinkronkan references.bib & references.yml di latar belakang..."
-                            .to_string();
+                    self.tools.export_status = tr(
+                        lang,
+                        "Menyinkronkan references.bib & references.yml di latar belakang...",
+                    )
+                    .to_string();
                     self.status_message = self.tools.export_status.clone();
                 }
             }
             Err(e) => {
-                let msg = format!("Gagal memulai thread auto-sync: {e}");
+                let msg = format!(
+                    "{} {e}",
+                    tr(lang, "Gagal memulai thread auto-sync:")
+                );
                 self.tools.export_status = msg.clone();
                 self.show_toast(msg);
             }

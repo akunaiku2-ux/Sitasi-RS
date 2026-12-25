@@ -462,3 +462,9 @@ Menindaklanjuti entri di atas yang saat pertama ditulis berstatus `in-progress` 
   2. `app.rs`, `views_dialogs.rs`, `views_left.rs`, `i18n.rs`: lokalisasi EN penuh pada sisa pesan error catatan/CSL/pratinjau/verifikasi/impor/Clean Copy/Smart Folder serta 2 tooltip `info_help_dot` (total **670 kunci unik**, 0 duplikat, 0 hilang).
   3. `headless_ui_tests.rs`: tambahkan `preview_cache_key_refreshes_on_language_change`.
 - **Bump versi:** `0.11.0` → **`0.12.0`** (`Cargo.toml`, `Cargo.lock`, `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`).
+
+### 2026-12-25 — Rilis `v0.13.0`: Lokalisasi EN Panel Utama, Retraksi, Dialog & Auto-Sync
+- **Branch:** `arena/a4a0f2c6-sitasi-rs` → PR #34 ke `main` & rilis tag **`v0.13.0`**.
+- **Perubahan utama:**
+  1. `views_left.rs`, `views_center.rs`, `views_right.rs`, `views_dialogs.rs`, `app.rs`, `i18n.rs`: +47 terjemahan EN baru (**717 kunci unik**, 0 duplikat, 0 `tr()` hilang) untuk *empty state*, tooltip *drag-and-drop* koleksi, banner/tooltip retraksi, PDF/OA & koleksi/tag di panel kanan, hasil audit `.docx`, *Clean Copy*, *Traveling Library*, *Duplicate Merger*, *Verify Metadata*, serta status *auto-sync*.
+- **Bump versi:** `0.12.0` → **`0.13.0`** (`Cargo.toml`, `Cargo.lock`, `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`).

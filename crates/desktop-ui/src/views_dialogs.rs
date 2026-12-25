@@ -590,7 +590,8 @@ impl SitasiRsApp {
                         }
                     }
                     Err(e) => {
-                        self.pdf_reader.error = Some(format!("Render PDFium gagal: {e}"));
+                        self.pdf_reader.error =
+                            Some(format!("{} {e}", tr(lang, "Render PDFium gagal:")));
                     }
                 }
             }
@@ -894,8 +895,10 @@ impl SitasiRsApp {
                 match self.note_quote_with_citation(n) {
                     Ok(text) => {
                         ctx.copy_text(text.clone());
-                        self.status_message =
-                            format!("Kutipan + sitasi disalin ke clipboard: {text}");
+                        self.status_message = format!(
+                            "{} {text}",
+                            tr(lang, "Kutipan + sitasi disalin ke clipboard:")
+                        );
                     }
                     Err(e) => self.status_message = e,
                 }
@@ -1106,7 +1109,7 @@ impl SitasiRsApp {
                         if has_pdf_preview {
                             ui.checkbox(
                                 &mut self.verify.attach_pdf_after,
-                                "Salin PDF ke folder pdfs/ & tautkan",
+                                tr(lang, "Salin PDF ke folder pdfs/ & tautkan"),
                             );
                         }
                     });
@@ -1245,7 +1248,10 @@ impl SitasiRsApp {
                                             } else {
                                                 ui.colored_label(
                                                     pal.needs_review,
-                                                    "Pratinjau PDF belum tersedia untuk berkas ini.",
+                                                    tr(
+                                                        lang,
+                                                        "Pratinjau PDF belum tersedia untuk berkas ini.",
+                                                    ),
                                                 );
                                             }
                                             if let Some(src) = &self.verify.source_pdf {
@@ -1348,7 +1354,10 @@ impl SitasiRsApp {
                 crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
                     ui.colored_label(
                         pal.text_secondary,
-                        "Item duplikat dipindahkan ke Sampah. Tag, catatan, dan lampiran PDF digabung ke item utama dan dapat diurungkan (Undo).",
+                        tr(
+                            lang,
+                            "Item duplikat dipindahkan ke Sampah. Tag, catatan, dan lampiran PDF digabung ke item utama dan dapat diurungkan (Undo).",
+                        ),
                     );
                         if !sugs.is_empty()
                             && primary_button(
@@ -1510,8 +1519,11 @@ impl SitasiRsApp {
                         match audit_docx_file(&p, &lib_refs, rw.as_ref()) {
                             Ok(rep) => {
                                 self.status_message = format!(
-                                    "Audit '{}' selesai: {} field sitasi ditemukan.",
-                                    rep.document_name, rep.total_citations_found
+                                    "{} '{}' — {}: {}",
+                                    tr(lang, "Audit selesai:"),
+                                    rep.document_name,
+                                    tr(lang, "field sitasi ditemukan"),
+                                    rep.total_citations_found
                                 );
                                 self.tools.audit_report = Some(rep);
                             }
@@ -1528,7 +1540,8 @@ impl SitasiRsApp {
                             match render_audit_report_docx(rep, &dest) {
                                 Ok(saved) => {
                                     self.status_message = format!(
-                                        "Laporan audit .docx ditulis ke {}",
+                                        "{} {}",
+                                        tr(lang, "Laporan audit .docx ditulis ke"),
                                         saved.display()
                                     );
                                 }
@@ -1546,11 +1559,16 @@ impl SitasiRsApp {
                     ui.colored_label(
                         pal.accent,
                         format!(
-                            "Ringkasan: {} sitasi/field terdeteksi | {} retraksi dikutip | {} belum dikutip | {} kurang metadata | {} field Zotero/Mendeley lama",
+                            "{} {} | {}: {} | {}: {} | {}: {} | {}: {}",
+                            tr(lang, "Ringkasan sitasi/field:"),
                             rep.total_citations_found,
+                            tr(lang, "retraksi dikutip"),
                             rep.retracted_cited.len(),
+                            tr(lang, "belum dikutip"),
                             rep.uncited_references.len(),
+                            tr(lang, "kurang metadata"),
                             rep.missing_metadata.len(),
+                            tr(lang, "field Zotero/Mendeley lama"),
                             rep.legacy_zotero_mendeley_fields.len()
                         ),
                     );
@@ -1613,9 +1631,14 @@ impl SitasiRsApp {
                         match export_clean_docx_file(&inp, &outp) {
                             Ok(n) => {
                                 self.tools.clean_status = format!(
-                                    "Clean Copy berhasil dibuat di '{}': {} field ADDIN di-unlink, italic & teks hasil tetap utuh.",
+                                    "{} '{}' ({} {}).",
+                                    tr(lang, "Clean Copy berhasil dibuat di"),
                                     outp.display(),
-                                    n
+                                    n,
+                                    tr(
+                                        lang,
+                                        "field ADDIN di-unlink, italic & teks hasil tetap utuh"
+                                    )
                                 );
                             }
                             Err(e) => {
@@ -1637,10 +1660,12 @@ impl SitasiRsApp {
                             Ok(()) => match export_clean_docx_file(&snap, &clean_p) {
                                 Ok(n) => {
                                     self.tools.clean_status = format!(
-                                        "Clean Copy dari Word aktif ('{}') tersimpan di '{}' ({} field di-unlink). Dokumen asli Anda tetap memiliki field lengkap!",
+                                        "{} '{}' → '{}' ({} {}).",
+                                        tr(lang, "Clean Copy dari Word aktif tersimpan:"),
                                         self.word_bridge.document_name(),
                                         clean_p.display(),
-                                        n
+                                        n,
+                                        tr(lang, "field di-unlink")
                                     );
                                 }
                                 Err(e) => {
@@ -1650,7 +1675,11 @@ impl SitasiRsApp {
                             },
                             Err(e) => {
                                 self.tools.clean_status = format!(
-                                    "Gagal menyimpan salinan dokumen dari Word (pastikan aplikasi Microsoft Word sedang terbuka): {e}"
+                                    "{} {e}",
+                                    tr(
+                                        lang,
+                                        "Gagal menyimpan salinan dokumen dari Word (pastikan Microsoft Word terbuka):",
+                                    )
                                 );
                             }
                         }
@@ -1703,10 +1732,14 @@ impl SitasiRsApp {
                             match self.db.import_references_batch(&imp.new_references, None) {
                                 Ok(sum) => {
                                     self.tools.travel_status = format!(
-                                        "Traveling Library '{}' berhasil dibaca ({} field diperiksa): {} referensi baru diimpor, {} duplikat dilewati/terpetakan ke referensi yang sudah ada di pustaka.",
+                                        "{} '{}' ({}: {}, {}: {}, {}: {}).",
+                                        tr(lang, "Traveling Library berhasil dibaca:"),
                                         p.display(),
+                                        tr(lang, "field diperiksa"),
                                         insp.fields.len(),
+                                        tr(lang, "referensi baru"),
                                         sum.inserted,
+                                        tr(lang, "duplikat dilewati"),
                                         imp.duplicates_skipped
                                     );
                                     self.status_message = self.tools.travel_status.clone();
@@ -1722,7 +1755,8 @@ impl SitasiRsApp {
                         }
                         Err(e) => {
                             self.tools.travel_status = format!(
-                                "Gagal membaca file .docx '{}' sebagai OOXML: {e}",
+                                "{} '{}': {e}",
+                                tr(lang, "Gagal membaca file .docx sebagai OOXML:"),
                                 p.display()
                             );
                         }
@@ -2015,7 +2049,8 @@ impl SitasiRsApp {
                     match export_to_path(&refs, self.tools.export_fmt, &dest) {
                         Ok(()) => {
                             self.tools.export_status = format!(
-                                "Berhasil mengekspor {} referensi ke {} ({})",
+                                "{} {} → {} ({})",
+                                tr(lang, "Berhasil mengekspor referensi:"),
                                 refs.len(),
                                 dest.display(),
                                 self.tools.export_fmt.label()
