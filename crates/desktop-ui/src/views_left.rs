@@ -4,6 +4,7 @@
 use egui::{Align, Align2, FontId, Layout, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2};
 
 use crate::app::SitasiRsApp;
+use crate::i18n::tr;
 use crate::icons::{IconKind, paint_icon};
 use crate::logic::{build_collection_rows, parse_hex_color};
 use crate::state::{DragRefsPayload, NavSelection};

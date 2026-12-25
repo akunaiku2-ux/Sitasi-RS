@@ -1822,10 +1822,7 @@ impl SitasiRsApp {
                 }
             }
             Err(e) => {
-                let msg = format!(
-                    "{} {e}",
-                    tr(lang, "Gagal memulai thread auto-sync:")
-                );
+                let msg = format!("{} {e}", tr(lang, "Gagal memulai thread auto-sync:"));
                 self.tools.export_status = msg.clone();
                 self.show_toast(msg);
             }
