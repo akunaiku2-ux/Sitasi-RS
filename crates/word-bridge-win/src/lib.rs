@@ -155,6 +155,19 @@ impl Default for RetryPolicy {
 }
 
 impl RetryPolicy {
+    /// Kebijakan **tanpa pengulangan** untuk operasi yang tidak idempoten (mutasi dokumen).
+    ///
+    /// Mengulang mutasi setelah `RPC_E_CALL_REJECTED` dapat menyisipkan sitasi dua kali; Word hanya
+    /// menolak panggilan *sebelum* pekerjaan dimulai pada sebagian kasus, sehingga titik pasti
+    /// "belum terjadi apa-apa" tidak dapat dijamin (audit A-P0-06).
+    pub fn once() -> Self {
+        Self {
+            max_attempts: 1,
+            base_delay_ms: 0,
+            max_delay_ms: 0,
+        }
+    }
+
     pub fn delay_for_attempt(&self, attempt_index_zero_based: u32) -> Duration {
         let raw = self
             .base_delay_ms
@@ -259,7 +272,7 @@ impl WordDocumentPort for WordBridge {
         #[cfg(windows)]
         {
             let n = name.to_string();
-            self.inner.run_sync(move |s| s.start_undo_record(&n))
+            self.inner.run_sync_once(move |s| s.start_undo_record(&n))
         }
         #[cfg(not(windows))]
         {
@@ -271,7 +284,7 @@ impl WordDocumentPort for WordBridge {
     fn end_undo_record(&mut self) -> Result<(), WordPortError> {
         #[cfg(windows)]
         {
-            self.inner.run_sync(|s| s.end_undo_record())
+            self.inner.run_sync_once(|s| s.end_undo_record())
         }
         #[cfg(not(windows))]
         {
@@ -283,7 +296,7 @@ impl WordDocumentPort for WordBridge {
         #[cfg(windows)]
         {
             let t = text.to_string();
-            self.inner.run_sync(move |s| s.insert_text_at_selection(&t))
+            self.inner.run_sync_once(move |s| s.insert_text_at_selection(&t))
         }
         #[cfg(not(windows))]
         {
@@ -296,7 +309,7 @@ impl WordDocumentPort for WordBridge {
         #[cfg(windows)]
         {
             let spec_c = spec.clone();
-            self.inner.run_sync(move |s| s.insert_field(&spec_c))
+            self.inner.run_sync_once(move |s| s.insert_field(&spec_c))
         }
         #[cfg(not(windows))]
         {
@@ -327,7 +340,7 @@ impl WordDocumentPort for WordBridge {
             let code = new_code.to_string();
             let spans = new_spans.to_vec();
             self.inner
-                .run_sync(move |s| s.update_field(index, &code, &spans))
+                .run_sync_once(move |s| s.update_field(index, &code, &spans))
         }
         #[cfg(not(windows))]
         {
@@ -339,7 +352,7 @@ impl WordDocumentPort for WordBridge {
     fn unlink_field(&mut self, index: usize) -> Result<(), WordPortError> {
         #[cfg(windows)]
         {
-            self.inner.run_sync(move |s| s.unlink_field(index))
+            self.inner.run_sync_once(move |s| s.unlink_field(index))
         }
         #[cfg(not(windows))]
         {
@@ -360,7 +373,7 @@ impl WordDocumentPort for WordBridge {
             let p = paragraphs.to_vec();
             let fmt = *paragraph_format;
             self.inner
-                .run_sync(move |s| s.set_bibliography_paragraphs(&c, &p, &fmt))
+                .run_sync_once(move |s| s.set_bibliography_paragraphs(&c, &p, &fmt))
         }
         #[cfg(not(windows))]
         {
@@ -383,7 +396,7 @@ impl WordDocumentPort for WordBridge {
     fn unlink_all_addin_fields(&mut self) -> Result<usize, WordPortError> {
         #[cfg(windows)]
         {
-            self.inner.run_sync(|s| s.unlink_all_addin_fields())
+            self.inner.run_sync_once(|s| s.unlink_all_addin_fields())
         }
         #[cfg(not(windows))]
         {
@@ -395,7 +408,7 @@ impl WordDocumentPort for WordBridge {
         #[cfg(windows)]
         {
             let p = dest_path.to_path_buf();
-            self.inner.run_sync(move |s| s.save_snapshot_docx(&p))
+            self.inner.run_sync_once(move |s| s.save_snapshot_docx(&p))
         }
         #[cfg(not(windows))]
         {
@@ -408,7 +421,7 @@ impl WordDocumentPort for WordBridge {
         #[cfg(windows)]
         {
             let p = dest_path.to_path_buf();
-            self.inner.run_sync(move |s| s.export_clean_docx_to(&p))
+            self.inner.run_sync_once(move |s| s.export_clean_docx_to(&p))
         }
         #[cfg(not(windows))]
         {
@@ -551,6 +564,19 @@ mod tests {
         assert_eq!(elevation_guidance(true, true), ElevationGuidance::None);
         assert!(message_for_guidance(&elevation_guidance(true, false)).is_some());
         assert!(message_for_guidance(&elevation_guidance(true, true)).is_none());
+    }
+
+    #[test]
+    fn operasi_mutasi_tidak_diulang_saat_word_sibuk() {
+        // `RetryPolicy::once()` dipakai semua mutasi dokumen (sisip/ubah/unlink/simpan):
+        // satu kegagalan "sibuk" harus langsung dilaporkan, bukan diulang (audit A-P0-06).
+        let mut panggilan = 0_u32;
+        let hasil: Result<(), WordPortError> = run_with_retry(RetryPolicy::once(), || {
+            panggilan += 1;
+            Err(WordPortError::BusyOrRejected("sibuk".to_string()))
+        });
+        assert!(matches!(hasil, Err(WordPortError::BusyOrRejected(_))));
+        assert_eq!(panggilan, 1, "mutasi tidak boleh diulang otomatis");
     }
 
     #[test]

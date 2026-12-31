@@ -791,19 +791,27 @@ impl SitasiRsApp {
     }
 
     pub(crate) fn permanently_delete_ids(&mut self, ids: &[String]) {
+        // Hapus baris DB + berkas lampiran dalam satu langkah agar tidak ada PDF yatim (audit A-P0-03).
         let mut ok = 0_usize;
+        let mut berkas = 0_usize;
         for id in ids {
-            if self.db.delete_reference_permanently(id).is_ok() {
+            if let Ok(paths) = self.db.purge_reference(id) {
                 ok += 1;
+                for path in paths {
+                    if std::fs::remove_file(&path).is_ok() {
+                        berkas += 1;
+                    }
+                }
             }
         }
         self.checked_ids.retain(|id| !ids.contains(id));
         self.status_message = format!(
-            "{ok} {}",
+            "{ok} {} ({berkas} {})",
             tr(
                 self.cfg.language,
                 "referensi dihapus permanen dari database."
-            )
+            ),
+            tr(self.cfg.language, "berkas PDF dibersihkan.")
         );
         self.refresh_library_view();
     }

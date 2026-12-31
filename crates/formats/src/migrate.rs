@@ -91,6 +91,8 @@ fn make_private_sqlite_copy(source: &Path) -> Result<(PrivateCopyDir, PathBuf), 
         path: dest_db.clone(),
         source: source_err,
     })?;
+    // Salinan memuat pustaka pribadi: batasi ke pemilik saja (audit A-P1-01).
+    restrict_to_owner(&dest_db);
 
     for suffix in ["-wal", "-shm"] {
         let mut orig_os = source.as_os_str().to_os_string();
@@ -99,10 +101,25 @@ fn make_private_sqlite_copy(source: &Path) -> Result<(PrivateCopyDir, PathBuf), 
         if orig_side.is_file() {
             let mut dest_os = dest_db.as_os_str().to_os_string();
             dest_os.push(suffix);
-            let _ = fs::copy(&orig_side, PathBuf::from(dest_os));
+            let side_dest = PathBuf::from(dest_os);
+            let _ = fs::copy(&orig_side, &side_dest);
+            restrict_to_owner(&side_dest);
         }
     }
     Ok((guard, dest_db))
+}
+
+/// Membatasi izin berkas salinan DB ke pemilik saja (audit A-P1-01).
+fn restrict_to_owner(path: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+    }
 }
 
 fn open_readonly_copy(path: &Path) -> Result<Connection, FormatError> {

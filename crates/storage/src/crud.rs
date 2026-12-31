@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use rusqlite::{Connection, OptionalExtension, params};
@@ -293,6 +293,9 @@ impl LibraryDb {
     }
 
     /// Menghapus satu referensi secara permanen (biasanya dipanggil setelah *Move to Trash* lalu *Empty Trash*).
+    ///
+    /// Fungsi ini **hanya** menghapus baris database. Untuk menghapus referensi *beserta* berkas
+    /// lampirannya, gunakan [`LibraryDb::purge_reference`] (audit A-P0-03).
     pub fn delete_reference_permanently(&mut self, id: &str) -> Result<(), StorageError> {
         let tx = self.conn.transaction()?;
         tx.execute("DELETE FROM \"references\" WHERE id = ?1", params![id])?;
@@ -302,6 +305,79 @@ impl LibraryDb {
         )?;
         tx.commit()?;
         Ok(())
+    }
+
+    /// Menghapus referensi secara permanen **dan** mengembalikan daftar berkas miliknya yang kini yatim.
+    ///
+    /// Pemanggil (lapisan UI) yang mengeksekusi penghapusan berkas fisik **setelah** transaksi commit,
+    /// sehingga kegagalan I/O tidak pernah membatalkan integritas database. Berkas yang masih dirujuk
+    /// baris `attachments` lain tidak ikut dikembalikan (audit A-P0-03).
+    pub fn purge_reference(&mut self, id: &str) -> Result<Vec<PathBuf>, StorageError> {
+        let rels = self.attachment_relative_paths_for(id)?;
+        self.delete_reference_permanently(id)?;
+        self.owned_files_from_relative_paths(&rels)
+    }
+
+    /// Versi massal [`LibraryDb::purge_reference`] — satu lintasan untuk banyak id (audit A-P0-03).
+    pub fn purge_references(&mut self, ids: &[String]) -> Result<Vec<PathBuf>, StorageError> {
+        let mut rels = Vec::new();
+        for id in ids {
+            rels.extend(self.attachment_relative_paths_for(id)?);
+        }
+        for id in ids {
+            self.delete_reference_permanently(id)?;
+        }
+        self.owned_files_from_relative_paths(&rels)
+    }
+
+    fn attachment_relative_paths_for(&self, id: &str) -> Result<Vec<String>, StorageError> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT relative_path FROM attachments WHERE reference_id = ?1")?;
+        let rows = stmt.query_map(params![id], |r| r.get::<_, String>(0))?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    fn owned_files_from_relative_paths(
+        &self,
+        rels: &[String],
+    ) -> Result<Vec<PathBuf>, StorageError> {
+        let mut files: Vec<PathBuf> = Vec::new();
+        for rel in rels {
+            if self.attachment_path_still_referenced(rel)? {
+                continue;
+            }
+            let Ok(clean_rel) = normalize_relative_pdf_path(rel) else {
+                continue;
+            };
+            let full = self.data_root.join(clean_rel);
+            if full.starts_with(&self.data_root) && !files.contains(&full) {
+                files.push(full);
+            }
+        }
+        Ok(files)
+    }
+
+    /// Memindai folder `pdfs/` dan mengembalikan berkas yang tidak lagi dirujuk tabel `attachments`.
+    ///
+    /// Dipakai tombol "Pindai berkas yatim" pada jendela Alat (audit A-P0-03): berkas hasil
+    /// penghapusan lama/manual dapat dibersihkan tanpa menyentuh berkas yang masih dipakai.
+    pub fn find_orphan_attachment_files(&self) -> Result<Vec<PathBuf>, StorageError> {
+        let mut known: HashSet<String> = HashSet::new();
+        {
+            let mut stmt = self.conn.prepare("SELECT relative_path FROM attachments")?;
+            let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+            for rel in rows {
+                if let Ok(clean) = normalize_relative_pdf_path(&rel?) {
+                    known.insert(clean);
+                }
+            }
+        }
+        let pdfs_root = self.data_root.join("pdfs");
+        let mut orphans = Vec::new();
+        collect_orphan_files(&pdfs_root, &self.data_root, &known, &mut orphans);
+        orphans.sort();
+        Ok(orphans)
     }
 
     pub fn get_reference(&self, id: &str) -> Result<Option<Reference>, StorageError> {
@@ -1202,4 +1278,25 @@ fn fold_title_key(title: &str) -> String {
         .collect();
     let words: Vec<&str> = cleaned.split_whitespace().take(5).collect();
     words.join(" ")
+}
+
+/// Menelusuri folder PDF secara rekursif dan mengumpulkan berkas yang tidak terdaftar di `attachments`.
+fn collect_orphan_files(dir: &Path, root: &Path, known: &HashSet<String>, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_orphan_files(&path, root, known, out);
+            continue;
+        }
+        let Ok(rel) = path.strip_prefix(root) else {
+            continue;
+        };
+        let rel_str = rel.to_string_lossy().replace('\\', "/");
+        if !known.contains(&rel_str) {
+            out.push(path);
+        }
+    }
 }

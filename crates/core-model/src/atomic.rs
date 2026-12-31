@@ -24,12 +24,23 @@ pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), ModelError> {
     let tmp_path = parent.join(format!("{file_name}.tmp"));
 
     let write_result = (|| -> Result<(), ModelError> {
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(true)
+        let mut opts = OpenOptions::new();
+        opts.write(true).create(true).truncate(true);
+        // Berkas data pengguna (config, instance.lock, salinan DB migrasi) hanya boleh dibaca
+        // pemiliknya: `0600` di Unix, ACL warisan folder data di Windows (audit A-P1-01/A-P1-04).
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        let mut file = opts
             .open(&tmp_path)
             .map_err(|e| ModelError::io(&tmp_path, e))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = file.set_permissions(fs::Permissions::from_mode(0o600));
+        }
         file.write_all(bytes)
             .map_err(|e| ModelError::io(&tmp_path, e))?;
         file.flush().map_err(|e| ModelError::io(&tmp_path, e))?;
@@ -70,6 +81,24 @@ mod tests {
             !dir.join("config.toml.tmp").exists(),
             "berkas .tmp tidak boleh tertinggal"
         );
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(all(test, unix))]
+mod izin_berkas_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn berkas_hasil_atomic_write_hanya_dapat_dibaca_pemilik() {
+        let dir =
+            std::env::temp_dir().join(format!("sitasirs-atomik-{}", crate::generate_short_id()));
+        fs::create_dir_all(&dir).expect("temp dir");
+        let target = dir.join("config.toml");
+        atomic_write_text(&target, "tema = 'light'\n").expect("tulis");
+        let mode = fs::metadata(&target).expect("meta").permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600, "berkas data pengguna harus 0600, bukan {mode:o}");
         let _ = fs::remove_dir_all(&dir);
     }
 }

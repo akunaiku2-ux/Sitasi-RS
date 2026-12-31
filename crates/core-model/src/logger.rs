@@ -89,11 +89,38 @@ fn rotated_path(active: &Path, index: usize) -> PathBuf {
     PathBuf::from(format!("{}.{}", active.display(), index))
 }
 
-/// Menyamarkan nilai kredensial umum (`Bearer ...`, `api_key=...`, `x-api-key: ...`) sebelum ditulis ke log.
+/// Daftar **kunci** kredensial yang nilainya tidak boleh pernah muncul di log (audit A-P1-04).
+///
+/// Redaksi berbasis daftar kunci (bukan pola nilai) sehingga kunci baru seperti `password`,
+/// `access_token`, atau `email` pada berkas konfigurasi ikut tersamarkan walau format nilainya
+/// tidak dikenali (JSON, query string, maupun `key: value`).
+const SENSITIVE_KEYS: [&str; 13] = [
+    "api_key",
+    "apikey",
+    "api-key",
+    "x-api-key",
+    "access_token",
+    "token",
+    "password",
+    "passwd",
+    "secret",
+    "authorization",
+    "email",
+    "mailto",
+    "private_key",
+];
+
+/// Menyamarkan nilai kredensial sebelum ditulis ke log.
+///
+/// Menangani `Bearer <token>`, `key=value`, `key: value`, dan bentuk JSON `"key":"value"`.
 pub fn redact_secrets(input: &str) -> String {
     let mut out = input.to_string();
-    for needle in ["Bearer ", "api_key=", "x-api-key: ", "x-api-key="] {
-        out = redact_after_token(&out, needle);
+    out = redact_after_token(&out, "Bearer ");
+    for key in SENSITIVE_KEYS {
+        for (prefix, suffix) in [("", "="), ("", ": "), ("\"", "\":")] {
+            let needle = format!("{prefix}{key}{suffix}");
+            out = redact_after_token(&out, &needle);
+        }
     }
     out
 }
@@ -117,7 +144,14 @@ fn redact_after_token(s: &str, needle: &str) -> String {
         }
         result.push_str("[REDACTED]");
         let mut skip = end_tok;
+        // Lewati spasi dan tanda kutip pembuka agar nilai berbentuk JSON (`"api_key":"abc"`) ikut tersamar.
+        let mut leading = true;
         for ch in s[end_tok..].chars() {
+            if leading && matches!(ch, ' ' | '\t' | '"' | '\'') {
+                skip += ch.len_utf8();
+                continue;
+            }
+            leading = false;
             if ch.is_whitespace() || matches!(ch, '&' | ';' | ',' | '"' | '\'' | ')') {
                 break;
             }
@@ -142,6 +176,22 @@ mod tests {
         assert!(!clean.contains("xyz"));
         assert!(clean.contains("per-page=5"));
         assert!(clean.contains("[REDACTED]"));
+    }
+
+    #[test]
+    fn redaksi_berbasis_kunci_menutup_bentuk_json_dan_kunci_lain() {
+        let raw = concat!(
+            "{\"api_key\":\"json-secret\",\"email\":\"a@b.test\"} ",
+            "PASSWORD: hunter2 ",
+            "Authorization: Bearer tok-lain ",
+            "mailto:admin@situs.test ",
+            "count=7"
+        );
+        let clean = redact_secrets(raw);
+        for bocor in ["json-secret", "a@b.test", "hunter2", "tok-lain", "admin@situs.test"] {
+            assert!(!clean.contains(bocor), "nilai rahasia {bocor} bocor di: {clean}");
+        }
+        assert!(clean.contains("count=7"), "nilai non-rahasia harus utuh: {clean}");
     }
 
     #[test]

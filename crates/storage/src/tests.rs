@@ -609,3 +609,81 @@ fn restore_references_massal_juga_satu_entri_undo() {
     assert_eq!(db.list_references(ListScope::All).expect("list").len(), 3);
     fs::remove_dir_all(&root).ok();
 }
+
+// ---------------------------------------------------------------------------
+// Audit A-P0-03: hapus permanen tidak boleh meninggalkan PDF yatim.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn purge_reference_mengembalikan_berkas_lampiran_yang_harus_dihapus() {
+    let root = temp_root("purge-berkas");
+    let mut db = LibraryDb::open(&root).expect("open db");
+    let external_pdf = root.join("pdf-luar-purge.pdf");
+    fs::write(&external_pdf, b"%PDF-1.7\n% berkas contoh purge\n").expect("tulis pdf");
+    let mut r = sample_ref("Purge Berkas", "10.1000/purge.1", "Sari", 2024);
+    db.save_reference(&mut r).expect("simpan");
+    let att = db
+        .attach_pdf_from_disk(&r.id, &external_pdf, false, Some(2), false)
+        .expect("attach");
+    let att_abs = root.join(&att.relative_path);
+    assert!(att_abs.exists(), "berkas lampiran harus ada sebelum purge");
+
+    let files = db.purge_reference(&r.id).expect("purge");
+    assert_eq!(files.len(), 1, "satu berkas lampiran harus dikembalikan");
+    assert_eq!(files[0], att_abs);
+    assert!(
+        db.get_reference(&r.id).expect("get").is_none(),
+        "baris referensi harus hilang"
+    );
+    assert_eq!(
+        db.search("Purge", 10).expect("search").len(),
+        0,
+        "indeks FTS harus ikut bersih"
+    );
+    // Pemanggil (UI) yang mengeksekusi penghapusan berkas fisik.
+    for f in files {
+        let _ = fs::remove_file(f);
+    }
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn purge_references_massal_dan_pemindaian_berkas_yatim() {
+    let root = temp_root("purge-massal");
+    let mut db = LibraryDb::open(&root).expect("open db");
+    let external_pdf = root.join("pdf-luar-massal.pdf");
+    fs::write(&external_pdf, b"%PDF-1.7\n").expect("tulis pdf");
+    let mut ids = Vec::new();
+    for i in 0..2 {
+        let mut r = sample_ref(
+            &format!("Massal Purge {i}"),
+            &format!("10.1000/mp.{i}"),
+            "Sari",
+            2024,
+        );
+        db.save_reference(&mut r).expect("simpan");
+        db.attach_pdf_from_disk(&r.id, &external_pdf, false, None, false)
+            .expect("attach");
+        ids.push(r.id);
+    }
+    let known = db.attachments_for(&ids[0]).expect("atts")[0].relative_path.clone();
+    let orphan_dir = root.join("pdfs").join("1999");
+    fs::create_dir_all(&orphan_dir).expect("dir yatim");
+    let orphan_file = orphan_dir.join("yatim.pdf");
+    fs::write(&orphan_file, b"%PDF-1.7\n").expect("tulis yatim");
+
+    let orphans = db.find_orphan_attachment_files().expect("pindai");
+    assert_eq!(orphans.len(), 1, "hanya berkas tanpa baris attachments: {orphans:?}");
+    assert_eq!(orphans[0], orphan_file);
+    assert!(
+        !orphans.contains(&root.join(&known)),
+        "berkas yang masih terdaftar tidak boleh dianggap yatim"
+    );
+
+    let files = db.purge_references(&ids).expect("purge massal");
+    assert_eq!(files.len(), 1, "dua referensi memakai satu berkas yang sama");
+    for f in files {
+        let _ = fs::remove_file(f);
+    }
+    fs::remove_dir_all(&root).ok();
+}

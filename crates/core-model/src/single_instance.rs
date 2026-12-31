@@ -17,9 +17,11 @@ use std::time::{Duration, Instant};
 use crate::atomic::atomic_write_text;
 use crate::paths::DataLayout;
 
-const LOCK_CONTENT_PREFIX: &str = "SITASIRS_LOCK_V1 port=";
-const FOCUS_MSG: &str = "FOCUS_MAIN\n";
+const LOCK_CONTENT_PREFIX: &str = "SITASIRS_LOCK_V2 port=";
+const FOCUS_MSG: &str = "FOCUS_MAIN";
 const ACK_MSG: &str = "SITASIRS_ACK\n";
+/// Balasan ketika pesan datang tanpa token sesi yang benar (audit A-P1-02).
+const DENY_MSG: &str = "SITASIRS_DENY\n";
 
 /// Hasil pencobaan mendapatkan kunci proses tunggal.
 pub enum InstanceDecision {
@@ -53,8 +55,8 @@ impl SingleInstanceGuard {
         on_signal: Box<dyn Fn(String) + Send + 'static>,
     ) -> InstanceDecision {
         let lock_path = DataLayout::new(data_root).instance_lock_path();
-        if let Some(existing_port) = read_port_from_lock(&lock_path) {
-            if try_notify_existing(existing_port) {
+        if let Some((existing_port, existing_token)) = read_lock(&lock_path) {
+            if try_notify_existing(existing_port, &existing_token) {
                 return InstanceDecision::SentToExistingInstance;
             }
         }
@@ -71,7 +73,10 @@ impl SingleInstanceGuard {
                     });
                 }
                 let _ = listener.set_nonblocking(true);
-                let lock_body = format!("{LOCK_CONTENT_PREFIX}{port}\n");
+                // Token acak per sesi: hanya proses yang bisa membaca instance.lock (0600) yang
+                // dapat memerintahkan instance utama (audit A-P1-02).
+                let token = session_token();
+                let lock_body = format!("{LOCK_CONTENT_PREFIX}{port} token={token}\n");
                 let _ = fs::create_dir_all(data_root);
                 let _ = atomic_write_text(&lock_path, &lock_body);
 
@@ -80,7 +85,7 @@ impl SingleInstanceGuard {
                 let handle = thread::Builder::new()
                     .name("sitasirs-single-instance-ipc".to_string())
                     .spawn(move || {
-                        run_ipc_loop(&listener, &thread_flag, &on_signal);
+                        run_ipc_loop(&listener, &thread_flag, &token, &on_signal);
                     })
                     .ok();
 
@@ -112,21 +117,34 @@ impl Drop for SingleInstanceGuard {
     }
 }
 
-fn run_ipc_loop(listener: &TcpListener, stop: &AtomicBool, on_signal: &(dyn Fn(String) + Send)) {
+fn run_ipc_loop(
+    listener: &TcpListener,
+    stop: &AtomicBool,
+    token: &str,
+    on_signal: &(dyn Fn(String) + Send),
+) {
     let deadline_fallback = Instant::now() + Duration::from_secs(60 * 60 * 24 * 30);
     while !stop.load(Ordering::SeqCst) && Instant::now() < deadline_fallback {
         match listener.accept() {
             Ok((mut stream, _addr)) => {
                 let _ = stream.set_read_timeout(Some(Duration::from_millis(700)));
                 let _ = stream.set_write_timeout(Some(Duration::from_millis(700)));
-                let mut buf = [0_u8; 64];
+                let mut buf = [0_u8; 128];
                 if let Ok(n) = stream.read(&mut buf) {
                     let msg = String::from_utf8_lossy(&buf[..n]);
                     let first_line = msg.lines().next().unwrap_or("").trim();
-                    if first_line == "FOCUS_MAIN" || first_line == "OPEN_QUICK_PICKER" {
+                    let mut parts = first_line.split_whitespace();
+                    let command = parts.next().unwrap_or("");
+                    let presented = parts.next().unwrap_or("");
+                    let known = command == FOCUS_MSG || command == "OPEN_QUICK_PICKER";
+                    if known && constant_time_eq(presented.as_bytes(), token.as_bytes()) {
                         let _ = stream.write_all(ACK_MSG.as_bytes());
                         let _ = stream.flush();
-                        on_signal(first_line.to_string());
+                        on_signal(command.to_string());
+                    } else if known {
+                        // Token salah/absen: tolak tanpa memicu aksi apa pun di instance utama.
+                        let _ = stream.write_all(DENY_MSG.as_bytes());
+                        let _ = stream.flush();
                     }
                 }
             }
@@ -140,16 +158,58 @@ fn run_ipc_loop(listener: &TcpListener, stop: &AtomicBool, on_signal: &(dyn Fn(S
     }
 }
 
-fn read_port_from_lock(lock_path: &Path) -> Option<u16> {
+/// Membaca `(port, token)` dari berkas kunci; `None` bila berkas bukan format `LOCK_V2`.
+fn read_lock(lock_path: &Path) -> Option<(u16, String)> {
     let content = fs::read_to_string(lock_path).ok()?;
+    if !content.contains(LOCK_CONTENT_PREFIX) {
+        return None;
+    }
+    let port = content
+        .split_whitespace()
+        .find_map(|t| t.strip_prefix("port="))?
+        .parse::<u16>()
+        .ok()?;
     let token = content
         .split_whitespace()
-        .find(|t| t.starts_with("port="))?;
-    token.strip_prefix("port=")?.parse::<u16>().ok()
+        .find_map(|t| t.strip_prefix("token="))?
+        .to_string();
+    if token.is_empty() {
+        return None;
+    }
+    Some((port, token))
 }
 
-fn try_notify_existing(port: u16) -> bool {
-    if port == 0 {
+/// Token sesi 128-bit: campuran entropi OS (`RandomState`), PID, dan waktu.
+fn session_token() -> String {
+    use std::hash::{BuildHasher, Hasher};
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0_u128, |d| d.as_nanos());
+    let mut first = std::collections::hash_map::RandomState::new().build_hasher();
+    first.write_u32(std::process::id());
+    first.write_u128(nanos);
+    let a = first.finish();
+    let mut second = std::collections::hash_map::RandomState::new().build_hasher();
+    second.write_u64(a);
+    second.write_u128(nanos.rotate_left(17));
+    let b = second.finish();
+    format!("{a:016x}{b:016x}")
+}
+
+/// Perbandingan waktu-konstan sederhana agar token tidak dapat ditebak lewat selisih waktu.
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0_u8;
+    for (x, y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
+fn try_notify_existing(port: u16, token: &str) -> bool {
+    if port == 0 || token.is_empty() {
         return false;
     }
     let addr = SocketAddrV4::new(Ipv4Addr::LOCALHOST, port);
@@ -159,7 +219,8 @@ fn try_notify_existing(port: u16) -> bool {
     };
     let _ = stream.set_read_timeout(Some(timeout));
     let _ = stream.set_write_timeout(Some(timeout));
-    if stream.write_all(FOCUS_MSG.as_bytes()).is_err() || stream.flush().is_err() {
+    let message = format!("{FOCUS_MSG} {token}\n");
+    if stream.write_all(message.as_bytes()).is_err() || stream.flush().is_err() {
         return false;
     }
     let mut reply = [0_u8; 32];
@@ -206,6 +267,105 @@ mod tests {
 
         let decision3 = SingleInstanceGuard::acquire_or_signal(&dir, Box::new(|_| {}));
         assert!(matches!(decision3, InstanceDecision::Primary(_)));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn lock_menyimpan_token_acak_yang_berbeda_tiap_sesi() {
+        let dir = std::env::temp_dir().join(format!("sitasirs-si-{}", crate::generate_short_id()));
+        fs::create_dir_all(&dir).expect("temp dir");
+        let decision = SingleInstanceGuard::acquire_or_signal(&dir, Box::new(|_| {}));
+        let InstanceDecision::Primary(guard) = decision else {
+            panic!("instance pertama harus Primary");
+        };
+        let (port_a, token_a) = read_lock(&dir.join("instance.lock")).expect("lock V2 terbaca");
+        assert_ne!(port_a, 0);
+        assert_eq!(token_a.len(), 32, "token sesi 128-bit dalam hex");
+        drop(guard);
+
+        let decision = SingleInstanceGuard::acquire_or_signal(&dir, Box::new(|_| {}));
+        let InstanceDecision::Primary(guard) = decision else {
+            panic!("instance baru harus Primary");
+        };
+        let (_, token_b) = read_lock(&dir.join("instance.lock")).expect("lock V2 kedua");
+        assert_ne!(token_a, token_b, "token harus berbeda antar sesi");
+        drop(guard);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn pesan_tanpa_token_ditolak_dan_tidak_memicu_aksi() {
+        let dir = std::env::temp_dir().join(format!("sitasirs-si-{}", crate::generate_short_id()));
+        fs::create_dir_all(&dir).expect("temp dir");
+        let (tx, rx) = mpsc::channel::<String>();
+        let decision = SingleInstanceGuard::acquire_or_signal(
+            &dir,
+            Box::new(move |msg| {
+                let _ = tx.send(msg);
+            }),
+        );
+        let InstanceDecision::Primary(guard) = decision else {
+            panic!("instance pertama harus Primary");
+        };
+        let (port, token) = read_lock(&dir.join("instance.lock")).expect("lock V2");
+        assert!(!token.is_empty());
+
+        // 1) Penyerang lokal tanpa token: harus ditolak dan tidak memicu on_signal.
+        let addr: std::net::SocketAddr = SocketAddrV4::new(Ipv4Addr::LOCALHOST, port).into();
+        let mut stream =
+            TcpStream::connect_timeout(&addr, Duration::from_millis(600)).expect("koneksi utama");
+        stream
+            .set_read_timeout(Some(Duration::from_millis(700)))
+            .expect("timeout baca");
+        stream
+            .write_all(b"FOCUS_MAIN\n")
+            .expect("kirim tanpa token");
+        let mut reply = [0_u8; 32];
+        let n = stream.read(&mut reply).expect("balasan penolakan");
+        assert!(
+            String::from_utf8_lossy(&reply[..n]).starts_with("SITASIRS_DENY"),
+            "pesan tanpa token harus ditolak"
+        );
+        assert!(
+            rx.recv_timeout(Duration::from_millis(400)).is_err(),
+            "tidak boleh ada sinyal yang diteruskan ke UI"
+        );
+
+        // 2) Token yang benar tetap diterima.
+        let mut ok_stream =
+            TcpStream::connect_timeout(&addr, Duration::from_millis(600)).expect("koneksi kedua");
+        ok_stream
+            .write_all(format!("FOCUS_MAIN {token}\n").as_bytes())
+            .expect("kirim dengan token");
+        let mut ok_reply = [0_u8; 32];
+        let n2 = ok_stream.read(&mut ok_reply).expect("balasan ACK");
+        assert!(String::from_utf8_lossy(&ok_reply[..n2]).starts_with("SITASIRS_ACK"));
+        assert_eq!(
+            rx.recv_timeout(Duration::from_secs(3)).ok().as_deref(),
+            Some("FOCUS_MAIN")
+        );
+
+        drop(guard);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn berkas_lock_hanya_dapat_dibaca_pemilik() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("sitasirs-si-{}", crate::generate_short_id()));
+        fs::create_dir_all(&dir).expect("temp dir");
+        let decision = SingleInstanceGuard::acquire_or_signal(&dir, Box::new(|_| {}));
+        let InstanceDecision::Primary(guard) = decision else {
+            panic!("instance pertama harus Primary");
+        };
+        let mode = fs::metadata(dir.join("instance.lock"))
+            .expect("meta lock")
+            .permissions()
+            .mode()
+            & 0o777;
+        assert_eq!(mode, 0o600, "instance.lock harus 0600, bukan {mode:o}");
+        drop(guard);
         let _ = fs::remove_dir_all(&dir);
     }
 }

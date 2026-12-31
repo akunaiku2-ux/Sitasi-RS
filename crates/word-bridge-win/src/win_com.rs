@@ -268,14 +268,40 @@ impl StaBridgeHandle {
         winword_is_foreground()
     }
 
-    pub fn run_sync<R, F>(&self, mut f: F) -> Result<R, WordPortError>
+    /// Menjalankan operasi **baca** dengan retry terbatas (aman diulang: tidak mengubah dokumen).
+    pub fn run_sync<R, F>(&self, f: F) -> Result<R, WordPortError>
+    where
+        R: Send + 'static,
+        F: FnMut(&mut ComSession) -> Result<R, WordPortError> + Send + 'static,
+    {
+        self.run_sync_with(crate::RetryPolicy::default(), f)
+    }
+
+    /// Menjalankan operasi **mutasi** dokumen tanpa pengulangan otomatis (audit A-P0-06).
+    ///
+    /// Word dapat menolak panggilan COM (`RPC_E_CALL_REJECTED`) setelah sebagian pekerjaan berjalan;
+    /// mengulang seluruh job akan menyisipkan sitasi/field ganda. Karena itu mutasi bersifat
+    /// *at-most-once*: kegagalan dilaporkan ke UI, lalu UI membaca ulang keadaan dokumen.
+    pub fn run_sync_once<R, F>(&self, f: F) -> Result<R, WordPortError>
+    where
+        R: Send + 'static,
+        F: FnMut(&mut ComSession) -> Result<R, WordPortError> + Send + 'static,
+    {
+        self.run_sync_with(crate::RetryPolicy::once(), f)
+    }
+
+    fn run_sync_with<R, F>(
+        &self,
+        policy: crate::RetryPolicy,
+        mut f: F,
+    ) -> Result<R, WordPortError>
     where
         R: Send + 'static,
         F: FnMut(&mut ComSession) -> Result<R, WordPortError> + Send + 'static,
     {
         let (otx, orx) = mpsc::sync_channel::<Result<R, WordPortError>>(1);
         let job: Job = Box::new(move |s| {
-            let res = crate::run_with_retry(crate::RetryPolicy::default(), || f(s));
+            let res = crate::run_with_retry(policy, || f(s));
             let _ = otx.send(res);
         });
         self.tx
