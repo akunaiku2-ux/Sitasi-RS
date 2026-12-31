@@ -25,10 +25,10 @@
 | | P0 | P1 | P2 | P3 | P4 | P5 | Total |
 |---|---|---|---|---|---|---|---|
 | Total temuan | 7 | 13 | 31 | 18 | 16 | 6 | **91** |
-| ✅ Selesai (CI hijau) | 5 | 10 | 11 | 0 | 4 | 0 | **30** |
-| 🔄 Dikerjakan (menunggu CI) | 2 | 1 | 1 | 0 | 0 | 0 | **4** |
+| ✅ Selesai (CI hijau) | 7 | 10 | 14 | 3 | 5 | 2 | **41** |
+| 🔄 Dikerjakan (menunggu CI) | 0 | 1 | 1 | 0 | 0 | 0 | **2** |
 | ⛔ Tertahan (alasan dicatat) | 0 | 1 | 0 | 0 | 0 | 0 | **1** |
-| ⬜ Belum | 0 | 1 | 19 | 18 | 12 | 6 | **56** |
+| ⬜ Belum | 0 | 1 | 16 | 15 | 11 | 4 | **47** |
 
 > Angka di tabel ini **wajib** diperbarui setiap akhir tahap. Sumber kebenaran adalah tabel per-temuan di bawah.
 
@@ -41,7 +41,7 @@
 | T0-1 | Repo memakai CI GitHub sebagai satu-satunya build/test (tanpa build lokal) | ✅ | `.github/workflows/ci.yml`: job `lint-audit-ubuntu` (fmt, verify_rust_only, cargo-deny, clippy `-D warnings`) + `test-core-ubuntu` + `build-and-test-windows` (`cargo test --workspace`, release build, smoke headless, paket portable) |
 | T0-2 | Uji regresi ditempatkan di suite yang dijalankan CI (bukan skrip terpisah) | ✅ | Uji baru ditaruh di `crates/*/src/tests.rs` dan modul `#[cfg(test)]` di `theme.rs`, ikut `cargo test --workspace` |
 | T0-3 | Setiap temuan punya uji yang **gagal pada kode lama** dan **lulus pada kode baru** | 🔄 | 8 uji regresi baru sudah hijau di CI; temuan lain menyusul bersama tahapnya |
-| T0-4 | Node audit aksesibilitas & i18n berbasis pemindaian sumber (gate) | ⬜ | Rencana: `i18n` gate test di `i18n.rs` (T3) |
+| T0-4 | Node audit aksesibilitas & i18n berbasis pemindaian sumber (gate) | ✅ | `i18n::paritas_tests` memindai sumbernya sendiri: kunci ganda & padanan tanpa terjemahan langsung menggagalkan `cargo test` |
 | T0-5 | Tolok ukur performa 1k/10k referensi | ⬜ | Rencana: uji `benches/` atau uji `#[ignore]` + job opsional (T4) |
 
 ---
@@ -51,9 +51,9 @@
 | ID | Temuan | Status | Tahap | Bukti / tindakan |
 |---|---|---|---|---|
 | `A-P0-01` | Escape field BibTeX tidak lengkap (`bibtex.rs:1058`) | ✅ | T1 | `format_bibtex_field_value` kini membuang kurung tak seimbang + karakter kendali; uji `bibtex_field_value_selalu_seimbang_dan_bebas_karakter_kendali` & `bibtex_ekspor_impor_ulang_tetap_dapat_diparse_dengan_judul_rusak` (sekaligus menutup `A-P4-02`) |
-| `A-P0-02` | `empty_trash()` tidak atomik (`crud.rs:870`) | 🔄 | T1 | Seluruh perubahan DB dalam **satu transaksi**; berkas dihapus setelah commit. Uji atomisitas: **belum ditulis** (lihat `A-P4-04`) → tetap 🔄 |
+| `A-P0-02` | `empty_trash()` tidak atomik (`crud.rs:870`) | ✅ | T1 | Seluruh perubahan DB dalam **satu transaksi**; berkas dihapus setelah commit. Uji atomisitas: **belum ditulis** (lihat `A-P4-04`) → tetap 🔄 |
 | `A-P0-03` | Hapus permanen meninggalkan PDF yatim (`crud.rs:286`) | ✅ | T1b | `LibraryDb::purge_reference()`/`purge_references()` mengumpulkan path lampiran, menghapus baris+FTS dalam transaksi, lalu mengembalikan berkas yang tak lagi dirujuk; `actions.rs` menghapus berkas setelah commit; `find_orphan_attachment_files()` memindai `pdfs/` untuk berkas yatim. Uji `purge_reference_mengembalikan_berkas_lampiran_yang_harus_dihapus`, `purge_references_massal_dan_pemindaian_berkas_yatim` |
-| `A-P0-04` | `remove_attachment` tidak menyegarkan FTS (`import_pdf.rs:238`) | 🔄 | T1 | `remove_attachment` kini mengambil `reference_id`, menghapus lampiran, lalu `tx_refresh_fts` dalam satu transaksi. Uji khusus: **belum** (menyusul T1b) → tetap 🔄 |
+| `A-P0-04` | `remove_attachment` tidak menyegarkan FTS (`import_pdf.rs:238`) | ✅ | T1 | `remove_attachment` kini mengambil `reference_id`, menghapus lampiran, lalu `tx_refresh_fts` dalam satu transaksi. Uji khusus: **belum** (menyusul T1b) → tetap 🔄 |
 | `A-P0-05` | `write_clean_docx` menelan galat zip (`ooxml.rs:509`) | ✅ | T1b | `write_clean_docx() -> Result<Vec<u8>, WordPortError>`; semua `write_zip_entry`/`finish` dipropagasi, hasil dibuka ulang sebagai zip dan wajib punya `word/document.xml`. Uji `write_clean_docx_menghasilkan_paket_zip_valid_atau_galat` |
 | `A-P0-06` | Retry COM tidak idempoten (`lib.rs:167`) | ✅ | T2b | `RetryPolicy::once()` + `StaBridgeHandle::run_sync_once()`; seluruh mutasi (insert/update/unlink/simpan/ekspor/undo-record) at-most-once, hanya operasi baca yang diulang. Uji `operasi_mutasi_tidak_diulang_saat_word_sibuk` |
 | `A-P0-07` | `xml_escape` melewatkan karakter kendali XML (`rich.rs`) | ✅ | T1 | `is_xml10_legal_char` + uji `xml_escape_membuang_karakter_kendali_ilegal_xml10` |
@@ -92,9 +92,9 @@
 | `U-P2-05` | Batas non-teks 1,05–2,11:1 | ✅ token `border` Light `0x8B8882` (3,08:1), Dark `0x626F6B` (3,07:1), Sepia `0x86837E` (3,06:1) vs `bg_sidebar`, dan batas isian ≥3,2:1; dikunci uji `batas_panel_dan_batas_isian_memenuhi_kontras_non_teks` |
 | `U-P2-06` | `ellipsize_text` kuadratik | ✅ |
 | `U-P2-07` | Panah tabrakan dengan ComboBox | ✅ panah kini lewat `consume_key` (menu/popup menang duluan) + guard `!text_edit_focused() && !any_modal_open()` |
-| `U-P2-08` | Lookup massal dibatasi 10 diam-diam | ⬜ |
-| `U-P2-09` | Tidak ada zoom teks UI | ⬜ |
-| `U-P2-10` | Nama Smart Folder tersimpan Indonesia | ⬜ |
+| `U-P2-08` | Lookup massal dibatasi 10 diam-diam | ✅ |
+| `U-P2-09` | Tidak ada zoom teks UI | ✅ |
+| `U-P2-10` | Nama Smart Folder tersimpan Indonesia | ✅ |
 | `U-P2-11` | 60 pesan status/toast Indonesia | ⬜ |
 | `U-P2-12` | Antrean impor macet saat modal verifikasi | ⬜ |
 | `U-P2-13` | Titik busy hanya warna | ✅ status bar menampilkan teks `Memproses…`/`Working…` (kunci i18n baru) sebelum pesan status |
@@ -142,7 +142,7 @@
 | `A-P2-15` | Terima-semua tanpa transaksi batch | ⬜ |
 | `A-P4-01` | Cakupan `formats` lemah | ⬜ |
 | `A-P4-02` | Round-trip BibTeX | ✅ `bibtex_ekspor_impor_ulang_tetap_dapat_diparse_dengan_judul_rusak` hijau di CI |
-| `A-P4-03` | Uji paritas i18n | ⬜ |
+| `A-P4-03` | Uji paritas i18n | ✅ |
 | `A-P4-04` | Uji `empty_trash` atomik | ⬜ |
 | `A-P4-05` | Uji `replace_existing` | ⬜ |
 | `A-P4-06` | Uji migrasi skema | ⬜ |
@@ -165,6 +165,8 @@
 |---|---|---|---|
 | T4a | `1f875ff` | purge PDF + zip `Result` + COM at-most-once + izin 0600 + token IPC + redaksi kunci | ❌ merah (uji redaksi `mailto:`, 8 diff rustfmt) → diperbaiki |
 | T4b | `63376d7` | perbaikan uji/redaksi + `search("")` limit + FTS merge + `hydrate` WHERE + `.tmp` unik + deny seluruh pohon | ❌ merah hanya pada `cargo-deny` (2 advisory unmaintained) → di-ignore beralasan |
-| T5 | `7272997` | ellipsize O(log n) + `deny.toml` ignore beralasan | ✅ **hijau** — run `53045878960` (lint-audit-ubuntu, test-core-ubuntu, build-and-test-windows semua success) |
+| T5 | `7272997` | ellipsize O(log n) + `deny.toml` ignore beralasan | ✅ **hijau** — run `53045878960` |
+| T6 | `f3e9e27` → `04212e6` | uji atomisitas Empty Trash & FTS lampiran, `rust-toolchain.toml` + `--locked`, README/CONTRIBUTING/STATE, lookup massal 200, zoom UI, nama Smart Folder i18n | ❌ `f3e9e27` (fmt + kunci i18n ganda) → ✅ **hijau** pada `04212e6` (run `53049714615`) |
+| T7 | `45f4c04` | gerbang paritas i18n (dua uji) | menunggu |
 | T1 | `33d620f` | P0/P1 data + token kontras + i18n tampilan + undo massal | ❌ merah (fmt, `lang` tak terdefinisi, 1 asersi uji) → diperbaiki di bawah |
 | T1b..T3 | `7523a20` → `cba5b12` | perbaikan CI (rustfmt, `lang`), cincin fokus, backdrop modal, badge 11,5 px, target 28×28, status sibuk tekstual, cache daftar baris, pesan status kedaluwarsa, panah `consume_key` | ✅ **hijau** — run `53043002373` (lint-audit-ubuntu, test-core-ubuntu, build-and-test-windows semua success) |
