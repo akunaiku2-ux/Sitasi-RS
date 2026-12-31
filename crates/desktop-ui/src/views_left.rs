@@ -317,13 +317,20 @@ impl SitasiRsApp {
                                     } else {
                                         (IconKind::Filter, pal.text_secondary)
                                     };
+                                // Nama folder bawaan berasal dari lapisan data (Indonesia); tampilkan
+                                // versi bahasa antarmuka agar mode EN tidak tercampur (audit U-P2-10).
+                                let sf_label = if sf.id.starts_with("builtin-") {
+                                    tr(ui_lang, sf.name.as_str()).to_string()
+                                } else {
+                                    sf.name.clone()
+                                };
                                 let (resp, _) = tree_row(
                                     ui,
                                     &pal,
                                     0,
                                     sf_icon,
                                     sf_color,
-                                    &sf.name,
+                                    &sf_label,
                                     "",
                                     selected,
                                     false,

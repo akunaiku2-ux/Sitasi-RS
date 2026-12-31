@@ -1858,6 +1858,18 @@ impl SitasiRsApp {
             self.request_quit(ctx);
         }
 
+        // U-P2-09: zoom teks antarmuka (Ctrl+Shift+= / Ctrl+Shift+- / Ctrl+Shift+0).
+        let zoom_mod = Modifiers::COMMAND | Modifiers::SHIFT;
+        if ctx.input_mut(|i| {
+            i.consume_key(zoom_mod, Key::Plus) || i.consume_key(zoom_mod, Key::Equals)
+        }) {
+            self.adjust_ui_zoom(ctx, 0.1);
+        } else if ctx.input_mut(|i| i.consume_key(zoom_mod, Key::Minus)) {
+            self.adjust_ui_zoom(ctx, -0.1);
+        } else if ctx.input_mut(|i| i.consume_key(zoom_mod, Key::Num0)) {
+            self.reset_ui_zoom(ctx);
+        }
+
         if ctx.input(|i| i.key_pressed(Key::Escape)) {
             if !self.confirm_perm_delete_ids.is_empty() {
                 self.confirm_perm_delete_ids.clear();

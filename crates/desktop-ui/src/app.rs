@@ -2209,6 +2209,32 @@ impl SitasiRsApp {
         ));
     }
 
+    /// Memperbesar/memperkecil seluruh antarmuka (termasuk teks) dalam rentang 80%–160%.
+    ///
+    /// Memakai `pixels_per_point` sehingga ukuran ikon, jarak, dan teks ikut menyesuaikan —
+    /// sebelumnya tidak ada cara memperbesar teks antarmuka selain zoom OS (audit U-P2-09).
+    pub(crate) fn adjust_ui_zoom(&mut self, ctx: &egui::Context, delta: f32) {
+        let next = (ctx.pixels_per_point() + delta).clamp(0.8, 1.6);
+        ctx.set_pixels_per_point(next);
+        let persen = (next * 100.0).round() as i32;
+        self.show_toast(format!(
+            "{} {persen}%",
+            tr(self.cfg.language, "Perbesaran antarmuka:")
+        ));
+    }
+
+    /// Mengembalikan perbesaran antarmuka ke 100%.
+    pub(crate) fn reset_ui_zoom(&mut self, ctx: &egui::Context) {
+        ctx.set_pixels_per_point(1.0);
+        self.show_toast(
+            tr(
+                self.cfg.language,
+                "Perbesaran antarmuka dikembalikan ke 100%.",
+            )
+            .to_string(),
+        );
+    }
+
     /// Mengantrekan pemeriksaan metadata online (maks. 10 item) untuk item terpilih atau `NeedsReview`.
     pub(crate) fn batch_lookup_selected_or_needs_review(&mut self) {
         let selected_ids: BTreeSet<String> = self.action_ids().into_iter().collect();
@@ -2228,13 +2254,18 @@ impl SitasiRsApp {
                 .cloned()
                 .collect()
         };
-        let batch: Vec<_> = targets.into_iter().take(10).collect();
+        // Seluruh target diproses; sebelumnya hanya 10 pertama yang diantrekan tanpa penjelasan
+        // (audit U-P2-08). Batas aman tetap ada agar antrean tidak meledak: `MAX_BULK_LOOKUP`.
+        const MAX_BULK_LOOKUP: usize = 200;
+        let total_targets = targets.len();
+        let batch: Vec<_> = targets.into_iter().take(MAX_BULK_LOOKUP).collect();
         if batch.is_empty() {
             self.show_toast(
                 "Tidak ada referensi yang memenuhi syarat untuk lookup massal.".to_string(),
             );
             return;
         }
+        let dilewati = total_targets.saturating_sub(batch.len());
         let creds = self.lookup_creds();
         let count = batch.len();
         for item in batch {
@@ -2251,9 +2282,17 @@ impl SitasiRsApp {
             "lookup",
             &format!("Lookup massal dimulai untuk {count} referensi."),
         );
-        self.show_toast(format!(
-            "{} {count}",
-            tr(self.cfg.language, "Lookup metadata dimulai untuk:"),
-        ));
+        if dilewati > 0 {
+            self.show_toast(format!(
+                "{} {count} ({} {dilewati})",
+                tr(self.cfg.language, "Lookup metadata dimulai untuk:"),
+                tr(self.cfg.language, "melebihi batas, dilewati:"),
+            ));
+        } else {
+            self.show_toast(format!(
+                "{} {count}",
+                tr(self.cfg.language, "Lookup metadata dimulai untuk:"),
+            ));
+        }
     }
 }

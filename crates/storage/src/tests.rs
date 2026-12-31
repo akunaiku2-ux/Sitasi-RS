@@ -787,9 +787,14 @@ fn empty_trash_atomik_dan_tidak_menyisakan_baris_yatim() {
     );
 
     // Lepas penjaga: operasi yang sama kini berhasil seluruhnya.
-    db.conn.execute_batch("DELETE FROM guard_fk;").expect("lepas");
+    db.conn
+        .execute_batch("DELETE FROM guard_fk;")
+        .expect("lepas");
     assert_eq!(db.empty_trash().expect("empty trash"), 2);
-    assert_eq!(db.list_references(ListScope::Trash).expect("akhir").len(), 0);
+    assert_eq!(
+        db.list_references(ListScope::Trash).expect("akhir").len(),
+        0
+    );
     fs::remove_dir_all(&root).ok();
 }
 

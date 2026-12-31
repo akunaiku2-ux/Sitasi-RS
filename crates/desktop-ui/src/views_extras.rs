@@ -627,6 +627,10 @@ impl SitasiRsApp {
                             ("Ctrl+Q", "Keluar sepenuhnya dari aplikasi"),
                             ("← / → / PgUp / PgDn", "Navigasi halaman di Pembaca PDF"),
                             ("Ctrl+= / Ctrl+- / Ctrl+0", "Perbesar / perkecil / reset zoom PDF"),
+                            (
+                                "Ctrl+Shift+= / Ctrl+Shift+- / Ctrl+Shift+0",
+                                "Perbesar / perkecil / reset ukuran teks antarmuka",
+                            ),
                         ];
                         for (keys, desc) in rows {
                             ui.horizontal(|ui| {
