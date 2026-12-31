@@ -286,7 +286,7 @@ impl SitasiRsApp {
             _ => self.current_nav_title(),
         };
         // Judul panel harus mengikuti bahasa antarmuka (audit U-P1-05).
-        let title = tr(lang, title.as_str()).to_string();
+        let title = tr(self.cfg.language, title.as_str()).to_string();
 
         let right_txt = if !self.pdf_import_queue.is_empty() {
             format!(
@@ -523,7 +523,8 @@ impl SitasiRsApp {
 
         let font_title = FontId::proportional(if self.cfg.compact_rows { 12.6 } else { 13.4 });
         let font_meta = FontId::proportional(11.4);
-        let font_badge = FontId::proportional(10.3);
+        // 10,3 px terlalu kecil untuk teks informatif penting (audit U-P1-08).
+        let font_badge = FontId::proportional(11.5);
 
         let mut scroll_area = egui::ScrollArea::vertical()
             .id_salt("sitasi_refs_cards")
@@ -1167,7 +1168,7 @@ impl SitasiRsApp {
                             ui.add(
                                 Label::new(
                                     RichText::new(tr(lang, rd.status_label))
-                                        .size(11.0)
+                                        .size(11.5)
                                         .color(pal.text_main),
                                 )
                                 .truncate()

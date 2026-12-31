@@ -37,7 +37,7 @@ pub fn palette_for(theme: CoreTheme) -> AppPalette {
         CoreTheme::Light => AppPalette {
             bg_main: hex_color(0xFAF9F6),
             bg_sidebar: hex_color(0xF1EFEA),
-            border: hex_color(0x928F89),
+            border: hex_color(0x8B8882),
             row_hover: hex_color(0xE8E5DC),
             text_main: hex_color(0x1C211F),
             text_secondary: hex_color(0x545D59),
@@ -49,7 +49,7 @@ pub fn palette_for(theme: CoreTheme) -> AppPalette {
         CoreTheme::Dark => AppPalette {
             bg_main: hex_color(0x171A19),
             bg_sidebar: hex_color(0x1E2221),
-            border: hex_color(0x5C6864),
+            border: hex_color(0x626F6B),
             row_hover: hex_color(0x262C2A),
             text_main: hex_color(0xDFE4E1),
             text_secondary: hex_color(0x939F9A),
@@ -61,7 +61,7 @@ pub fn palette_for(theme: CoreTheme) -> AppPalette {
         CoreTheme::Sepia => AppPalette {
             bg_main: hex_color(0xF7F3E8),
             bg_sidebar: hex_color(0xEDE7D7),
-            border: hex_color(0x928C7D),
+            border: hex_color(0x86837E),
             row_hover: hex_color(0xE5DCC7),
             text_main: hex_color(0x2B251D),
             text_secondary: hex_color(0x615646),

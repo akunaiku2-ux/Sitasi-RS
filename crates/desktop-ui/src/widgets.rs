@@ -50,6 +50,22 @@ pub(crate) fn ellipsize_text(p: &egui::Painter, text: &str, font: &FontId, max_w
 
 /// Baris menu kustom dengan ikon opsional di kiri, label, dan pintasan di kanan.
 /// Menutup menu induk secara otomatis saat diklik. Mengembalikan `true` saat diklik & aktif.
+/// Cincin fokus keyboard 2 px untuk widget yang dilukis manual.
+///
+/// Tanpa ini pengguna keyboard-saja tidak dapat melihat di mana fokus berada
+/// (WCAG 2.4.7 Focus Visible). Dipanggil oleh seluruh kontrol custom (audit U-P1-06).
+pub(crate) fn paint_focus_ring(ui: &Ui, pal: &AppPalette, resp: &Response) {
+    if !resp.has_focus() {
+        return;
+    }
+    ui.painter().rect_stroke(
+        resp.rect.shrink(1.0),
+        5_u8,
+        Stroke::new(2.0, pal.accent),
+        egui::StrokeKind::Inside,
+    );
+}
+
 pub(crate) fn menu_item(
     ui: &mut Ui,
     pal: &AppPalette,
@@ -107,6 +123,7 @@ pub(crate) fn icon_tool_button(
     };
     let ic = Rect::from_center_size(rect.center(), Vec2::new(16.0, 16.0));
     paint_icon(ui.painter(), ic, icon, color);
+    paint_focus_ring(ui, pal, &resp);
     resp.on_hover_text(tooltip)
 }
 
@@ -175,6 +192,7 @@ pub(crate) fn label_tool_button(
         lg,
         fg,
     );
+    paint_focus_ring(ui, pal, &resp);
     resp
 }
 
@@ -339,9 +357,10 @@ pub(crate) fn section_header(
         fg,
     );
 
+    // Target ketuk minimal 24x24 (WCAG 2.5.8); sebelumnya 22x22 (audit U-P2-02).
     let plus_rect = Rect::from_center_size(
-        Pos2::new(rect.right() - 18.0, rect.center().y),
-        Vec2::new(22.0, 22.0),
+        Pos2::new(rect.right() - 16.0, rect.center().y),
+        Vec2::new(28.0, 28.0),
     );
     let mut plus_clicked = false;
     if plus {
@@ -358,6 +377,7 @@ pub(crate) fn section_header(
         plus_clicked = plus_resp.clicked();
     }
 
+    paint_focus_ring(ui, pal, &resp);
     let row_toggled = resp.clicked()
         && !(plus
             && resp
@@ -460,6 +480,7 @@ pub(crate) fn tree_row(
         );
     }
 
+    paint_focus_ring(ui, pal, &resp);
     let chev_clicked = has_chevron
         && resp.clicked()
         && resp
@@ -795,7 +816,8 @@ pub(crate) fn dialog_header(ui: &mut Ui, pal: &AppPalette, title: &str, open: &m
         ],
         Stroke::new(1.0, pal.border),
     );
-    let close_size = Vec2::new(26.0, 26.0);
+    // Target ketuk minimal 24x24 (WCAG 2.5.8); dinaikkan dari 26 menjadi 28 px.
+    let close_size = Vec2::new(28.0, 28.0);
     let close_rect = Rect::from_center_size(
         Pos2::new(hdr_rect.right() - 20.0, hdr_rect.center().y),
         close_size,

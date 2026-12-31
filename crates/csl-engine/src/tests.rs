@@ -333,7 +333,10 @@ fn xml_escape_membuang_karakter_kendali_ilegal_xml10() {
     assert!(legal.contains('\n') && legal.contains('\t'));
 
     // Escape dasar tetap bekerja.
-    assert_eq!(crate::rich::xml_escape("a & b < c > d \"e\""), "a &amp; b &lt; c &gt; d &quot;e&quot;");
+    assert_eq!(
+        crate::rich::xml_escape("a & b < c > d \"e\""),
+        "a &amp; b &lt; c &gt; d &quot;e&quot;"
+    );
 }
 
 #[test]
@@ -354,5 +357,8 @@ fn rtf_hyperlink_tidak_dapat_merusak_struktur_kontrol() {
         "backslash masih ada di target: {target}"
     );
     assert!(!target.contains('{') && !target.contains('}'));
-    assert!(target.starts_with("https://contoh.test/ab"), "target: {target}");
+    assert!(
+        target.starts_with("https://contoh.test/ab"),
+        "target: {target}"
+    );
 }

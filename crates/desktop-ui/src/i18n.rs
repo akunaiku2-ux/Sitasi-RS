@@ -14,6 +14,7 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Baru Ditambahkan" => "Recently Added",
             "Sampah (Trash)" => "Trash",
             "Pustaka" => "Library",
+            "Memproses…" => "Working…",
             "Retraksi" => "Retracted",
             "Koleksi" => "Collections",
             "Smart Folder" => "Smart Folders",

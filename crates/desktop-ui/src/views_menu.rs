@@ -1748,12 +1748,29 @@ impl SitasiRsApp {
             .layout_no_wrap(right_txt, rfont.clone(), pal.text_secondary);
         let right_w = rg.size().x;
 
-        let status_max_w = (w - right_w - 36.0).max(40.0);
         let sfont = egui::FontId::proportional(11.5);
+        // Status sibuk juga disampaikan sebagai TEKS, bukan hanya warna titik
+        // (WCAG 1.4.1 Use of Color; audit U-P2-13).
+        let mut pesan_x = rect.left() + 17.0;
+        if busy {
+            let bg = ui.painter().layout_no_wrap(
+                tr(lang, "Memproses…").to_string(),
+                sfont.clone(),
+                pal.needs_review,
+            );
+            let lebar = bg.size().x;
+            ui.painter().galley(
+                egui::Pos2::new(pesan_x, cy - bg.size().y * 0.5),
+                bg,
+                pal.needs_review,
+            );
+            pesan_x += lebar + 8.0;
+        }
+        let status_max_w = (rect.right() - right_w - 36.0 - (pesan_x - rect.left())).max(40.0);
         let smsg = ellipsize_text(ui.painter(), &self.status_message, &sfont, status_max_w);
         let sg = ui.painter().layout_no_wrap(smsg, sfont, pal.text_main);
         ui.painter().galley(
-            egui::Pos2::new(rect.left() + 17.0, cy - sg.size().y * 0.5),
+            egui::Pos2::new(pesan_x, cy - sg.size().y * 0.5),
             sg,
             pal.text_main,
         );
@@ -1798,7 +1815,10 @@ impl SitasiRsApp {
             if consume(sc_copy_cit) {
                 self.copy_citation_to_clipboard(ctx);
             }
-            if !ctx.text_edit_focused() {
+            // Jangan mencuri panah atas/bawah saat popup (ComboBox/menu) sedang terbuka
+            // agar satu ketukan tidak memicu dua aksi (audit U-P2-07).
+            let popup_terbuka = ctx.memory(|m| m.any_popup_open());
+            if !ctx.text_edit_focused() && !popup_terbuka {
                 if consume(sc_undo) {
                     self.undo_action();
                 }

@@ -552,7 +552,12 @@ fn trash_references_massal_dipulihkan_dengan_satu_undo() {
     let mut db = LibraryDb::open(&root).expect("open db");
     let mut ids: Vec<String> = Vec::new();
     for i in 0..5 {
-        let mut r = sample_ref(&format!("Massal {i}"), &format!("10.1000/bulk.{i}"), "Sari", 2024);
+        let mut r = sample_ref(
+            &format!("Massal {i}"),
+            &format!("10.1000/bulk.{i}"),
+            "Sari",
+            2024,
+        );
         db.save_reference(&mut r).expect("simpan");
         ids.push(r.id);
     }
@@ -565,7 +570,9 @@ fn trash_references_massal_dipulihkan_dengan_satu_undo() {
     );
     assert_eq!(db.list_references(ListScope::All).expect("list").len(), 0);
     assert_eq!(
-        db.list_references(ListScope::Trash).expect("list trash").len(),
+        db.list_references(ListScope::Trash)
+            .expect("list trash")
+            .len(),
         5
     );
 
@@ -586,7 +593,12 @@ fn restore_references_massal_juga_satu_entri_undo() {
     let mut db = LibraryDb::open(&root).expect("open db");
     let mut ids: Vec<String> = Vec::new();
     for i in 0..3 {
-        let mut r = sample_ref(&format!("Pulih {i}"), &format!("10.1000/restore.{i}"), "Sari", 2025);
+        let mut r = sample_ref(
+            &format!("Pulih {i}"),
+            &format!("10.1000/restore.{i}"),
+            "Sari",
+            2025,
+        );
         db.save_reference(&mut r).expect("simpan");
         ids.push(r.id);
     }

@@ -163,10 +163,7 @@ pub fn spans_to_rtf(spans: &[RichSpan], para: &ParagraphFormatSpec) -> String {
             continue;
         }
         if let Some(url) = sp.link.as_deref().map(str::trim).filter(|u| !u.is_empty()) {
-            let clean_url: String = url
-                .chars()
-                .filter(|c| is_safe_hyperlink_char(*c))
-                .collect();
+            let clean_url: String = url.chars().filter(|c| is_safe_hyperlink_char(*c)).collect();
             out.push_str("{\\field{\\*\\fldinst HYPERLINK \"");
             out.push_str(&clean_url);
             out.push_str("\"}{\\fldrslt ");

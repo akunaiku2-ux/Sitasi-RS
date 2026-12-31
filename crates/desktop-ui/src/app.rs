@@ -2075,6 +2075,20 @@ impl SitasiRsApp {
                 self.ui_center_panel(ui);
             });
 
+        // Latar modal: menangkap seluruh klik di luar dialog sehingga tabel/panel di belakangnya
+        // tidak dapat berubah tanpa sengaja (audit U-P1-07).
+        if self.any_modal_open() {
+            let layar = ctx.viewport_rect();
+            egui::Area::new(egui::Id::unique("sitasi_modal_backdrop"))
+                .order(egui::Order::Middle)
+                .fixed_pos(layar.min)
+                .show(&ctx, |ui| {
+                    let (rect, _) = ui.allocate_exact_size(layar.size(), egui::Sense::click());
+                    ui.painter()
+                        .rect_filled(rect, 0.0, egui::Color32::from_black_alpha(48));
+                });
+        }
+
         self.update_file_drop_overlay(&ctx);
         self.show_manual_add_window(&ctx);
         self.show_quick_picker_window(&ctx);

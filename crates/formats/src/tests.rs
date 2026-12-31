@@ -580,7 +580,12 @@ fn bibtex_field_value_selalu_seimbang_dan_bebas_karakter_kendali() {
     assert!(seimbang.ends_with('}'));
     assert!(seimbang.contains("{COVID-19}"));
 
-    for nilai in ["Rusak } di tengah", "Rusak { di tengah", "}}} banyak", "{{{ banyak"] {
+    for nilai in [
+        "Rusak } di tengah",
+        "Rusak { di tengah",
+        "}}} banyak",
+        "{{{ banyak",
+    ] {
         let hasil = crate::bibtex::format_bibtex_field_value(nilai);
         assert_eq!(
             hasil.matches('{').count(),
