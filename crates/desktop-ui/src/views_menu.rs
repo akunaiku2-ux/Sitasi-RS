@@ -1815,10 +1815,9 @@ impl SitasiRsApp {
             if consume(sc_copy_cit) {
                 self.copy_citation_to_clipboard(ctx);
             }
-            // Jangan mencuri panah atas/bawah saat popup (ComboBox/menu) sedang terbuka
+            // Jangan mencuri panah atas/bawah saat kolom teks difokuskan atau dialog terbuka
             // agar satu ketukan tidak memicu dua aksi (audit U-P2-07).
-            let popup_terbuka = ctx.memory(|m| m.any_popup_open());
-            if !ctx.text_edit_focused() && !popup_terbuka {
+            if !ctx.text_edit_focused() && !self.any_modal_open() {
                 if consume(sc_undo) {
                     self.undo_action();
                 }
@@ -1828,9 +1827,13 @@ impl SitasiRsApp {
                 if ctx.input(|i| i.key_pressed(Key::F5)) {
                     self.refresh_library_view();
                 }
-                if ctx.input(|i| i.key_pressed(Key::ArrowDown)) {
+                // `consume_key` memastikan menu/popup yang sudah menangani panah lebih dulu
+                // (mis. navigasi menu) tidak memicu langkah seleksi kedua (audit U-P2-07).
+                let panah_bawah = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowDown));
+                let panah_atas = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowUp));
+                if panah_bawah {
                     self.step_selection(ctx, 1);
-                } else if ctx.input(|i| i.key_pressed(Key::ArrowUp)) {
+                } else if panah_atas {
                     self.step_selection(ctx, -1);
                 }
                 if ctx.input(|i| i.key_pressed(Key::Enter)) && self.selected_ref.is_some() {

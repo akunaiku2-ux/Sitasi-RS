@@ -457,10 +457,7 @@ impl SitasiRsApp {
             theme: self.cfg.theme,
             compact: self.cfg.compact_rows,
         };
-        let perlu_bangun = self
-            .rows_cache
-            .as_ref()
-            .is_none_or(|(k, _)| *k != kunci);
+        let perlu_bangun = self.rows_cache.as_ref().is_none_or(|(k, _)| *k != kunci);
         if perlu_bangun {
             let data = self.build_rows_data(pal);
             self.rows_cache = Some((kunci, std::sync::Arc::new(data)));
