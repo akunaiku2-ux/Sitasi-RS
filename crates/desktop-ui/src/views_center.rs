@@ -3,7 +3,7 @@
 
 use egui::{Align, Align2, FontId, Label, Layout, Pos2, Rect, RichText, Sense, TextEdit, Ui, Vec2};
 use egui_extras::{Column, TableBuilder};
-use sitasirs_core_model::VerificationStatus;
+use sitasirs_core_model::{UiLanguage, VerificationStatus};
 
 use crate::app::SitasiRsApp;
 use crate::i18n::tr;
@@ -19,7 +19,16 @@ use crate::widgets::{
     primary_button,
 };
 
-struct RowData {
+/// Kunci cache daftar baris: berubah bila data, bahasa, tema, atau kepadatan berubah.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct RowsCacheKey {
+    pub(crate) revision: u64,
+    pub(crate) language: UiLanguage,
+    pub(crate) theme: sitasirs_core_model::Theme,
+    pub(crate) compact: bool,
+}
+
+pub(crate) struct RowData {
     id: String,
     title: String,
     authors: String,
@@ -436,6 +445,32 @@ impl SitasiRsApp {
         );
     }
 
+    /// Mengembalikan daftar baris siap-render; dibangun **hanya** ketika data berubah.
+    ///
+    /// Sebelumnya `build_rows_data()` dipanggil setiap frame untuk seluruh referensi
+    /// (lengkap dengan beberapa alokasi `String` per baris), sehingga virtualisasi pelukisan
+    /// tidak memberi manfaat nyata (audit U-P1-02).
+    fn ensure_rows_cache(&mut self, pal: &AppPalette) -> std::sync::Arc<Vec<RowData>> {
+        let kunci = RowsCacheKey {
+            revision: self.rows_revision,
+            language: self.cfg.language,
+            theme: self.cfg.theme,
+            compact: self.cfg.compact_rows,
+        };
+        let perlu_bangun = self
+            .rows_cache
+            .as_ref()
+            .is_none_or(|(k, _)| *k != kunci);
+        if perlu_bangun {
+            let data = self.build_rows_data(pal);
+            self.rows_cache = Some((kunci, std::sync::Arc::new(data)));
+        }
+        match &self.rows_cache {
+            Some((_, arc)) => std::sync::Arc::clone(arc),
+            None => std::sync::Arc::new(Vec::new()),
+        }
+    }
+
     fn build_rows_data(&self, pal: &AppPalette) -> Vec<RowData> {
         let lang = self.cfg.language;
         self.visible_refs
@@ -503,7 +538,7 @@ impl SitasiRsApp {
     }
 
     fn render_refs_cards(&mut self, ui: &mut Ui, pal: &AppPalette) {
-        let rows_data = self.build_rows_data(pal);
+        let rows_data = self.ensure_rows_cache(pal);
         let is_trash_nav = matches!(self.nav, NavSelection::Trash);
         let active_col_id = match &self.nav {
             NavSelection::Collection(c) => Some(c.clone()),
@@ -1025,7 +1060,7 @@ impl SitasiRsApp {
     }
 
     fn render_refs_table(&mut self, ui: &mut Ui, pal: &AppPalette) {
-        let rows_data = self.build_rows_data(pal);
+        let rows_data = self.ensure_rows_cache(pal);
 
         let is_trash_nav = matches!(self.nav, NavSelection::Trash);
         let active_col_id = match &self.nav {

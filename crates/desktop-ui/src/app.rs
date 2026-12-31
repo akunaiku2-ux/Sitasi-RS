@@ -91,6 +91,17 @@ pub struct SitasiRsApp {
     pub(crate) settings_epoch: u32,
     pub(crate) settings_draft: AppConfig,
     pub(crate) status_message: String,
+    /// Kapan `status_message` terakhir berubah (audit U-P2-03: pesan harus kedaluwarsa).
+    pub(crate) status_message_at: std::time::Instant,
+    /// Salinan pesan terakhir yang sudah dicatat waktunya.
+    pub(crate) status_message_seen: String,
+    /// Cache daftar baris panel tengah + revisi data (audit U-P1-02).
+    pub(crate) rows_cache: Option<(
+        crate::views_center::RowsCacheKey,
+        std::sync::Arc<Vec<crate::views_center::RowData>>,
+    )>,
+    /// Dinaikkan setiap data tampilan berubah sehingga cache baris otomatis tidak valid.
+    pub(crate) rows_revision: u64,
 
     pub(crate) show_left_panel: bool,
     pub(crate) show_right_panel: bool,
@@ -278,6 +289,10 @@ impl SitasiRsApp {
             settings_open: false,
             settings_epoch: 0,
             status_message: warn_cfg.unwrap_or_else(|| "SitasiRS siap digunakan.".to_string()),
+            status_message_at: std::time::Instant::now(),
+            status_message_seen: String::new(),
+            rows_cache: None,
+            rows_revision: 0,
             show_left_panel: init_show_left,
             show_right_panel: init_show_right,
             list_view_mode: init_list_mode,
@@ -451,6 +466,7 @@ impl SitasiRsApp {
     }
 
     pub(crate) fn recompute_visible(&mut self) {
+        self.rows_revision = self.rows_revision.wrapping_add(1);
         let mut items = filter_references_local(&self.scope_refs, &self.search_query);
         let wanted_verif = match self.status_filter {
             StatusFilter::All => None,
@@ -1947,6 +1963,18 @@ impl SitasiRsApp {
             ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(lvl));
             self.picker_level_synced = self.picker_open;
             ctx.request_repaint();
+        }
+
+        // Pesan status tidak boleh bertahan selamanya: catat waktu perubahan lalu buang
+        // setelah 12 detik agar status bar tidak menampilkan keadaan lama (audit U-P2-03).
+        if self.status_message != self.status_message_seen {
+            self.status_message_seen.clone_from(&self.status_message);
+            self.status_message_at = std::time::Instant::now();
+        } else if !self.status_message.is_empty()
+            && self.status_message_at.elapsed().as_secs_f32() > 12.0
+        {
+            self.status_message.clear();
+            self.status_message_seen.clear();
         }
 
         self.handle_worker_events();

@@ -326,7 +326,8 @@ fn xml_escape_membuang_karakter_kendali_ilegal_xml10() {
         );
     }
     assert!(hasil.contains('A') && hasil.contains('H'));
-    assert!(!hasil.contains('G'), "\u{7F} tidak diharapkan ikut");
+    // `\u{7F}` (DEL) masih termasuk rentang legal XML 1.0 (#x20-#xD7FF), jadi dipertahankan.
+    assert!(hasil.contains('\u{7F}'), "DEL legal XML 1.0 dan harus dipertahankan");
 
     // Spasi, tab, dan newline tetap legal.
     let legal = crate::rich::xml_escape("baris1\nbaris2\ttab");
