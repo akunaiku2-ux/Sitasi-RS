@@ -80,7 +80,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core.log"
+          cargo clippy --locked --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core.log"
 
       - name: Clippy all core crates keep-going (diagnostic discovery; clippy_core gate remains exact)
         id: clippy_core_keepgoing
@@ -90,7 +90,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets --keep-going -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core_keepgoing.log"
+          cargo clippy --locked --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets --keep-going -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core_keepgoing.log"
 
 
       - name: Enforce job gate (all required CI checks must pass)
@@ -241,7 +241,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo test --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui 2>&1 | tee "${LOG_DIR}/test_core.log"
+          cargo test --locked --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui 2>&1 | tee "${LOG_DIR}/test_core.log"
 
       - name: Also run clippy on core crates with -D warnings
         id: clippy_core_on_test
@@ -261,7 +261,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo test --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --no-fail-fast 2>&1 | tee "${LOG_DIR}/test_core_keepgoing.log"
+          cargo test --locked --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --no-fail-fast 2>&1 | tee "${LOG_DIR}/test_core_keepgoing.log"
 
 
       - name: Clippy core crates keep-going (diagnostic discovery)
@@ -272,7 +272,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets --keep-going -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core_kg2.log"
+          cargo clippy --locked --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets --keep-going -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core_kg2.log"
 
 
       - name: Enforce job gate (all required CI checks must pass)
@@ -451,7 +451,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_win.log"
+          cargo clippy --locked --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_win.log"
 
       - name: Clippy entire workspace keep-going on Windows MSVC (diagnostic discovery)
         id: clippy_win_keepgoing
@@ -461,7 +461,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc --keep-going -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_win_keepgoing.log"
+          cargo clippy --locked --workspace --all-targets --target x86_64-pc-windows-msvc --keep-going -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_win_keepgoing.log"
 
 
       - name: Run entire workspace test suite on Windows MSVC
@@ -472,7 +472,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo test --workspace --target x86_64-pc-windows-msvc 2>&1 | tee "${LOG_DIR}/test_win.log"
+          cargo test --locked --workspace --target x86_64-pc-windows-msvc 2>&1 | tee "${LOG_DIR}/test_win.log"
 
       - name: Build release desktop binary SitasiRS.exe
         id: build_release
@@ -482,7 +482,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo build --release --package sitasirs-desktop-ui --target x86_64-pc-windows-msvc 2>&1 | tee "${LOG_DIR}/build_release.log"
+          cargo build --locked --release --package sitasirs-desktop-ui --target x86_64-pc-windows-msvc 2>&1 | tee "${LOG_DIR}/build_release.log"
 
       - name: Headless smoke test (--version, --self-check tanpa DLL, portable ./data/)
         id: smoke

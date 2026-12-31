@@ -84,7 +84,9 @@ Seluruh proses format, *linting*, pengujian otomatis, audit lisensi & kerentanan
 
 - `cargo fmt --all -- --check`
 - `cargo clippy --workspace --all-targets -- -D warnings`
-- `cargo test --workspace` (termasuk pengujian antarmuka headless)
+- `cargo test --workspace` pada `windows-latest` (seluruh crate, termasuk `desktop-ui` headless & `word-bridge-win`) dan
+  `cargo test --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui` pada `ubuntu-latest`
+  (crate inti saja — dua crate Windows-only tidak diuji di Linux)
 - `cargo deny check` & pemeriksaan repositori `verify_rust_only`
 - Smoke test `SitasiRS.exe --version` & `SitasiRS.exe --self-check` tanpa `.dll` eksternal
 - Pengemasan arsip portabel 6 berkas: `SitasiRS.exe`, `PORTABLE_MODE.txt`, `README_PORTABLE.txt`, `THIRD_PARTY_NOTICES.md`, `LICENSE-MIT`, dan `LICENSE-APACHE`

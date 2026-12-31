@@ -741,3 +741,78 @@ fn merge_references_menyegarkan_fts_referensi_hasil_gabung() {
     assert_eq!(hits[0].id, a.id);
     fs::remove_dir_all(&root).ok();
 }
+
+// ---------------------------------------------------------------------------
+// Audit A-P0-02 & A-P0-04: atomisitas Empty Trash dan FTS saat lampiran dilepas.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn empty_trash_atomik_dan_tidak_menyisakan_baris_yatim() {
+    let root = temp_root("empty-trash-atomik");
+    let mut db = LibraryDb::open(&root).expect("open db");
+    let mut ids = Vec::new();
+    for i in 0..2 {
+        let mut r = sample_ref(
+            &format!("Sampah {i}"),
+            &format!("10.1000/trash.{i}"),
+            "Sari",
+            2024,
+        );
+        db.save_reference(&mut r).expect("simpan");
+        db.trash_reference(&r.id).expect("trash");
+        ids.push(r.id);
+    }
+
+    // Penjaga FK `ON DELETE RESTRICT` memaksa DELETE gagal di tengah transaksi.
+    db.conn
+        .execute_batch(
+            "CREATE TABLE guard_fk (rid TEXT REFERENCES \"references\"(id) ON DELETE RESTRICT);",
+        )
+        .expect("tabel penjaga");
+    db.conn
+        .execute(
+            "INSERT INTO guard_fk (rid) VALUES (?1)",
+            rusqlite::params![ids[0]],
+        )
+        .expect("isi penjaga");
+
+    assert!(
+        db.empty_trash().is_err(),
+        "Empty Trash harus melaporkan galat bila DELETE gagal"
+    );
+    assert_eq!(
+        db.list_references(ListScope::Trash).expect("trash").len(),
+        2,
+        "kegagalan harus di-rollback penuh (tidak ada penghapusan sebagian)"
+    );
+
+    // Lepas penjaga: operasi yang sama kini berhasil seluruhnya.
+    db.conn.execute_batch("DELETE FROM guard_fk;").expect("lepas");
+    assert_eq!(db.empty_trash().expect("empty trash"), 2);
+    assert_eq!(db.list_references(ListScope::Trash).expect("akhir").len(), 0);
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn remove_attachment_menyegarkan_indeks_pencarian() {
+    let root = temp_root("hapus-lampiran-fts");
+    let mut db = LibraryDb::open(&root).expect("open db");
+    let mut r = sample_ref("Referensi dengan PDF", "10.1000/rmatt.1", "Sari", 2024);
+    db.save_reference(&mut r).expect("simpan");
+    let pdf = root.join("lampiran.pdf");
+    fs::write(&pdf, b"%PDF-1.4\ntes").expect("pdf");
+    let att = db
+        .attach_pdf_from_disk(&r.id, &pdf, false, Some(3), false)
+        .expect("attach");
+    db.set_attachment_extracted_text(&att.id, "xyzzyquaternion kata unik di dalam pdf")
+        .expect("teks");
+    assert_eq!(db.search("xyzzyquaternion", 10).expect("sebelum").len(), 1);
+
+    db.remove_attachment(&att.id).expect("lepas lampiran");
+    assert_eq!(
+        db.search("xyzzyquaternion", 10).expect("sesudah").len(),
+        0,
+        "indeks FTS harus ikut bersih setelah lampiran dilepas"
+    );
+    fs::remove_dir_all(&root).ok();
+}

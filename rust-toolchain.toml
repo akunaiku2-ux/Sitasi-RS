@@ -1,0 +1,8 @@
+# Toolchain kanonik repo (audit A-P5-02).
+# `stable` + komponen wajib memastikan `cargo fmt`/`clippy` selalu tersedia di runner maupun mesin lokal,
+# sehingga `cargo fmt --check` dan `clippy -D warnings` di CI tidak pernah "dilewati diam-diam".
+# MSRV crate tetap dideklarasikan di `rust-version` setiap `Cargo.toml` (workspace: 1.95).
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
+profile = "minimal"
