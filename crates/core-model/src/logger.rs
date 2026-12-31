@@ -195,9 +195,15 @@ mod tests {
             "tok-lain",
             "admin@situs.test",
         ] {
-            assert!(!clean.contains(bocor), "nilai rahasia {bocor} bocor di: {clean}");
+            assert!(
+                !clean.contains(bocor),
+                "nilai rahasia {bocor} bocor di: {clean}"
+            );
         }
-        assert!(clean.contains("count=7"), "nilai non-rahasia harus utuh: {clean}");
+        assert!(
+            clean.contains("count=7"),
+            "nilai non-rahasia harus utuh: {clean}"
+        );
     }
 
     #[test]

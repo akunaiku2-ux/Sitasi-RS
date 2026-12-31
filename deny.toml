@@ -16,7 +16,17 @@ unsound = "all"
 # sudah di-upgrade ke quick-xml 0.41.0 yang ter-patch. citationberg hanya mem-parsing XML gaya CSL bawaan repo ini
 # (berkas assets/csl/*.csl & assets/locales/*.xml yang berada di bawah kendali kita) dan berkas .csl lokal yang
 # sengaja dipilih pengguna dari disk (bukan input jaringan). Hapus ignore ini saat citationberg meng-upgrade quick-xml >=0.41.0.
-ignore = ["RUSTSEC-2026-0194", "RUSTSEC-2026-0195"]
+#
+# RUSTSEC-2024-0436 (`paste` 1.0.15): crate diarsipkan dtolnay; hanya dipakai makro build-time oleh
+#   rantai `png`/`image` (tidak ada kode berjalan, tidak memproses input pengguna). Tinjau ulang 2026-06.
+# RUSTSEC-2024-0449 (`unsafe-libyaml` 0.2.11): diarsipkan; dipakai `serde_yaml` hanya untuk membaca
+#   berkas aset internal repo (bukan input jaringan). Tinjau ulang 2026-06.
+ignore = [
+    { id = "RUSTSEC-2026-0194", reason = "quick-xml 0.38 via citationberg: hanya mem-parsing CSL/locale internal repo" },
+    { id = "RUSTSEC-2026-0195", reason = "quick-xml 0.38 via citationberg: hanya mem-parsing CSL/locale internal repo" },
+    { id = "RUSTSEC-2024-0436", reason = "paste: makro build-time (png/image), tidak ada kode berjalan; crate diarsipkan" },
+    { id = "RUSTSEC-2024-0449", reason = "unsafe-libyaml via serde_yaml: hanya membaca aset internal, bukan input jaringan" },
+]
 
 [licenses]
 confidence-threshold = 0.8

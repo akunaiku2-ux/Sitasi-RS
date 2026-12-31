@@ -34,18 +34,25 @@ pub(crate) fn ellipsize_text(p: &egui::Painter, text: &str, font: &FontId, max_w
     }
     let ell = "…";
     let ew = text_width(p, ell, font);
-    let mut acc = String::new();
-    for ch in text.chars() {
-        let next_len = text_width(p, &format!("{acc}{ch}"), font);
-        if next_len + ew > max_w {
-            break;
+    // Pencarian biner pada batas karakter: O(log n) pengukuran teks, bukan O(n²) seperti
+    // versi lama yang melayout ulang seluruh awalan untuk setiap karakter (audit U-P2-06).
+    let batas: Vec<usize> = text.char_indices().map(|(i, _)| i).collect();
+    let mut lo = 0_usize;
+    let mut hi = batas.len();
+    while lo < hi {
+        let mid = (lo + hi).div_ceil(2);
+        let end = batas.get(mid).copied().unwrap_or(text.len());
+        if text_width(p, &text[..end], font) + ew <= max_w {
+            lo = mid;
+        } else {
+            hi = mid - 1;
         }
-        acc.push(ch);
     }
-    while !acc.is_empty() && text_width(p, &format!("{acc}{ell}"), font) > max_w {
-        acc.pop();
-    }
-    format!("{acc}{ell}")
+    let end = batas.get(lo).copied().unwrap_or(text.len());
+    let mut hasil = String::with_capacity(end + ell.len());
+    hasil.push_str(text.get(..end).unwrap_or(""));
+    hasil.push_str(ell);
+    hasil
 }
 
 /// Baris menu kustom dengan ikon opsional di kiri, label, dan pintasan di kanan.
