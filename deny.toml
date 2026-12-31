@@ -6,8 +6,11 @@ all-features = false
 yanked = "warn"
 # Scope::Workspace pada cargo-deny 0.22 hanya melaporkan advisory unmaintained/unsound untuk
 # paket yang bergantung pada crate workspace (yaitu crate workspace itu sendiri), bukan dependensi transitif.
-unmaintained = "workspace"
-unsound = "workspace"
+# `all` = periksa crate workspace DAN seluruh dependensi transitif (audit A-P1-03).
+# Sebelumnya `workspace` hanya memeriksa crate workspace itu sendiri sehingga crate
+# terbengkalai di pohon dependensi lolos tanpa terlihat.
+unmaintained = "all"
+unsound = "all"
 # Transitive via hayagriva 0.10.1 -> citationberg 0.7.0 (mem-pin quick-xml "^0.38.1"; tidak ada rilis 0.38.x yang di-patch).
 # Seluruh parser XML milik SitasiRS sendiri (net-lookup untuk HTTP metadata publik & word-protocol untuk .docx)
 # sudah di-upgrade ke quick-xml 0.41.0 yang ter-patch. citationberg hanya mem-parsing XML gaya CSL bawaan repo ini

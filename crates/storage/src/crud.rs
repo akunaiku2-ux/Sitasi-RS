@@ -456,11 +456,14 @@ impl LibraryDb {
     /// Pencarian FTS5 (`references_fts`) untuk judul, penulis, abstrak, jurnal, DOI, citekey, tag, catatan, dan teks PDF.
     /// Semua kata pengguna di-escape aman ke tanda kutip ganda (`"kata"*`) sehingga karakter seperti `(` atau `"` tidak memicu error FTS5.
     pub fn search(&self, query: &str, limit: usize) -> Result<Vec<Reference>, StorageError> {
+        let limit_i64 = i64::try_from(limit).unwrap_or(500).clamp(1, 100_000);
         let q = query.trim();
         if q.is_empty() {
-            return self.list_references(ListScope::All);
+            // Kueri kosong tidak boleh memindai/mengembalikan seluruh pustaka (audit A-P2-05).
+            let mut semua = self.list_references(ListScope::All)?;
+            semua.truncate(usize::try_from(limit_i64).unwrap_or(500));
+            return Ok(semua);
         }
-        let limit_i64 = i64::try_from(limit).unwrap_or(500).clamp(1, 100_000);
         // Prioritas bila input adalah DOI persis.
         if let Some(doi) = sitasirs_id_norm::normalize_doi(q) {
             let by_doi = self.list_by_exact_doi(&doi)?;
@@ -1203,6 +1206,9 @@ impl LibraryDb {
             params![now_iso8601(), merge_id],
         )?;
         tx_refresh_fts(&tx, merge_id)?;
+        // Metadata `keep_id` berubah karena penggabungan: indeks FTS-nya juga harus disegarkan
+        // agar pencarian tidak menunjuk judul/abstrak lama (audit A-P2-08).
+        tx_refresh_fts(&tx, keep_id)?;
         tx.commit()?;
         Ok(())
     }

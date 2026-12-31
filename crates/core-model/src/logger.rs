@@ -117,7 +117,7 @@ pub fn redact_secrets(input: &str) -> String {
     let mut out = input.to_string();
     out = redact_after_token(&out, "Bearer ");
     for key in SENSITIVE_KEYS {
-        for (prefix, suffix) in [("", "="), ("", ": "), ("\"", "\":")] {
+        for (prefix, suffix) in [("", "="), ("", ": "), ("", ":"), ("\"", "\":")] {
             let needle = format!("{prefix}{key}{suffix}");
             out = redact_after_token(&out, &needle);
         }
@@ -188,7 +188,13 @@ mod tests {
             "count=7"
         );
         let clean = redact_secrets(raw);
-        for bocor in ["json-secret", "a@b.test", "hunter2", "tok-lain", "admin@situs.test"] {
+        for bocor in [
+            "json-secret",
+            "a@b.test",
+            "hunter2",
+            "tok-lain",
+            "admin@situs.test",
+        ] {
             assert!(!clean.contains(bocor), "nilai rahasia {bocor} bocor di: {clean}");
         }
         assert!(clean.contains("count=7"), "nilai non-rahasia harus utuh: {clean}");

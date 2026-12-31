@@ -666,14 +666,20 @@ fn purge_references_massal_dan_pemindaian_berkas_yatim() {
             .expect("attach");
         ids.push(r.id);
     }
-    let known = db.attachments_for(&ids[0]).expect("atts")[0].relative_path.clone();
+    let known = db.attachments_for(&ids[0]).expect("atts")[0]
+        .relative_path
+        .clone();
     let orphan_dir = root.join("pdfs").join("1999");
     fs::create_dir_all(&orphan_dir).expect("dir yatim");
     let orphan_file = orphan_dir.join("yatim.pdf");
     fs::write(&orphan_file, b"%PDF-1.7\n").expect("tulis yatim");
 
     let orphans = db.find_orphan_attachment_files().expect("pindai");
-    assert_eq!(orphans.len(), 1, "hanya berkas tanpa baris attachments: {orphans:?}");
+    assert_eq!(
+        orphans.len(),
+        1,
+        "hanya berkas tanpa baris attachments: {orphans:?}"
+    );
     assert_eq!(orphans[0], orphan_file);
     assert!(
         !orphans.contains(&root.join(&known)),
@@ -681,9 +687,57 @@ fn purge_references_massal_dan_pemindaian_berkas_yatim() {
     );
 
     let files = db.purge_references(&ids).expect("purge massal");
-    assert_eq!(files.len(), 1, "dua referensi memakai satu berkas yang sama");
+    assert_eq!(
+        files.len(),
+        1,
+        "dua referensi memakai satu berkas yang sama"
+    );
     for f in files {
         let _ = fs::remove_file(f);
     }
+    fs::remove_dir_all(&root).ok();
+}
+
+// ---------------------------------------------------------------------------
+// Audit A-P2-05 & A-P2-08: limit kueri kosong dan sinkronisasi FTS saat merge.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn search_kueri_kosong_menghormati_limit() {
+    let root = temp_root("search-limit");
+    let mut db = LibraryDb::open(&root).expect("open db");
+    for i in 0..5 {
+        let mut r = sample_ref(
+            &format!("Entri Kosong {i}"),
+            &format!("10.1000/kosong.{i}"),
+            "Sari",
+            2024,
+        );
+        db.save_reference(&mut r).expect("simpan");
+    }
+    assert_eq!(
+        db.search("", 2).expect("kueri kosong").len(),
+        2,
+        "kueri kosong harus mengikuti limit, bukan mengembalikan seluruh pustaka"
+    );
+    assert_eq!(db.search("   ", 3).expect("kueri spasi").len(), 3);
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn merge_references_menyegarkan_fts_referensi_hasil_gabung() {
+    let root = temp_root("merge-fts");
+    let mut db = LibraryDb::open(&root).expect("open db");
+    let mut a = sample_ref("Judul Tanpa Abstrak", "10.1000/mf.1", "Sari", 2024);
+    db.save_reference(&mut a).expect("simpan a");
+    let mut b = sample_ref("Judul Kedua", "10.1000/mf.2", "Sari", 2024);
+    b.abstract_text = "kataunik abstrak penggabungan".to_string();
+    db.save_reference(&mut b).expect("simpan b");
+    assert_eq!(db.search("kataunik", 10).expect("sebelum merge").len(), 1);
+
+    db.merge_references(&a.id, &b.id).expect("merge");
+    let hits = db.search("kataunik", 10).expect("sesudah merge");
+    assert_eq!(hits.len(), 1, "hasil gabung harus tetap dapat ditemukan");
+    assert_eq!(hits[0].id, a.id);
     fs::remove_dir_all(&root).ok();
 }

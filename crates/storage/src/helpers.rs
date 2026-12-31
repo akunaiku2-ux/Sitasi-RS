@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
+use rusqlite::{Connection, OptionalExtension, Row, Transaction, params, params_from_iter};
 use serde::{Deserialize, Serialize};
 use sitasirs_core_model::{
     Attachment, Author, AuthorRole, ItemType, MetadataSource, Note, ReadingStatus, Reference,
@@ -136,43 +136,55 @@ pub(crate) fn hydrate_references(
     if refs.is_empty() {
         return Ok(());
     }
+    // Hanya baris milik referensi yang diminta, bukan seluruh tabel authors/tags
+    // (audit A-P2-02). Dipecah per 400 id agar tetap di bawah batas parameter SQLite.
+    let ids: Vec<String> = refs.iter().map(|r| r.id.clone()).collect();
     let mut authors_map: HashMap<String, Vec<Author>> = HashMap::with_capacity(refs.len());
-    {
-        let mut stmt = conn.prepare(
-            "SELECT reference_id, family_name, given_name, suffix, literal_name, is_single_name, role FROM reference_authors ORDER BY position ASC, rowid ASC",
-        )?;
-        let rows = stmt.query_map([], |row| {
-            let lit: Option<String> = row.get(4)?;
-            let single: i64 = row.get(5)?;
-            let role_str: String = row.get(6)?;
-            Ok((
-                row.get::<_, String>(0)?,
-                Author {
-                    family_name: row.get(1)?,
-                    given_name: row.get(2)?,
-                    suffix: row.get(3)?,
-                    literal_name: lit,
-                    is_single_name: single != 0,
-                    role: AuthorRole::from_str_opt(&role_str).unwrap_or_default(),
-                },
-            ))
-        })?;
-        for r in rows {
-            let (ref_id, author) = r?;
-            authors_map.entry(ref_id).or_default().push(author);
-        }
-    }
     let mut tags_map: HashMap<String, Vec<String>> = HashMap::with_capacity(refs.len());
-    {
-        let mut stmt = conn.prepare(
-            "SELECT rt.reference_id, t.name FROM reference_tags rt JOIN tags t ON t.id = rt.tag_id ORDER BY t.name COLLATE NOCASE",
-        )?;
-        let rows = stmt.query_map([], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-        })?;
-        for r in rows {
-            let (ref_id, name) = r?;
-            tags_map.entry(ref_id).or_default().push(name);
+    for chunk in ids.chunks(400) {
+        let placeholders = vec!["?"; chunk.len()].join(",");
+        let authors_sql = format!(
+            "SELECT reference_id, family_name, given_name, suffix, literal_name, is_single_name, role \
+             FROM reference_authors WHERE reference_id IN ({placeholders}) \
+             ORDER BY position ASC, rowid ASC"
+        );
+        {
+            let mut stmt = conn.prepare(&authors_sql)?;
+            let rows = stmt.query_map(params_from_iter(chunk.iter()), |row| {
+                let lit: Option<String> = row.get(4)?;
+                let single: i64 = row.get(5)?;
+                let role_str: String = row.get(6)?;
+                Ok((
+                    row.get::<_, String>(0)?,
+                    Author {
+                        family_name: row.get(1)?,
+                        given_name: row.get(2)?,
+                        suffix: row.get(3)?,
+                        literal_name: lit,
+                        is_single_name: single != 0,
+                        role: AuthorRole::from_str_opt(&role_str).unwrap_or_default(),
+                    },
+                ))
+            })?;
+            for r in rows {
+                let (ref_id, author) = r?;
+                authors_map.entry(ref_id).or_default().push(author);
+            }
+        }
+        let tags_sql = format!(
+            "SELECT rt.reference_id, t.name FROM reference_tags rt \
+             JOIN tags t ON t.id = rt.tag_id WHERE rt.reference_id IN ({placeholders}) \
+             ORDER BY t.name COLLATE NOCASE"
+        );
+        {
+            let mut stmt = conn.prepare(&tags_sql)?;
+            let rows = stmt.query_map(params_from_iter(chunk.iter()), |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })?;
+            for r in rows {
+                let (ref_id, name) = r?;
+                tags_map.entry(ref_id).or_default().push(name);
+            }
         }
     }
     for r in refs.iter_mut() {

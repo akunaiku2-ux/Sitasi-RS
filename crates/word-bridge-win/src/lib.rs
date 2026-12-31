@@ -296,7 +296,8 @@ impl WordDocumentPort for WordBridge {
         #[cfg(windows)]
         {
             let t = text.to_string();
-            self.inner.run_sync_once(move |s| s.insert_text_at_selection(&t))
+            self.inner
+                .run_sync_once(move |s| s.insert_text_at_selection(&t))
         }
         #[cfg(not(windows))]
         {
@@ -421,7 +422,8 @@ impl WordDocumentPort for WordBridge {
         #[cfg(windows)]
         {
             let p = dest_path.to_path_buf();
-            self.inner.run_sync_once(move |s| s.export_clean_docx_to(&p))
+            self.inner
+                .run_sync_once(move |s| s.export_clean_docx_to(&p))
         }
         #[cfg(not(windows))]
         {

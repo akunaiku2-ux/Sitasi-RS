@@ -21,7 +21,13 @@ pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), ModelError> {
         || "output".to_string(),
         |s| s.to_string_lossy().into_owned(),
     );
-    let tmp_path = parent.join(format!("{file_name}.tmp"));
+    // Nama sementara unik per penulisan (PID + nonce) agar dua proses serentak tidak saling
+    // menimpa berkas `.tmp` (audit A-P2-11).
+    let tmp_path = parent.join(format!(
+        ".{file_name}.{}.{}.tmp",
+        std::process::id(),
+        crate::generate_short_id()
+    ));
 
     let write_result = (|| -> Result<(), ModelError> {
         let mut opts = OpenOptions::new();
@@ -98,7 +104,10 @@ mod izin_berkas_tests {
         let target = dir.join("config.toml");
         atomic_write_text(&target, "tema = 'light'\n").expect("tulis");
         let mode = fs::metadata(&target).expect("meta").permissions().mode() & 0o777;
-        assert_eq!(mode, 0o600, "berkas data pengguna harus 0600, bukan {mode:o}");
+        assert_eq!(
+            mode, 0o600,
+            "berkas data pengguna harus 0600, bukan {mode:o}"
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 }

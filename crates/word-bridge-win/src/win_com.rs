@@ -290,11 +290,7 @@ impl StaBridgeHandle {
         self.run_sync_with(crate::RetryPolicy::once(), f)
     }
 
-    fn run_sync_with<R, F>(
-        &self,
-        policy: crate::RetryPolicy,
-        mut f: F,
-    ) -> Result<R, WordPortError>
+    fn run_sync_with<R, F>(&self, policy: crate::RetryPolicy, mut f: F) -> Result<R, WordPortError>
     where
         R: Send + 'static,
         F: FnMut(&mut ComSession) -> Result<R, WordPortError> + Send + 'static,
