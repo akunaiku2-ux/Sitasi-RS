@@ -56,7 +56,7 @@ impl SitasiRsApp {
                         let (tog_lib, _) = section_header(
                             ui,
                             &pal,
-                            "Pustaka",
+                            tr(lang, "Pustaka"),
                             self.sidebar_sec_library,
                             false,
                         );
@@ -68,7 +68,7 @@ impl SitasiRsApp {
                                 ui,
                                 &pal,
                                 IconKind::Library,
-                                "Semua Referensi",
+                                tr(lang, "Semua Referensi"),
                                 &self.total_active_count.to_string(),
                                 NavSelection::All,
                             );
@@ -76,7 +76,7 @@ impl SitasiRsApp {
                                 ui,
                                 &pal,
                                 IconKind::Inbox,
-                                "Belum Dikoleksikan",
+                                tr(lang, "Belum Dikoleksikan"),
                                 &self.unfiled_count.to_string(),
                                 NavSelection::Unfiled,
                             );
@@ -84,7 +84,7 @@ impl SitasiRsApp {
                                 ui,
                                 &pal,
                                 IconKind::Clock,
-                                "Terakhir Ditambahkan",
+                                tr(lang, "Terakhir Ditambahkan"),
                                 "",
                                 NavSelection::Recent,
                             );
@@ -94,7 +94,7 @@ impl SitasiRsApp {
                                 0,
                                 IconKind::ShieldAlert,
                                 pal.text_secondary,
-                                "Retraksi & Peringatan",
+                                tr(lang, "Retraksi & Peringatan"),
                                 "",
                                 matches!(self.nav, NavSelection::Retractions),
                                 false,
@@ -107,7 +107,7 @@ impl SitasiRsApp {
                                 ui,
                                 &pal,
                                 IconKind::Trash,
-                                "Sampah",
+                                tr(lang, "Sampah"),
                                 &self.trash_count.to_string(),
                                 NavSelection::Trash,
                             );
@@ -119,7 +119,7 @@ impl SitasiRsApp {
                         let (tog_col, plus_col) = section_header(
                             ui,
                             &pal,
-                            "Koleksi",
+                            tr(lang, "Koleksi"),
                             self.sidebar_sec_collections,
                             true,
                         );
@@ -281,7 +281,7 @@ impl SitasiRsApp {
                         let (tog_sf, add_sf) = section_header(
                             ui,
                             &pal,
-                            "Smart Folder",
+                            tr(lang, "Smart Folder"),
                             self.sidebar_sec_smart,
                             true,
                         );
@@ -374,7 +374,7 @@ impl SitasiRsApp {
                         if !self.tags.is_empty() {
                             ui.add_space(4.0);
                             let (tog_tag, _) =
-                                section_header(ui, &pal, "Tag", self.sidebar_sec_tags, false);
+                                section_header(ui, &pal, tr(lang, "Tag"), self.sidebar_sec_tags, false);
                             if tog_tag {
                                 self.sidebar_sec_tags = !self.sidebar_sec_tags;
                             }
@@ -459,7 +459,7 @@ impl SitasiRsApp {
         ui.painter().text(
             Pos2::new(rect.left() + 27.0, rect.top() + 18.0),
             Align2::LEFT_CENTER,
-            "Integrasi Microsoft Word",
+            tr(self.cfg.language, "Integrasi Microsoft Word"),
             FontId::proportional(12.0),
             pal.text_main,
         );

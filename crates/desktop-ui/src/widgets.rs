@@ -494,7 +494,7 @@ fn rel_lum(c: Color32) -> f32 {
     0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
 }
 
-fn contrast_ratio(a: Color32, b: Color32) -> f32 {
+pub(crate) fn contrast_ratio(a: Color32, b: Color32) -> f32 {
     let la = rel_lum(a);
     let lb = rel_lum(b);
     let hi = if la > lb { la } else { lb };

@@ -196,7 +196,7 @@ impl SitasiRsApp {
             ui.horizontal(|ui| {
                 paint_status_dot(ui, verification_color(&pal, &r), 4.5);
                 let st = if retracted {
-                    "Retraksi"
+                    tr(lang, "Retraksi")
                 } else {
                     tr(lang, verification_status_label(&r))
                 };

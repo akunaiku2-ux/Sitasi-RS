@@ -206,7 +206,10 @@ impl SitasiRsApp {
                 }
                 if self.status_filter != StatusFilter::All {
                     ui.label(
-                        RichText::new(format!("• {}", status_filter_label(self.status_filter)))
+                        RichText::new(format!(
+                            "• {}",
+                            tr(lang, status_filter_label(self.status_filter))
+                        ))
                             .size(11.0)
                             .color(pal.text_secondary),
                     );
@@ -214,7 +217,7 @@ impl SitasiRsApp {
                 }
                 if !matches!(self.nav, NavSelection::All) {
                     ui.label(
-                        RichText::new(format!("• {}", self.current_nav_title()))
+                        RichText::new(format!("• {}", tr(lang, &self.current_nav_title())))
                             .size(11.0)
                             .color(pal.text_secondary),
                     );
@@ -282,6 +285,8 @@ impl SitasiRsApp {
             }
             _ => self.current_nav_title(),
         };
+        // Judul panel harus mengikuti bahasa antarmuka (audit U-P1-05).
+        let title = tr(lang, title.as_str()).to_string();
 
         let right_txt = if !self.pdf_import_queue.is_empty() {
             format!(
@@ -644,7 +649,7 @@ impl SitasiRsApp {
 
                 // Pill status verifikasi.
                 let st_galley = painter.layout_no_wrap(
-                    rd.status_label.to_string(),
+                    tr(lang, rd.status_label).to_string(),
                     font_badge.clone(),
                     rd.status_color,
                 );
@@ -1161,7 +1166,7 @@ impl SitasiRsApp {
                             paint_status_dot(ui, rd.status_color, 3.5);
                             ui.add(
                                 Label::new(
-                                    RichText::new(rd.status_label)
+                                    RichText::new(tr(lang, rd.status_label))
                                         .size(11.0)
                                         .color(pal.text_main),
                                 )

@@ -309,3 +309,50 @@ fn rtf_ooxml_and_utf8_escaping_safety() {
     let p = spans_to_ooxml_paragraph(&spans, &para);
     assert!(p.starts_with("<w:p>") && p.ends_with("</w:p>"));
 }
+
+// ---------------------------------------------------------------------------
+// Audit A-P0-07: karakter kendali ilegal XML 1.0 harus dibuang, bukan diteruskan.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn xml_escape_membuang_karakter_kendali_ilegal_xml10() {
+    let masuk = "A\u{0}B\u{1}C\u{8}D\u{B}E\u{C}F\u{1F}G\u{7F}H";
+    let hasil = crate::rich::xml_escape(masuk);
+    for ilegal in ['\u{0}', '\u{1}', '\u{8}', '\u{B}', '\u{C}', '\u{1F}'] {
+        assert!(
+            !hasil.contains(ilegal),
+            "karakter ilegal {:?} masih ada di {hasil:?}",
+            ilegal
+        );
+    }
+    assert!(hasil.contains('A') && hasil.contains('H'));
+    assert!(!hasil.contains('G'), "\u{7F} tidak diharapkan ikut");
+
+    // Spasi, tab, dan newline tetap legal.
+    let legal = crate::rich::xml_escape("baris1\nbaris2\ttab");
+    assert!(legal.contains('\n') && legal.contains('\t'));
+
+    // Escape dasar tetap bekerja.
+    assert_eq!(crate::rich::xml_escape("a & b < c > d \"e\""), "a &amp; b &lt; c &gt; d &quot;e&quot;");
+}
+
+#[test]
+fn rtf_hyperlink_tidak_dapat_merusak_struktur_kontrol() {
+    let spans = vec![RichSpan {
+        text: "tautan".to_string(),
+        link: Some("https://contoh.test/a\\b{c}d\"e f".to_string()),
+        ..RichSpan::default()
+    }];
+    let rtf = crate::rich::spans_to_rtf(&spans, &ParagraphFormatSpec::apa());
+    let fldinst = rtf
+        .split("fldinst HYPERLINK \"")
+        .nth(1)
+        .expect("field HYPERLINK harus ada");
+    let target = fldinst.split('"').next().unwrap_or_default();
+    assert!(
+        !target.contains('\\'),
+        "backslash masih ada di target: {target}"
+    );
+    assert!(!target.contains('{') && !target.contains('}'));
+    assert!(target.starts_with("https://contoh.test/ab"), "target: {target}");
+}

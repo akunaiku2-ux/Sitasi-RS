@@ -78,6 +78,16 @@ impl LibraryDb {
         !self.redo_stack.is_empty()
     }
 
+    /// Jumlah langkah undo yang tersedia (dipakai uji regresi operasi massal).
+    pub fn undo_depth(&self) -> usize {
+        self.undo_stack.len()
+    }
+
+    /// Jumlah langkah redo yang tersedia.
+    pub fn redo_depth(&self) -> usize {
+        self.redo_stack.len()
+    }
+
     pub fn undo(&mut self) -> Result<Option<String>, StorageError> {
         let Some(snap) = self.undo_stack.pop() else {
             return Ok(None);
@@ -863,33 +873,34 @@ impl LibraryDb {
     }
 
     /// *Empty Trash* — satu-satunya jalur yang menghapus referensi dan file PDF yang tidak lagi dirujuk referensi lain!
+    ///
+    /// Perubahan basis data dijalankan dalam **satu transaksi** sehingga tidak pernah terjadi keadaan
+    /// campuran (sebagian baris terhapus). Berkas fisik baru dihapus *setelah* commit, dan kegagalan
+    /// penghapusan berkas tidak membatalkan hasil DB (audit A-P0-02).
     pub fn empty_trash(&mut self) -> Result<usize, StorageError> {
-        // Kumpulkan candidate relative_path hanya dari item di trash.
-        let mut stmt = self.conn.prepare(
-            "SELECT a.relative_path FROM attachments a JOIN \"references\" r ON r.id = a.reference_id WHERE r.is_trashed = 1",
-        )?;
-        let cand_rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-        let candidates: Vec<String> = cand_rows.collect::<Result<Vec<_>, _>>()?;
-
-        let count: i64 = self.conn.query_row(
+        let tx = self.conn.transaction()?;
+        let candidates: Vec<String> = {
+            let mut stmt = tx.prepare(
+                "SELECT a.relative_path FROM attachments a JOIN \"references\" r ON r.id = a.reference_id WHERE r.is_trashed = 1",
+            )?;
+            let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+            rows.collect::<Result<Vec<_>, _>>()?
+        };
+        let count: i64 = tx.query_row(
             "SELECT COUNT(*) FROM \"references\" WHERE is_trashed = 1",
             [],
             |r| r.get(0),
         )?;
-        self.conn
-            .execute("DELETE FROM \"references\" WHERE is_trashed = 1", [])?;
-        self.conn.execute(
+        tx.execute("DELETE FROM \"references\" WHERE is_trashed = 1", [])?;
+        tx.execute(
             "DELETE FROM references_fts WHERE reference_id NOT IN (SELECT id FROM \"references\")",
             [],
         )?;
+        tx.commit()?;
 
         // Hapus file PDF fisik hanya jika sudah tidak dirujuk baris attachment lain mana pun di database.
         for rel in candidates {
-            let still_used: bool = self.conn.query_row(
-                "SELECT EXISTS(SELECT 1 FROM attachments WHERE relative_path = ?1)",
-                params![rel],
-                |r| r.get(0),
-            )?;
+            let still_used = self.attachment_path_still_referenced(&rel)?;
             if still_used {
                 continue;
             }
@@ -901,6 +912,59 @@ impl LibraryDb {
             }
         }
         Ok(usize::try_from(count).unwrap_or(0))
+    }
+
+    fn attachment_path_still_referenced(&self, rel: &str) -> Result<bool, StorageError> {
+        let still_used: bool = self.conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM attachments WHERE relative_path = ?1)",
+            params![rel],
+            |r| r.get(0),
+        )?;
+        Ok(still_used)
+    }
+
+    /// Memindahkan **banyak** referensi ke Sampah dengan **satu** entri undo.
+    ///
+    /// Ini memperbaiki perilaku lama yang mencatat satu entri undo per item sehingga satu
+    /// `Ctrl+Z` hanya memulihkan satu referensi dari operasi massal (audit U-P1-03).
+    pub fn trash_references(&mut self, ids: &[String]) -> Result<usize, StorageError> {
+        if ids.is_empty() {
+            return Ok(0);
+        }
+        self.record_undo("Pindahkan ke Trash", ids)?;
+        let now = now_iso8601();
+        let tx = self.conn.transaction()?;
+        let mut moved = 0_usize;
+        {
+            let mut stmt = tx.prepare(
+                "UPDATE \"references\" SET is_trashed = 1, trashed_at = ?1 WHERE id = ?2 AND is_trashed = 0",
+            )?;
+            for id in ids {
+                moved += stmt.execute(params![now, id])?;
+            }
+        }
+        tx.commit()?;
+        Ok(moved)
+    }
+
+    /// Memulihkan **banyak** referensi dari Sampah dengan **satu** entri undo.
+    pub fn restore_references(&mut self, ids: &[String]) -> Result<usize, StorageError> {
+        if ids.is_empty() {
+            return Ok(0);
+        }
+        self.record_undo("Pulihkan dari Trash", ids)?;
+        let tx = self.conn.transaction()?;
+        let mut restored = 0_usize;
+        {
+            let mut stmt = tx.prepare(
+                "UPDATE \"references\" SET is_trashed = 0, trashed_at = NULL WHERE id = ?1 AND is_trashed = 1",
+            )?;
+            for id in ids {
+                restored += stmt.execute(params![id])?;
+            }
+        }
+        tx.commit()?;
+        Ok(restored)
     }
 
     // -------------------------------------------------------------------

@@ -13,6 +13,8 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Belum Difolderkan" => "Unfiled",
             "Baru Ditambahkan" => "Recently Added",
             "Sampah (Trash)" => "Trash",
+            "Pustaka" => "Library",
+            "Retraksi" => "Retracted",
             "Koleksi" => "Collections",
             "Smart Folder" => "Smart Folders",
             "Tag" => "Tags",

@@ -235,11 +235,25 @@ impl LibraryDb {
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
+    /// Melepas satu lampiran **dan** menyegarkan indeks FTS referensinya.
+    ///
+    /// Tanpa penyegaran ini, pencarian penuh-teks tetap mengembalikan referensi karena masih
+    /// "cocok" pada teks PDF yang sudah dilepas (audit A-P0-04).
     pub fn remove_attachment(&self, attachment_id: &str) -> Result<(), StorageError> {
-        self.conn.execute(
+        let reference_id: Option<String> = self
+            .conn
+            .prepare("SELECT reference_id FROM attachments WHERE id = ?1")?
+            .query_row(rusqlite::params![attachment_id], |r| r.get(0))
+            .optional()?;
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute(
             "DELETE FROM attachments WHERE id = ?1",
             rusqlite::params![attachment_id],
         )?;
+        if let Some(rid) = reference_id {
+            crate::helpers::tx_refresh_fts(&tx, &rid)?;
+        }
+        tx.commit()?;
         Ok(())
     }
 

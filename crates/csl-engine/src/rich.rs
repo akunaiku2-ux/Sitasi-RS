@@ -163,7 +163,10 @@ pub fn spans_to_rtf(spans: &[RichSpan], para: &ParagraphFormatSpec) -> String {
             continue;
         }
         if let Some(url) = sp.link.as_deref().map(str::trim).filter(|u| !u.is_empty()) {
-            let clean_url = url.replace(['{', '}', ' ', '"'], "");
+            let clean_url: String = url
+                .chars()
+                .filter(|c| is_safe_hyperlink_char(*c))
+                .collect();
             out.push_str("{\\field{\\*\\fldinst HYPERLINK \"");
             out.push_str(&clean_url);
             out.push_str("\"}{\\fldrslt ");
@@ -179,6 +182,11 @@ pub fn spans_to_rtf(spans: &[RichSpan], para: &ParagraphFormatSpec) -> String {
 }
 
 /// Mengubah teks menjadi string XML escape aman untuk OOXML.
+///
+/// Selain `& < > "`, karakter yang **ilegal menurut XML 1.0** dibuang:
+/// `#x0`–`#x8`, `#xB`, `#xC`, `#xE`–`#x1F`, serta `#xFFFE`/`#xFFFF`. Karakter kendali seperti
+/// ini sering masuk lewat ekstraksi teks PDF; membiarkannya membuat Word menolak membuka
+/// dokumen dengan pesan galat yang tidak membantu pengguna.
 pub fn xml_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for ch in s.chars() {
@@ -187,10 +195,27 @@ pub fn xml_escape(s: &str) -> String {
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
+            _ if !is_xml10_legal_char(ch) => {}
             _ => out.push(ch),
         }
     }
     out
+}
+
+/// Apakah `c` legal menurut produksi `Char` XML 1.0 (edisi kelima).
+fn is_xml10_legal_char(c: char) -> bool {
+    matches!(c, '\u{9}' | '\u{A}' | '\u{D}')
+        || ('\u{20}'..='\u{D7FF}').contains(&c)
+        || ('\u{E000}'..='\u{FFFD}').contains(&c)
+        || ('\u{10000}'..='\u{10FFFF}').contains(&c)
+}
+
+/// Karakter yang aman di dalam target field `HYPERLINK "..."` RTF.
+///
+/// Backslash, kurawal, dan tanda kutip akan merusak struktur kontrol RTF; spasi dan karakter
+/// kendali juga dibuang karena tidak valid di dalam target field.
+fn is_safe_hyperlink_char(c: char) -> bool {
+    !matches!(c, '\\' | '{' | '}' | '"') && !c.is_whitespace() && !c.is_control()
 }
 
 fn ooxml_rpr(sp: &RichSpan, base_font: Option<&str>, font_size_half_points: Option<u32>) -> String {

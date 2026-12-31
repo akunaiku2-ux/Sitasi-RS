@@ -766,12 +766,8 @@ impl SitasiRsApp {
                 "Tidak ada referensi terpilih untuk dipindah ke Sampah.".to_string();
             return;
         }
-        let mut ok = 0_usize;
-        for id in ids {
-            if self.db.trash_reference(id).is_ok() {
-                ok += 1;
-            }
-        }
+        // Satu entri undo untuk seluruh operasi massal (audit U-P1-03).
+        let ok = self.db.trash_references(ids).unwrap_or(0);
         self.checked_ids.retain(|id| !ids.contains(id));
         if self.selected_id.as_ref().is_some_and(|s| ids.contains(s)) {
             self.select_reference(None);
@@ -782,12 +778,8 @@ impl SitasiRsApp {
     }
 
     pub(crate) fn restore_ids_from_trash(&mut self, ids: &[String]) {
-        let mut ok = 0_usize;
-        for id in ids {
-            if self.db.restore_from_trash(id).is_ok() {
-                ok += 1;
-            }
-        }
+        // Satu entri undo untuk seluruh operasi massal (audit U-P1-03).
+        let ok = self.db.restore_references(ids).unwrap_or(0);
         self.status_message = format!(
             "{ok} {}",
             tr(

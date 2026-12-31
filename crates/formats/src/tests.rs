@@ -568,3 +568,49 @@ fn mendeley_readonly_sqlite_copy_reads_documents_contributors_files() {
 
     fs::remove_dir_all(&dir).ok();
 }
+
+// ---------------------------------------------------------------------------
+// Audit A-P0-01 / A-P4-02: escape field BibTeX & round-trip ekspor->impor.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn bibtex_field_value_selalu_seimbang_dan_bebas_karakter_kendali() {
+    let seimbang = crate::bibtex::format_bibtex_field_value("Judul {COVID-19} biasa");
+    assert!(seimbang.starts_with('{'));
+    assert!(seimbang.ends_with('}'));
+    assert!(seimbang.contains("{COVID-19}"));
+
+    for nilai in ["Rusak } di tengah", "Rusak { di tengah", "}}} banyak", "{{{ banyak"] {
+        let hasil = crate::bibtex::format_bibtex_field_value(nilai);
+        assert_eq!(
+            hasil.matches('{').count(),
+            hasil.matches('}').count(),
+            "kurung harus seimbang untuk {nilai:?} -> {hasil:?}"
+        );
+    }
+
+    let kendali = crate::bibtex::format_bibtex_field_value("A\u{0}B\u{1}C\nD\tE");
+    assert!(!kendali.contains('\u{0}'));
+    assert!(!kendali.contains('\u{1}'));
+    assert!(kendali.contains('\n'));
+    assert!(kendali.contains('\t'));
+}
+
+#[test]
+fn bibtex_ekspor_impor_ulang_tetap_dapat_diparse_dengan_judul_rusak() {
+    let sumber = "@article{rusak1,\n  title = {Dampak {COVID-19} pada layanan publik},\n  author = {Mukhlis, A.},\n  year = {2024}\n}\n";
+    let mut refs = crate::bibtex::parse_bibtex(sumber).expect("parse bibtex sumber");
+    assert_eq!(refs.len(), 1);
+
+    // Judul dunia nyata yang mengandung kurung tak seimbang (sisa ekstraksi PDF).
+    refs[0].title = "Rusak } dan { tidak seimbang".to_string();
+    let diekspor = crate::bibtex::export_bibtex(&refs);
+    let ulang = crate::bibtex::parse_bibtex(&diekspor).expect("hasil ekspor harus dapat diparse");
+
+    assert_eq!(ulang.len(), 1, "satu entri harus kembali utuh");
+    assert!(
+        ulang[0].title.contains("Rusak"),
+        "judul harus kembali: {:?}",
+        ulang[0].title
+    );
+}

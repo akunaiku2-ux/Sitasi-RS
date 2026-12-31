@@ -542,3 +542,58 @@ fn single_name_indonesian_author_persists_as_literal_without_given_name_split() 
     }
     fs::remove_dir_all(&root).ok();
 }
+
+// ---------------------------------------------------------------------------
+// Audit U-P1-03: operasi massal = SATU entri undo, dan satu Ctrl+Z memulihkan semuanya.
+// ---------------------------------------------------------------------------
+#[test]
+fn trash_references_massal_dipulihkan_dengan_satu_undo() {
+    let root = temp_root("bulk-undo-trash");
+    let mut db = LibraryDb::open(&root).expect("open db");
+    let mut ids: Vec<String> = Vec::new();
+    for i in 0..5 {
+        let mut r = sample_ref(&format!("Massal {i}"), &format!("10.1000/bulk.{i}"), "Sari", 2024);
+        db.save_reference(&mut r).expect("simpan");
+        ids.push(r.id);
+    }
+    let undo_sebelum = db.undo_depth();
+    db.trash_references(&ids).expect("trash massal");
+    assert_eq!(
+        db.undo_depth(),
+        undo_sebelum + 1,
+        "operasi massal harus menambah tepat satu entri undo"
+    );
+    assert_eq!(db.list_references(ListScope::All).expect("list").len(), 0);
+    assert_eq!(
+        db.list_references(ListScope::Trash).expect("list trash").len(),
+        5
+    );
+
+    // Satu langkah undo harus mengembalikan kelima referensi.
+    let label = db.undo().expect("undo").expect("ada langkah undo");
+    assert!(!label.is_empty());
+    assert_eq!(
+        db.list_references(ListScope::All).expect("list").len(),
+        5,
+        "satu Ctrl+Z harus memulihkan seluruh operasi massal"
+    );
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn restore_references_massal_juga_satu_entri_undo() {
+    let root = temp_root("bulk-undo-restore");
+    let mut db = LibraryDb::open(&root).expect("open db");
+    let mut ids: Vec<String> = Vec::new();
+    for i in 0..3 {
+        let mut r = sample_ref(&format!("Pulih {i}"), &format!("10.1000/restore.{i}"), "Sari", 2025);
+        db.save_reference(&mut r).expect("simpan");
+        ids.push(r.id);
+    }
+    db.trash_references(&ids).expect("trash massal");
+    let undo_sebelum = db.undo_depth();
+    db.restore_references(&ids).expect("restore massal");
+    assert_eq!(db.undo_depth(), undo_sebelum + 1);
+    assert_eq!(db.list_references(ListScope::All).expect("list").len(), 3);
+    fs::remove_dir_all(&root).ok();
+}

@@ -138,7 +138,7 @@ impl SitasiRsApp {
         } else {
             16.0
         };
-        let title_str = format!("SitasiRS  ·  {}", self.current_nav_title());
+        let title_str = format!("SitasiRS  ·  {}", tr(lang, &self.current_nav_title()));
         let tfont = egui::FontId::proportional(12.5);
         let shown_title = ellipsize_text(
             ui.painter(),
@@ -1739,7 +1739,7 @@ impl SitasiRsApp {
             self.visible_refs.len(),
             self.scope_refs.len(),
             tr(lang, "item"),
-            self.current_nav_title(),
+            tr(lang, &self.current_nav_title()),
             ver_str
         );
         let rfont = egui::FontId::proportional(11.5);
