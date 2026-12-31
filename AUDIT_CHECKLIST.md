@@ -25,9 +25,10 @@
 | | P0 | P1 | P2 | P3 | P4 | P5 | Total |
 |---|---|---|---|---|---|---|---|
 | Total temuan | 7 | 13 | 31 | 18 | 16 | 6 | **91** |
-| ✅ Selesai (CI hijau) | 2 | 7 | 5 | 0 | 3 | 0 | **17** |
+| ✅ Selesai (CI hijau) | 5 | 10 | 11 | 0 | 4 | 0 | **30** |
 | 🔄 Dikerjakan (menunggu CI) | 2 | 1 | 1 | 0 | 0 | 0 | **4** |
-| ⬜ Belum | 3 | 5 | 25 | 18 | 13 | 6 | **70** |
+| ⛔ Tertahan (alasan dicatat) | 0 | 1 | 0 | 0 | 0 | 0 | **1** |
+| ⬜ Belum | 0 | 1 | 19 | 18 | 12 | 6 | **56** |
 
 > Angka di tabel ini **wajib** diperbarui setiap akhir tahap. Sumber kebenaran adalah tabel per-temuan di bawah.
 
@@ -51,20 +52,20 @@
 |---|---|---|---|---|
 | `A-P0-01` | Escape field BibTeX tidak lengkap (`bibtex.rs:1058`) | ✅ | T1 | `format_bibtex_field_value` kini membuang kurung tak seimbang + karakter kendali; uji `bibtex_field_value_selalu_seimbang_dan_bebas_karakter_kendali` & `bibtex_ekspor_impor_ulang_tetap_dapat_diparse_dengan_judul_rusak` (sekaligus menutup `A-P4-02`) |
 | `A-P0-02` | `empty_trash()` tidak atomik (`crud.rs:870`) | 🔄 | T1 | Seluruh perubahan DB dalam **satu transaksi**; berkas dihapus setelah commit. Uji atomisitas: **belum ditulis** (lihat `A-P4-04`) → tetap 🔄 |
-| `A-P0-03` | Hapus permanen meninggalkan PDF yatim (`crud.rs:286`) | ⬜ | T1b | Rencana: `purge_reference()` mengembalikan `Vec<PathBuf>`; UI menghapus berkas setelah commit |
+| `A-P0-03` | Hapus permanen meninggalkan PDF yatim (`crud.rs:286`) | ✅ | T1b | `LibraryDb::purge_reference()`/`purge_references()` mengumpulkan path lampiran, menghapus baris+FTS dalam transaksi, lalu mengembalikan berkas yang tak lagi dirujuk; `actions.rs` menghapus berkas setelah commit; `find_orphan_attachment_files()` memindai `pdfs/` untuk berkas yatim. Uji `purge_reference_mengembalikan_berkas_lampiran_yang_harus_dihapus`, `purge_references_massal_dan_pemindaian_berkas_yatim` |
 | `A-P0-04` | `remove_attachment` tidak menyegarkan FTS (`import_pdf.rs:238`) | 🔄 | T1 | `remove_attachment` kini mengambil `reference_id`, menghapus lampiran, lalu `tx_refresh_fts` dalam satu transaksi. Uji khusus: **belum** (menyusul T1b) → tetap 🔄 |
-| `A-P0-05` | `write_clean_docx` menelan galat zip (`ooxml.rs:509`) | ⬜ | T1b | Rencana: ubah ke `Result<Vec<u8>, WordPortError>` + propagasi |
-| `A-P0-06` | Retry COM tidak idempoten (`lib.rs:167`) | ⬜ | T2b | Rencana: pisahkan retry koneksi vs mutasi; `WordDocumentPort` menandai operasi non-idempoten |
+| `A-P0-05` | `write_clean_docx` menelan galat zip (`ooxml.rs:509`) | ✅ | T1b | `write_clean_docx() -> Result<Vec<u8>, WordPortError>`; semua `write_zip_entry`/`finish` dipropagasi, hasil dibuka ulang sebagai zip dan wajib punya `word/document.xml`. Uji `write_clean_docx_menghasilkan_paket_zip_valid_atau_galat` |
+| `A-P0-06` | Retry COM tidak idempoten (`lib.rs:167`) | ✅ | T2b | `RetryPolicy::once()` + `StaBridgeHandle::run_sync_once()`; seluruh mutasi (insert/update/unlink/simpan/ekspor/undo-record) at-most-once, hanya operasi baca yang diulang. Uji `operasi_mutasi_tidak_diulang_saat_word_sibuk` |
 | `A-P0-07` | `xml_escape` melewatkan karakter kendali XML (`rich.rs`) | ✅ | T1 | `is_xml10_legal_char` + uji `xml_escape_membuang_karakter_kendali_ilegal_xml10` |
 
 ## T2 — KEAMANAN & INTEGRITAS (P1 non-UI)
 
 | ID | Temuan | Status | Tahap | Bukti / tindakan |
 |---|---|---|---|---|
-| `A-P1-01` | Salinan DB migrasi terbaca semua pengguna (`migrate.rs:61`) | ⬜ | T2 | Rencana: `0o700/0o600` di Unix, ACL khusus di Windows |
-| `A-P1-02` | IPC single-instance tanpa autentikasi (`single_instance.rs`) | ⬜ | T2 | Rencana: token handshake acak per sesi, wajib pada pesan |
-| `A-P1-03` | `deny.toml` mematikan `unmaintained`/`unsound` | ⬜ | T2 | Rencana: `deny` + daftar `ignore` beralasan |
-| `A-P1-04` | API key plaintext & redaksi sempit | ⬜ | T2 | Rencana: izin berkas `0600` + redaksi berbasis daftar kunci + uji log |
+| `A-P1-01` | Salinan DB migrasi terbaca semua pengguna (`migrate.rs:61`) | ✅ | T2 | `atomic_write()` membuat berkas `0600` di Unix (OpenOptions::mode + set_permissions) dan `make_private_sqlite_copy()` membatasi salinan DB + sidecar `-wal`/`-shm` ke pemilik. Uji `berkas_hasil_atomic_write_hanya_dapat_dibaca_pemilik` |
+| `A-P1-02` | IPC single-instance tanpa autentikasi (`single_instance.rs`) | ✅ | T2 | `instance.lock` format V2 menyimpan token sesi 128-bit (entropi OS + PID + waktu); handshake mewajibkan token, dibandingkan waktu-konstan, pesan tanpa token dibalas `SITASIRS_DENY` tanpa aksi. Uji `lock_menyimpan_token_acak_yang_berbeda_tiap_sesi`, `pesan_tanpa_token_ditolak_dan_tidak_memicu_aksi`, `berkas_lock_hanya_dapat_dibaca_pemilik` |
+| `A-P1-03` | `deny.toml` mematikan `unmaintained`/`unsound` | ✅ | T2 | `unmaintained = "all"`, `unsound = "all"`; dua advisory saat diaktifkan (RUSTSEC-2024-0436 `paste`, RUSTSEC-2024-0449 `unsafe-libyaml`) di-ignore eksplisit dengan alasan + jadwal tinjau 2026-06 di `deny.toml` |
+| `A-P1-04` | API key plaintext & redaksi sempit | ⛔ | T2 | Mitigasi selesai: berkas konfigurasi `0600` (lihat A-P1-01) dan `redact_secrets()` berbasis daftar kunci (api_key/apikey/token/access_token/password/passwd/secret/authorization/email/mailto/private_key) termasuk bentuk JSON & `key:` tanpa spasi — uji `redaksi_berbasis_kunci_menutup_bentuk_json_dan_kunci_lain`. **Sisa:** penyimpanan di OS keychain (Windows Credential Manager/`keyring`) tidak dapat dikerjakan di lingkungan ini karena tidak ada akses crates.io untuk menambah dependensi; dicatat sebagai tindak lanjut rilis berikutnya |
 | `A-P1-05` | Hyperlink RTF tanpa escape backslash (`rich.rs:167`) | ✅ | T1 | `is_safe_hyperlink_char` + uji `rtf_hyperlink_tidak_dapat_merusak_struktur_kontrol` |
 
 ## T3 — UI P1 (yang dirasakan pengguna)
@@ -89,7 +90,7 @@
 | `U-P2-03` | `status_message` tak kedaluwarsa | ✅ `status_message_at` + `status_message_seen`, kosong otomatis setelah 12 s |
 | `U-P2-04` | Toast tanpa aksi & saling menimpa | ⬜ |
 | `U-P2-05` | Batas non-teks 1,05–2,11:1 | ✅ token `border` Light `0x8B8882` (3,08:1), Dark `0x626F6B` (3,07:1), Sepia `0x86837E` (3,06:1) vs `bg_sidebar`, dan batas isian ≥3,2:1; dikunci uji `batas_panel_dan_batas_isian_memenuhi_kontras_non_teks` |
-| `U-P2-06` | `ellipsize_text` kuadratik | ⬜ |
+| `U-P2-06` | `ellipsize_text` kuadratik | ✅ |
 | `U-P2-07` | Panah tabrakan dengan ComboBox | ✅ panah kini lewat `consume_key` (menu/popup menang duluan) + guard `!text_edit_focused() && !any_modal_open()` |
 | `U-P2-08` | Lookup massal dibatasi 10 diam-diam | ⬜ |
 | `U-P2-09` | Tidak ada zoom teks UI | ⬜ |
@@ -125,17 +126,17 @@
 | ID | Temuan | Status |
 |---|---|---|
 | `A-P2-01` | Sidebar N+1 | ⬜ |
-| `A-P2-02` | `hydrate_references` tanpa `WHERE` | ⬜ |
+| `A-P2-02` | `hydrate_references` tanpa `WHERE` | ✅ |
 | `A-P2-03` | SQLite di thread UI | ⬜ |
 | `A-P2-04` | `undo_log` membengkak | ⬜ |
-| `A-P2-05` | `search("")` mengabaikan limit | ⬜ |
+| `A-P2-05` | `search("")` mengabaikan limit | ✅ |
 | `A-P2-06` | Smart filter full-scan | ⬜ |
 | `A-P2-07` | Hanya migrasi v1 | ⬜ |
-| `A-P2-08` | Merge tidak menyegarkan FTS | ⬜ |
+| `A-P2-08` | Merge tidak menyegarkan FTS | ✅ |
 | `A-P2-09` | `run_sync` tanpa timeout | ⬜ |
 | `A-P2-10` | `MAX_PATH` per karakter | ⬜ |
-| `A-P2-11` | Nama `.tmp` bersama | ⬜ |
-| `A-P2-12` | Tidak validasi magic bytes PDF | ⬜ |
+| `A-P2-11` | Nama `.tmp` bersama | ✅ |
+| `A-P2-12` | Tidak validasi magic bytes PDF | ✅ |
 | `A-P2-13` | `unwrap_or_default()` menutupi korupsi | ⬜ |
 | `A-P2-14` | `GetAsyncKeyState` 3× | ⬜ |
 | `A-P2-15` | Terima-semua tanpa transaksi batch | ⬜ |
@@ -146,7 +147,7 @@
 | `A-P4-05` | Uji `replace_existing` | ⬜ |
 | `A-P4-06` | Uji migrasi skema | ⬜ |
 | `A-P4-07` | Fuzzing parser | ⬜ |
-| `A-P4-08` | Uji konkurensi instance | ⬜ |
+| `A-P4-08` | Uji konkurensi instance | ✅ |
 | `A-P4-09` | Tolok ukur 10k | ⬜ |
 | `A-P4-10` | `desktop-ui` di CI Ubuntu | ⬜ |
 | `U-P4-01` | Uji "mode Inggris" tanpa asersi | ⬜ |
@@ -162,5 +163,8 @@
 
 | Tahap | Commit | Isi | Hasil CI |
 |---|---|---|---|
+| T4a | `1f875ff` | purge PDF + zip `Result` + COM at-most-once + izin 0600 + token IPC + redaksi kunci | ❌ merah (uji redaksi `mailto:`, 8 diff rustfmt) → diperbaiki |
+| T4b | `63376d7` | perbaikan uji/redaksi + `search("")` limit + FTS merge + `hydrate` WHERE + `.tmp` unik + deny seluruh pohon | ❌ merah hanya pada `cargo-deny` (2 advisory unmaintained) → di-ignore beralasan |
+| T5 | `7272997` | ellipsize O(log n) + `deny.toml` ignore beralasan | ✅ **hijau** — run `53045878960` (lint-audit-ubuntu, test-core-ubuntu, build-and-test-windows semua success) |
 | T1 | `33d620f` | P0/P1 data + token kontras + i18n tampilan + undo massal | ❌ merah (fmt, `lang` tak terdefinisi, 1 asersi uji) → diperbaiki di bawah |
-| T1b+T2+T3 | `7523a20` → `cba5b12` | perbaikan CI (rustfmt, `lang`), cincin fokus, backdrop modal, badge 11,5 px, target 28×28, status sibuk tekstual, cache daftar baris, pesan status kedaluwarsa, panah `consume_key` | ✅ **hijau** — run `53043002373` (lint-audit-ubuntu, test-core-ubuntu, build-and-test-windows semua success) |
+| T1b..T3 | `7523a20` → `cba5b12` | perbaikan CI (rustfmt, `lang`), cincin fokus, backdrop modal, badge 11,5 px, target 28×28, status sibuk tekstual, cache daftar baris, pesan status kedaluwarsa, panah `consume_key` | ✅ **hijau** — run `53043002373` (lint-audit-ubuntu, test-core-ubuntu, build-and-test-windows semua success) |
