@@ -25,9 +25,9 @@
 | | P0 | P1 | P2 | P3 | P4 | P5 | Total |
 |---|---|---|---|---|---|---|---|
 | Total temuan | 7 | 13 | 31 | 18 | 16 | 6 | **91** |
-| ✅ Selesai (CI hijau) | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
-| 🔄 Dikerjakan (menunggu CI) | 4 | 5 | 0 | 1 | 3 | 0 | **13** |
-| ⬜ Belum | 3 | 8 | 31 | 17 | 13 | 6 | **78** |
+| ✅ Selesai (CI hijau) | 2 | 7 | 5 | 0 | 3 | 0 | **17** |
+| 🔄 Dikerjakan (menunggu CI) | 2 | 1 | 1 | 0 | 0 | 0 | **4** |
+| ⬜ Belum | 3 | 5 | 25 | 18 | 13 | 6 | **70** |
 
 > Angka di tabel ini **wajib** diperbarui setiap akhir tahap. Sumber kebenaran adalah tabel per-temuan di bawah.
 
@@ -39,7 +39,7 @@
 |---|---|---|---|
 | T0-1 | Repo memakai CI GitHub sebagai satu-satunya build/test (tanpa build lokal) | ✅ | `.github/workflows/ci.yml`: job `lint-audit-ubuntu` (fmt, verify_rust_only, cargo-deny, clippy `-D warnings`) + `test-core-ubuntu` + `build-and-test-windows` (`cargo test --workspace`, release build, smoke headless, paket portable) |
 | T0-2 | Uji regresi ditempatkan di suite yang dijalankan CI (bukan skrip terpisah) | ✅ | Uji baru ditaruh di `crates/*/src/tests.rs` dan modul `#[cfg(test)]` di `theme.rs`, ikut `cargo test --workspace` |
-| T0-3 | Setiap temuan punya uji yang **gagal pada kode lama** dan **lulus pada kode baru** | 🔄 | Lihat kolom Bukti tiap temuan |
+| T0-3 | Setiap temuan punya uji yang **gagal pada kode lama** dan **lulus pada kode baru** | 🔄 | 8 uji regresi baru sudah hijau di CI; temuan lain menyusul bersama tahapnya |
 | T0-4 | Node audit aksesibilitas & i18n berbasis pemindaian sumber (gate) | ⬜ | Rencana: `i18n` gate test di `i18n.rs` (T3) |
 | T0-5 | Tolok ukur performa 1k/10k referensi | ⬜ | Rencana: uji `benches/` atau uji `#[ignore]` + job opsional (T4) |
 
@@ -49,13 +49,13 @@
 
 | ID | Temuan | Status | Tahap | Bukti / tindakan |
 |---|---|---|---|---|
-| `A-P0-01` | Escape field BibTeX tidak lengkap (`bibtex.rs:1058`) | 🔄 | T1 | `format_bibtex_field_value` kini membuang kurung tak seimbang + karakter kendali; uji `bibtex_field_value_selalu_seimbang_dan_bebas_karakter_kendali` & `bibtex_ekspor_impor_ulang_tetap_dapat_diparse_dengan_judul_rusak` (sekaligus menutup `A-P4-02`) |
-| `A-P0-02` | `empty_trash()` tidak atomik (`crud.rs:870`) | 🔄 | T1 | Seluruh perubahan DB dalam **satu transaksi**; berkas dihapus setelah commit. Uji `empty_trash` atomik: **belum ditulis** (lihat `A-P4-04`) |
+| `A-P0-01` | Escape field BibTeX tidak lengkap (`bibtex.rs:1058`) | ✅ | T1 | `format_bibtex_field_value` kini membuang kurung tak seimbang + karakter kendali; uji `bibtex_field_value_selalu_seimbang_dan_bebas_karakter_kendali` & `bibtex_ekspor_impor_ulang_tetap_dapat_diparse_dengan_judul_rusak` (sekaligus menutup `A-P4-02`) |
+| `A-P0-02` | `empty_trash()` tidak atomik (`crud.rs:870`) | 🔄 | T1 | Seluruh perubahan DB dalam **satu transaksi**; berkas dihapus setelah commit. Uji atomisitas: **belum ditulis** (lihat `A-P4-04`) → tetap 🔄 |
 | `A-P0-03` | Hapus permanen meninggalkan PDF yatim (`crud.rs:286`) | ⬜ | T1b | Rencana: `purge_reference()` mengembalikan `Vec<PathBuf>`; UI menghapus berkas setelah commit |
-| `A-P0-04` | `remove_attachment` tidak menyegarkan FTS (`import_pdf.rs:238`) | 🔄 | T1 | `remove_attachment` kini mengambil `reference_id`, menghapus lampiran, lalu `tx_refresh_fts` dalam satu transaksi. Uji khusus: **belum** (menyusul di T1b) |
+| `A-P0-04` | `remove_attachment` tidak menyegarkan FTS (`import_pdf.rs:238`) | 🔄 | T1 | `remove_attachment` kini mengambil `reference_id`, menghapus lampiran, lalu `tx_refresh_fts` dalam satu transaksi. Uji khusus: **belum** (menyusul T1b) → tetap 🔄 |
 | `A-P0-05` | `write_clean_docx` menelan galat zip (`ooxml.rs:509`) | ⬜ | T1b | Rencana: ubah ke `Result<Vec<u8>, WordPortError>` + propagasi |
 | `A-P0-06` | Retry COM tidak idempoten (`lib.rs:167`) | ⬜ | T2b | Rencana: pisahkan retry koneksi vs mutasi; `WordDocumentPort` menandai operasi non-idempoten |
-| `A-P0-07` | `xml_escape` melewatkan karakter kendali XML (`rich.rs`) | 🔄 | T1 | `is_xml10_legal_char` + uji `xml_escape_membuang_karakter_kendali_ilegal_xml10` |
+| `A-P0-07` | `xml_escape` melewatkan karakter kendali XML (`rich.rs`) | ✅ | T1 | `is_xml10_legal_char` + uji `xml_escape_membuang_karakter_kendali_ilegal_xml10` |
 
 ## T2 — KEAMANAN & INTEGRITAS (P1 non-UI)
 
@@ -65,41 +65,41 @@
 | `A-P1-02` | IPC single-instance tanpa autentikasi (`single_instance.rs`) | ⬜ | T2 | Rencana: token handshake acak per sesi, wajib pada pesan |
 | `A-P1-03` | `deny.toml` mematikan `unmaintained`/`unsound` | ⬜ | T2 | Rencana: `deny` + daftar `ignore` beralasan |
 | `A-P1-04` | API key plaintext & redaksi sempit | ⬜ | T2 | Rencana: izin berkas `0600` + redaksi berbasis daftar kunci + uji log |
-| `A-P1-05` | Hyperlink RTF tanpa escape backslash (`rich.rs:167`) | 🔄 | T1 | `is_safe_hyperlink_char` + uji `rtf_hyperlink_tidak_dapat_merusak_struktur_kontrol` |
+| `A-P1-05` | Hyperlink RTF tanpa escape backslash (`rich.rs:167`) | ✅ | T1 | `is_safe_hyperlink_char` + uji `rtf_hyperlink_tidak_dapat_merusak_struktur_kontrol` |
 
 ## T3 — UI P1 (yang dirasakan pengguna)
 
 | ID | Temuan | Status | Tahap | Bukti / tindakan |
 |---|---|---|---|---|
-| `U-P1-01` | Kontras teks status gagal AA di baris hover | 🔄 | T1 | Token `needs_review` Light `0x9C5D08→0x925707` (5,56/4,65), Sepia `0x915400→0x8C5100` (5,75/4,68); uji matriks `pasangan_token_teks_dan_latar_memenuhi_wcag_aa` |
-| `U-P1-02` | `build_rows_data()` membangun seluruh baris tiap frame | ⬜ | T3 | Rencana: cache `RowData` + revisi data, tooltip lazy |
-| `U-P1-03` | Undo massal hanya memulihkan 1 item | 🔄 | T1 | `trash_references()` / `restore_references()` = satu entri undo; `actions.rs` memakai API batch; uji `trash_references_massal_dipulihkan_dengan_satu_undo`, `restore_references_massal_juga_satu_entri_undo`, `undo_depth()` |
+| `U-P1-01` | Kontras teks status gagal AA di baris hover | ✅ | T1 | Token `needs_review` Light `0x9C5D08→0x925707` (5,56/4,65), Sepia `0x915400→0x8C5100` (5,75/4,68); uji matriks `pasangan_token_teks_dan_latar_memenuhi_wcag_aa` |
+| `U-P1-02` | `build_rows_data()` membangun seluruh baris tiap frame | ✅ | T3 | `ensure_rows_cache()` + `RowsCacheKey` (revisi data, bahasa, tema, `compact_rows`) + `Arc<Vec<RowData>>`: daftar baris dibangun **hanya saat data berubah**, bukan tiap frame |
+| `U-P1-03` | Undo massal hanya memulihkan 1 item | ✅ | T1 | `trash_references()` / `restore_references()` = satu entri undo; `actions.rs` memakai API batch; uji `trash_references_massal_dipulihkan_dengan_satu_undo`, `restore_references_massal_juga_satu_entri_undo`, `undo_depth()` |
 | `U-P1-04` | Nol indikator progres/spinner | ⬜ | T3 | Rencana: `progress_row()` + pasang pada impor PDF, lookup massal, sync Word, backup |
-| `U-P1-05` | Pil status/judul/sidebar tetap Indonesia di mode EN | 🔄 | T1 | `views_center` (pil status, chip filter, judul panel), `views_menu` (title bar, status bar), `views_left` (4 header seksi, 5 baris nav, footer), `views_right` (Retraksi) kini lewat `tr()`; kunci baru `Pustaka`, `Retraksi` |
-| `U-P1-06` | Tanpa cincin fokus & pohon aksesibilitas | ⬜ | T3 | Rencana: cincin fokus 2 px di 8 widget + `WidgetInfo::labeled` |
-| `U-P1-07` | Dialog tidak memblokir input latar | ⬜ | T3 | Rencana: backdrop `Area` layar penuh saat `any_modal_open()` |
-| `U-P1-08` | Badge status 10,3 px + kontras rendah | ⬜ | T3 | Rencana: 11,5 px + latar pil bertint |
+| `U-P1-05` | Pil status/judul/sidebar tetap Indonesia di mode EN | ✅ | T1 | `views_center` (pil status, chip filter, judul panel), `views_menu` (title bar, status bar), `views_left` (4 header seksi, 5 baris nav, footer), `views_right` (Retraksi) kini lewat `tr()`; kunci baru `Pustaka`, `Retraksi` |
+| `U-P1-06` | Tanpa cincin fokus & pohon aksesibilitas | 🔄 | T3 | `paint_focus_ring()` (2 px `pal.accent`) sudah dipasang di `icon_tool_button`, `label_tool_button`, `tree_row`, `section_header`. Sisa: cincin untuk tombol ikon header/tab + `WidgetInfo::labeled` pada 62 ikon vektor |
+| `U-P1-07` | Dialog tidak memblokir input latar | ✅ | T3 | `Area` `sitasi_modal_backdrop` (Order::Middle, `from_black_alpha(48)`) menutup seluruh viewport dengan rect penangkap klik saat `any_modal_open()`, sehingga klik di luar dialog tidak mengenai tabel di belakangnya |
+| `U-P1-08` | Badge status 10,3 px + kontras rendah | ✅ | T3 | Badge kartu & label tabel naik ke 11,5 px; warna teks status memakai token `needs_review` yang kini lolos AA (uji matriks `theme.rs`) |
 
 ## T4 — UI P2 (friksi)
 
 | ID | Temuan | Status |
 |---|---|---|
 | `U-P2-01` | Quick Add tutup sebelum hasil | ⬜ |
-| `U-P2-02` | Target ketuk `+` 22×22 | ⬜ |
-| `U-P2-03` | `status_message` tak kedaluwarsa | ⬜ |
+| `U-P2-02` | Target ketuk `+` 22×22 | ✅ 28×28 (`+` seksi) & 28 px (tutup dialog) |
+| `U-P2-03` | `status_message` tak kedaluwarsa | ✅ `status_message_at` + `status_message_seen`, kosong otomatis setelah 12 s |
 | `U-P2-04` | Toast tanpa aksi & saling menimpa | ⬜ |
-| `U-P2-05` | Batas non-teks 1,05–2,11:1 | 🔄 (sebagian: token `border` Light `0xDEDAD0→0x928F89`, Dark `0x2E3432→0x5C6864`, Sepia `0xD8CEB8→0x928C7D`; batas isian ikut naik ke ≥3,2:1) |
+| `U-P2-05` | Batas non-teks 1,05–2,11:1 | ✅ token `border` Light `0x8B8882` (3,08:1), Dark `0x626F6B` (3,07:1), Sepia `0x86837E` (3,06:1) vs `bg_sidebar`, dan batas isian ≥3,2:1; dikunci uji `batas_panel_dan_batas_isian_memenuhi_kontras_non_teks` |
 | `U-P2-06` | `ellipsize_text` kuadratik | ⬜ |
-| `U-P2-07` | Panah tabrakan dengan ComboBox | ⬜ |
+| `U-P2-07` | Panah tabrakan dengan ComboBox | ✅ panah kini lewat `consume_key` (menu/popup menang duluan) + guard `!text_edit_focused() && !any_modal_open()` |
 | `U-P2-08` | Lookup massal dibatasi 10 diam-diam | ⬜ |
 | `U-P2-09` | Tidak ada zoom teks UI | ⬜ |
 | `U-P2-10` | Nama Smart Folder tersimpan Indonesia | ⬜ |
 | `U-P2-11` | 60 pesan status/toast Indonesia | ⬜ |
 | `U-P2-12` | Antrean impor macet saat modal verifikasi | ⬜ |
-| `U-P2-13` | Titik busy hanya warna | ⬜ |
+| `U-P2-13` | Titik busy hanya warna | ✅ status bar menampilkan teks `Memproses…`/`Working…` (kunci i18n baru) sebelum pesan status |
 | `U-P2-14` | Tabel meluap pada ukuran minimum | ⬜ |
 | `U-P2-15` | Validasi tanpa pesan galat | ⬜ |
-| `U-P2-16` | 25 string berspadanan EN tak lewat `tr()` | 🔄 (tertutup bersama `U-P1-05`; sisa: `views_right` 1 baris, `views_dialogs` preset) |
+| `U-P2-16` | 25 string berspadanan EN tak lewat `tr()` | 🔄 sebagian besar tertutup `U-P1-05` (label sidebar, pil status, judul, status bar); sisa presets `views_dialogs` + menu baki |
 
 ## T5 — UI P3/P5 (konsistensi & higiene)
 
@@ -140,7 +140,7 @@
 | `A-P2-14` | `GetAsyncKeyState` 3× | ⬜ |
 | `A-P2-15` | Terima-semua tanpa transaksi batch | ⬜ |
 | `A-P4-01` | Cakupan `formats` lemah | ⬜ |
-| `A-P4-02` | Round-trip BibTeX | 🔄 (uji baru di T1) |
+| `A-P4-02` | Round-trip BibTeX | ✅ `bibtex_ekspor_impor_ulang_tetap_dapat_diparse_dengan_judul_rusak` hijau di CI |
 | `A-P4-03` | Uji paritas i18n | ⬜ |
 | `A-P4-04` | Uji `empty_trash` atomik | ⬜ |
 | `A-P4-05` | Uji `replace_existing` | ⬜ |
@@ -150,9 +150,9 @@
 | `A-P4-09` | Tolok ukur 10k | ⬜ |
 | `A-P4-10` | `desktop-ui` di CI Ubuntu | ⬜ |
 | `U-P4-01` | Uji "mode Inggris" tanpa asersi | ⬜ |
-| `U-P4-02` | Uji matriks kontras | 🔄 (3 uji baru di `theme.rs`) |
+| `U-P4-02` | Uji matriks kontras | ✅ 3 uji `audit_contrast_tests` hijau di CI |
 | `U-P4-03` | Uji blokir input latar modal | ⬜ |
-| `U-P4-04` | Uji undo massal | 🔄 (2 uji baru di `storage`) |
+| `U-P4-04` | Uji undo massal | ✅ 2 uji `storage` hijau di CI |
 | `U-P4-05` | Uji target ketuk / Tab | ⬜ |
 | `U-P4-06` | Uji regresi performa frame | ⬜ |
 
@@ -162,4 +162,5 @@
 
 | Tahap | Commit | Isi | Hasil CI |
 |---|---|---|---|
-| T1 | _(lihat `git log`)_ | P0 data + kontras + i18n tampilan + undo massal | 🔄 menunggu |
+| T1 | `33d620f` | P0/P1 data + token kontras + i18n tampilan + undo massal | ❌ merah (fmt, `lang` tak terdefinisi, 1 asersi uji) → diperbaiki di bawah |
+| T1b+T2+T3 | `7523a20` → `cba5b12` | perbaikan CI (rustfmt, `lang`), cincin fokus, backdrop modal, badge 11,5 px, target 28×28, status sibuk tekstual, cache daftar baris, pesan status kedaluwarsa, panah `consume_key` | ✅ **hijau** — run `53043002373` (lint-audit-ubuntu, test-core-ubuntu, build-and-test-windows semua success) |
