@@ -78,7 +78,7 @@ impl LibraryDb {
         !self.redo_stack.is_empty()
     }
 
-    /// Jumlah langkah undo yang tersedia (dipakai uji regresi operasi massal).
+    /// Jumlah langkah undo yang tersedia (dipakai uji regresi operasi massal dan tombol Batalkan pada toast).
     pub fn undo_depth(&self) -> usize {
         self.undo_stack.len()
     }
