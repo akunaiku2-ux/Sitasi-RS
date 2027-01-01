@@ -3,7 +3,7 @@ name: repo-readme
 description: "Wajib dievaluasi setiap agen SELESAI mengerjakan tugas/PR di SitasiRS. Menentukan apakah README.md (dan diagram .github/assets/*.svg bila arsitektur berubah) harus diperbarui pada commit/PR yang sama, atau dilewati dengan alasan README: N/A. Gunakan sebelum menutup tugas apa pun di repo ini."
 license: MIT
 metadata:
-  version: "1.6"
+  version: "1.7"
   repository: "akunaiku2-ux/Sitasi-RS"
 ---
 
@@ -25,34 +25,41 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
 
 - **Layout Archetype:** A. Epistolary / Intimate Letter. Surat pembuka pendek yang intim,
   lead-in puitis satu baris di atas tabel teknis yang tajam, spesifikasi tetap dingin dan faktual.
-- **SVG Visual Motif:** garis folio (ruling notebook) + pita pembatas buku (bookmark ribbon) aksen
-  yang bergeser pelan, plus kurung field sitasi `ADDIN CSL_CITATION` yang bernapas. Hero, arch,
-  flow, dan divider semuanya memakai motif ini. Jangan kembali ke banner kotak generik dengan
-  titik-titik dekoratif, gradien pelangi, atau ilustrasi stok.
-- **Bentuk poster (v1.3):** semua aset berkanvas `640px` supaya utuh di layar ponsel. Hero
-  `640 x 640`, arch `640 x 880`, flow `640 x 760`, divider `640 x 32`. Jangan kembali ke kanvas
+- **SVG Visual Motif (v1.7):** garis folio (ruling notebook) + pita pembatas buku (bookmark ribbon)
+  aksen yang bergeser pelan, plus kurung field sitasi `ADDIN CSL_CITATION` yang bernapas. Sejak v1.7
+  motif itu dibawa oleh set ikon monoline `24 x 24` yang digambar sendiri di dalam `<style>` yang
+  sama, dengan `stroke-linecap` dan `stroke-linejoin` bulat, tebal `1.7` sampai `2.0`, tanpa `fill`,
+  dan tanpa rujukan ke luar repositori. Kosakata ikonnya terkunci, yaitu `doc`, `clipboard`,
+  `archive`, `search`, `book`, `lock`, `shield`, `glasses`, `alert`, `bolt`, `quill`, `ribbon`,
+  `folder`, `db`, `eye`, `brackets`, `calendar`, dan `package`. Ikon selalu mewakili benda nyata di
+  repo ini, misalnya `brackets` untuk field sitasi, `db` untuk SQLite, `eye` untuk pratinjau PDF,
+  `lock` untuk `config.toml` dan `instance.lock`, `package` untuk arsip portabel. Jangan kembali ke
+  banner kotak generik dengan titik-titik dekoratif, gradien pelangi, ilustrasi stok, atau emoji.
+- **Bentuk poster (v1.7):** semua aset berkanvas `640px` supaya utuh di layar ponsel. Enam pasang
+  aset, yaitu hero `640 x 640`, arch `640 x 880`, flow `640 x 760`, divider `640 x 32`,
+  vox `640 x 760`, dan vault `640 x 608`. Jangan kembali ke kanvas
   lanskap `960px`; pada kolom ponsel selebar ~340px, kartu 960px menyusut ke 0,35x dan labelnya
   jadi tekstur. Tata letak vertikal, kartu penuh atau dua kolom maksimal, dan rapat ke bawah.
   Di README, kartu dilampirkan dengan `width="640"` supaya di laptop tidak melar melebihi ukuran
   aslinya, sementara di ponsel ia mengisi kolom.
-- **Palet aset README (v1.6, pastel berlapis):** delapan warna hex per berkas, sisanya lahir dari
-  opacity dan tumpukan bentuk, bukan hex baru. Tiga netral, satu tinta, satu aksen, tiga pastel.
-  Light kanvas `#FBF7F2`, panel `#EDF3EE`, garis rambut `#E4DCD2`, tinta `#2F3634`, aksen
-  `#3F7767`, rose `#C2707C`, ochre `#B0812E`, mist `#5F87AE`. Dark kanvas `#1B2023`, panel
-  `#232B2D`, garis rambut `#364043`, tinta `#E7EDEA`, aksen `#9ACFB9`, rose `#D9A0A7`, ochre
-  `#E0B77F`, mist `#A3BEDC`. Kontras tinta di atas kanvas 11,6:1 (Light) dan 13,9:1 (Dark),
-  aksen Light 4,9:1, dan aksen tetap di bawah ambang 4,5:1 begitu ia berdiri di atas tint pastel,
-  karena itu teks aksen hanya boleh duduk di atas panel polos atau kanvas. Tiga pastel adalah
-  warna benda, bukan warna huruf. Rose dan ochre Light ada di kisaran 3,3:1 dan mist 3,5:1,
-  jadi ketiganya hanya untuk bidang, garis, simpul, paket, dan cincin, tidak pernah untuk `<text>`
-  kecuali sebagai titik tinta kecil. Kekayaan warna datang dari tiga lapis. Pertama, tint panel
-  beropasitas `0.16` di belakang isi kartu, sehingga panel berwarna pastel tanpa hex baru. Kedua,
-  konektor, penanda panah, lampu simpul, paket, dan cincin memakai warna yang sama dengan jalurnya,
-  jalur sitasi memakai mist, jalur pustaka memakai ochre, simpul fokus dan tabel penyimpanan memakai
-  aksen. Ketiga, tiga gradasi radial pastel lembut di kanvas, dua di antaranya bergerak pelan.
-  Palet aplikasi di `crates/desktop-ui/src/theme.rs` tidak diubah oleh keputusan ini; palet pastel
-  hanya berlaku untuk aset `.github/assets/*.svg`. Jangan menyisipkan ungu, neon, atau gradien
-  pelangi, dan jangan memakai lebih dari delapan hex dalam satu berkas.
+- **Palet aset README (v1.7, empat keluarga pastel):** delapan warna hex per berkas, sisanya lahir
+  dari opacity dan tumpukan bentuk, bukan hex baru. Tiga netral, satu tinta, dan empat keluarga
+  warna yang semuanya cukup gelap untuk teks. Light kanvas `#FBF7F2`, panel `#EDF3EE`, garis rambut
+  `#E4DCD2`, tinta `#2F3634`, pine `#3A6C5E`, rose `#A85563`, ochre `#8F6326`, mist `#4E7093`. Dark
+  kanvas `#1B2023`, panel `#232B2D`, garis rambut `#364043`, tinta `#E7EDEA`, pine `#9ACFB9`, rose
+  `#D9A0A7`, ochre `#E0B77F`, mist `#A3BEDC`. Kontras tiap keluarga di Light terhadap kanvas, pine
+  5,7:1, rose 4,8:1, ochre 5,0:1, mist 4,9:1, dan tinta 11,6:1 di Light serta 13,9:1 di Dark. Di Dark
+  keempatnya di atas 7,4:1. Karena keempatnya lolos 4,5:1, teks berwarna keluarga diizinkan, tetapi
+  tetap dengan disiplin. Satu kartu hanya memakai satu keluarga sebagai warna judul, ikon, dan
+  tintnya, dan tint itu beropasitas `0.14` sehingga kontras judul di atas tintnya sendiri masih di
+  atas 4,3:1. Tidak ada warna neon, ungu, atau gradien pelangi. Palet aplikasi di
+  `crates/desktop-ui/src/theme.rs` tidak diubah; palet ini hanya untuk aset `.github/assets/*.svg`.
+  Kekayaan warna datang dari empat lapis. Pertama, tint panel beropasitas `0.14` di belakang isi
+  kartu. Kedua, tiap keluarga punya watak sendiri yang dipegang konsisten di seluruh aset, pine
+  untuk mesin dan penyimpanan, mist untuk jalur sitasi dan lapisan baca, ochre untuk jalur pustaka
+  dan keluaran, rose untuk jalur balik dan penanda peringatan. Ketiga, konektor, penanda panah,
+  lampu simpul, paket, dan cincin memakai warna keluarga jalurnya. Keempat, dua gradasi radial
+  pastel lembut di kanvas dan satu di antaranya bergerak pelan.
 - **Voice Persona:** bucin yang diam-diam setia dan protektif, melankolis 0.7 / playful 0.3.
   Ritme: kalimat panjang yang bernapas, lalu satu kalimat pendek yang jatuh pelan.
   Prosa dramatis dan puitis dengan majas yang tumbuh dari fitur nyata repo ini, tetap alami dan tidak memaksa.
@@ -115,13 +122,19 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
   yang sama dengan transformasi tata letak.
 - Jeda antar elemen tidak boleh seragam. Animasi yang bergerak bersamaan persis terlihat seperti
   template, bukan seperti benda yang hidup.
-- Anggaran gerak per kartu maksimal 34 elemen beranimasi. Hitungan sekarang, hero 21, arch 34
-  (termasuk tujuh belas garis, sembilan lampu simpul, dua pendar `.beam`, dan dua pendar `.hush`),
-  flow 32, divider 13. Kalau mau menambah, kurangi dulu yang lain supaya tidak jadi hingar.
-- Tiga pastel tidak pernah dipakai sebagai warna huruf. Rose, ochre, dan mist hanya mengisi bidang,
-  garis, simpul, paket, dan cincin; `<text>` memakai tinta, atau aksen hanya di atas panel polos.
-  Di divider, dua titik tinta kecil di kiri-kanan wajik tengah memakai warna tinta supaya berkas
-  tetap membawa tinta dan tetap di bawah delapan hex.
+- Anggaran gerak per kartu maksimal 34 elemen beranimasi. Hitungan sekarang, hero 21, arch 34,
+  flow 32, divider 13, vox 25, vault 8. Kalau mau menambah, kurangi dulu yang lain supaya tidak
+  jadi hingar.
+- Keluarga warna hanya dipakai sebagai warna teks bila keluarga itu lolos 4,5:1 di atas latarnya.
+  Pine, rose, ochre, dan mist v1.7 semuanya lolos di Light, dan tint kartu beropasitas `0.14`
+  menjaga judul tetap di atas 4,3:1. Satu kartu memakai satu keluarga saja sebagai warna judul,
+  ikon, dan tint, dan keluarga yang sama dipakai konsisten untuk watak yang sama di semua aset.
+- Ikon monoline wajib digambar di dalam berkas sebagai `<path>`, `<circle>`, `<ellipse>`, atau
+  `<rect>` tanpa `fill`, dengan `stroke-linecap` dan `stroke-linejoin` bulat. Ikon tidak pernah
+  menggantikan tinta untuk isi kalimat; ia hanya duduk di samping judul atau di dalam kartu.
+  Kotak ikon wajib punya ruang kosong minimal `10px` dari teks dan dari tepi kartu.
+- Teks di dalam berkas tidak boleh memakai tanda kurung sudut mentah (`<` atau `>`), karena akan
+  dibaca sebagai awal tag dan merusak XML. Tulis `tahun` atau `&lt;tahun&gt;` bila perlu.
 - Lapisan warna di belakang isi kartu selalu berupa rect `<rect>` pastel beropasitas `0.16` dengan
   radius sama seperti kartunya, digambar setelah panel dan sebelum teks. Opasitas panel kartu
   dinaikkan ke `0.94` supaya tint tetap terlihat, dan di level itu kontras tinta di atas tint
@@ -203,10 +216,10 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
    spam emoji, klaim tanpa bukti di kode/CI, dan kata-kata marketing kosong.
 4. Penulisan mengikuti anti-slop: kalimat langsung dengan subjek manusia, fakta spesifik,
    variasi panjang kalimat, hindari em dash dan kontras formulaic "bukan X, melainkan Y".
-5. Token desain SVG wajib mengikuti palet pastel berlapis v1.6 di atas (Light `#FBF7F2` /
-   `#3F7767` plus rose `#C2707C`, ochre `#B0812E`, mist `#5F87AE`, Dark `#1B2023` / `#9ACFB9`
-   plus rose `#D9A0A7`, ochre `#E0B77F`, mist `#A3BEDC`). Jangan karang palet baru, dan jangan
-   kembali ke palet gelap pekat atau gradien pelangi.
+5. Token desain SVG wajib mengikuti palet empat keluarga pastel v1.7 di atas (Light `#FBF7F2` /
+   `#3A6C5E`, rose `#A85563`, ochre `#8F6326`, mist `#4E7093`, Dark `#1B2023` / `#9ACFB9`, rose
+   `#D9A0A7`, ochre `#E0B77F`, mist `#A3BEDC`). Jangan karang palet baru, dan jangan kembali ke
+   palet gelap pekat atau gradien pelangi.
 6. Setelah edit, jalankan pemeriksaan yang sama dengan workflow
    `.github/workflows/readme-guard.yml`: XML SVG valid, tanpa `<script>`/`on*=`/SMIL,
    `prefers-reduced-motion` ada pada SVG beranimasi, ukuran SVG maksimal 80 KB,
@@ -219,13 +232,15 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
 Alat render tidak selalu tersedia di sandbox. Kalau `rsvg-convert`, `inkscape`, dan `cairosvg`
 tidak ada, gambar tetap bisa diperiksa lewat `@resvg/resvg-js` di Node, dipasang di luar repo
 (misalnya `/tmp/svgtool`) supaya tidak menambah berkas ke pohon Git. Render semua pasangan
-`-dark.svg` dan `-light.svg` pada lebar `960px`, lalu periksa dengan mata untuk lima hal ini.
+`-dark.svg` dan `-light.svg` pada lebar `640px` dan `340px`, lalu periksa dengan mata untuk enam
+hal ini.
 
 1. Tidak ada teks yang terpotong kotak atau menempel garis.
 2. Tidak ada garis yang menembus node, dan tidak ada dua label yang bertumpuk.
 3. Setiap konektor punya arah yang terbaca dan jarak yang sama di kedua ujungnya.
 4. Cincin dan paket berada di ruang kosong, bukan di atas label atau garis node.
 5. Pasangan Light dan Dark sama-sama enak dibaca, tidak ada teks yang tenggelam ke latar.
+   Ikon tidak menyentuh huruf, dan setiap ikon masih terbaca bentuknya pada lebar `340px`.
 6. Pada bingkai diam, benda bergerak yang tersembunyi (`pkt`, `ring`, `glint`, `gleam`, `rip`,
    `walk`) tidak menyisakan bekas, dan lampu `.pulse` masih terbaca sebagai titik redup.
 

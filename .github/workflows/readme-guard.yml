@@ -147,9 +147,9 @@ jobs:
               sizes = [float(v) for v in re.findall(r'font-size="([0-9.]+)"', text)]
               if sizes and min(sizes) < 14:
                   errors.append(f"{svg_path}: smallest font-size {min(sizes):g}px, keep >= 14px on a 640 canvas")
-              # Palette discipline: at most eight hex colours per file. The locked layered-pastel
-              # palette (v1.6) spends five on neutrals, ink and accent, then adds rose, ochre and
-              # mist. Every tint still has to be born from stacked shapes, never a ninth hex.
+              # Palette discipline: at most eight hex colours per file. The locked palette (v1.7)
+              # spends three on neutrals, one on ink, and four on the pastel families pine, rose,
+              # ochre and mist. Every tint still has to be born from stacked shapes, never a ninth hex.
               colours = {c.upper() for c in re.findall(r"#[0-9A-Fa-f]{6}", text)}
               if len(colours) > 8:
                   errors.append(f"{svg_path}: {len(colours)} colours (max 8)")
