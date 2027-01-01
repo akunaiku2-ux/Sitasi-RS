@@ -86,6 +86,16 @@ Suatu sore kamu membuka kembali dokumen lama dan bertanya diam-diam apakah semua
 
 Ada pula kabar yang tidak ingin didengar siapa pun. Artikel yang kamu sayangi ternyata sudah ditarik penerbitnya. SitasiRS menyampaikannya pelan lewat lencana retraksi, termasuk di dalam pemilih sitasi, di tempat kamu masih bisa menggantinya sebelum kalimat itu selesai. Kabar pahit dari diri sendiri tentu jauh lebih baik daripada kabar pahit itu datang dari penguji sidang.
 
+*Gaya sitasi cukup dipilih sekali. Setelah itu mesin CSL yang menjaga bentuknya tetap sama di setiap kalimat, dari paragraf pertama sampai lampiran.*
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/vox-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset=".github/assets/vox-light.svg">
+    <img alt="Poster empat gaya sitasi, APA, IEEE, Vancouver, dan Chicago, yang masuk ke mesin CSL lalu keluar sebagai field sitasi dan daftar pustaka di dalam dokumen" src=".github/assets/vox-light.svg" width="640">
+  </picture>
+</p>
+
 ## Spesifikasi dan posisi keamanan
 
 *Bagian ini sengaja ditulis dingin. Kepercayaan tumbuh dari angka yang bisa kamu periksa sendiri, jauh dari janji manis.*
@@ -102,6 +112,16 @@ Ada pula kabar yang tidak ingin didengar siapa pun. Artikel yang kamu sayangi te
 | Word | COM di satu thread STA. Hotkey global hanya bereaksi saat jendela depan adalah `WINWORD.EXE`. Field memakai `wdFieldAddin = 81` (`ADDIN CSL_CITATION`, `ADDIN CSL_BIBLIOGRAPHY`). |
 | Kualitas kode | Tanpa `.unwrap()`/`panic!` di jalur berkas, PDF, XML, HTTP, SQL, dan COM menurut aturan `AGENTS.md`. CI menjalankan `cargo fmt --check`, Clippy `-D warnings`, `cargo deny check`, dan pemeriksaan Rust-only. |
 | Pelaporan kerentanan | Lihat [SECURITY.md](SECURITY.md). |
+
+*Satu folder kecil itu sudah cukup. Di dalamnya ada pustaka, PDF, pengaturan, dan catatan pemeriksaan, semuanya ikut pindah bersama binernya.*
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/vault-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset=".github/assets/vault-light.svg">
+    <img alt="Poster isi folder data di samping SitasiRS.exe, yaitu library.sqlite, pdfs, config.toml, instance.lock, csl_styles, retraction_watch, exports, dan logs, ditambah penanda PORTABLE_MODE.txt" src=".github/assets/vault-light.svg" width="640">
+  </picture>
+</p>
 
 ## Batas yang diakui
 
