@@ -119,7 +119,12 @@
 | `U-P3-11` | `Batalkan` membuang input | ⬜ |
 | `U-P3-12` | Snap Layouts hilang | ⬜ |
 | `A-P3-01`..`A-P3-06` | Drift dokumentasi | ⬜ |
-| `A-P5-01`..`A-P5-06` | Higiene CI/struktur | ✅ |
+| `A-P5-01` | Duplikasi langkah CI + gerbang `continue-on-error` | ✅ desain dua tingkat didokumentasikan di `ci.yml`; gate membandingkan `outcome` sehingga kegagalan bertopeng tetap memerahkan job (bukti run `53049714615`) |
+| `A-P5-02` | Tanpa `rust-toolchain.toml`/`--locked` | ✅ `rust-toolchain.toml` (stable + rustfmt/clippy) dan `--locked` pada seluruh clippy/test/build |
+| `A-P5-03` | Berkas "god" (3.000+ baris) | ⛔ ditunda: pemecahan tanpa kompilasi lokal berisiko regresi besar; butuh sprint khusus |
+| `A-P5-04` | FFI tray Win32 menduplikasi crate `windows` | ⛔ ditunda: perlu UAT tray Windows nyata sebelum menulis ulang FFI |
+| `A-P5-05` | `verify_rust_only` tidak memeriksa i18n | ✅ gerbang paritas i18n (`i18n::paritas_tests`) menggagalkan `cargo test` pada kunci ganda/padanan kosong |
+| `A-P5-06` | Tanpa uji integrasi antarcrate & bench | ✅ uji `rantai_penuh_bibtex_storage_csl_docx` (formats → storage → csl-engine → word-protocol); bench 10k dicatat di `A-P4-09` |
 
 ## T6 — P2 BACKEND & CAKUPAN UJI
 
