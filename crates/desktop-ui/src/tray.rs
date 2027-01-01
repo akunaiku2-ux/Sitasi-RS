@@ -534,3 +534,30 @@ mod win {
         shared.hwnd.store(0, Ordering::SeqCst);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::TrayHandle;
+
+    /// `A-P5-04`: modul baki sistem harus aman dipakai di lingkungan uji tanpa jendela nyata.
+    ///
+    /// Uji ini menyentuh permukaan yang sama dengan jalur produksi (`new`, `poll_restored`,
+    /// `take_quit_requested`, `ensure_tray_icon`, `shutdown`) tanpa pernah membuat ikon baki di
+    /// Windows, sehingga tidak ada thread pesan Win32 yang tertinggal setelah uji selesai.
+    #[test]
+    fn tray_handle_aman_tanpa_jendela_nyata() {
+        let mut tray = TrayHandle::new();
+        assert!(!tray.poll_restored(), "belum ada permintaan pulih");
+        assert!(!tray.take_quit_requested(), "belum ada permintaan keluar");
+        #[cfg(not(target_os = "windows"))]
+        {
+            let ctx = egui::Context::default();
+            assert!(
+                !tray.ensure_tray_icon(&ctx, sitasirs_core_model::UiLanguage::Indonesian),
+                "di luar Windows ikon baki tidak dipasang"
+            );
+            assert!(!tray.poll_restored());
+        }
+        tray.shutdown();
+    }
+}

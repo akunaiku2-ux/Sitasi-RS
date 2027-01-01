@@ -468,3 +468,15 @@ Menindaklanjuti entri di atas yang saat pertama ditulis berstatus `in-progress` 
 - **Perubahan utama:**
   1. `views_left.rs`, `views_center.rs`, `views_right.rs`, `views_dialogs.rs`, `app.rs`, `i18n.rs`: +47 terjemahan EN baru (**717 kunci unik**, 0 duplikat, 0 `tr()` hilang) untuk *empty state*, tooltip *drag-and-drop* koleksi, banner/tooltip retraksi, PDF/OA & koleksi/tag di panel kanan, hasil audit `.docx`, *Clean Copy*, *Traveling Library*, *Duplicate Merger*, *Verify Metadata*, serta status *auto-sync*.
 - **Bump versi:** `0.12.0` → **`0.13.0`** (`Cargo.toml`, `Cargo.lock`, `README.md`, `README_PORTABLE.txt`, `CHANGELOG.md`, `docs/STATE.md`, `docs/PROGRESS.md`).
+
+### 2026-12-31 — Remediasi 91 Temuan Audit (Tanpa Rilis Baru)
+- **Branch:** `arena/8310f7f9-sitasi-rs` → PR #35 ke `main`. Tidak ada bump versi dan tidak ada tag rilis baru; versi tetap `0.13.0`.
+- **Cakupan:** seluruh **91 temuan** `AUDIT_REPORT.md` (Bagian A kode 82 + Bagian B UI/UX) ditutup satu per satu; status per temuan beserta SHA dan URL run CI ada di `AUDIT_CHECKLIST.md` (sumber kebenaran), ringkasan naratif di `docs/STATE.md`.
+- **Gelombang besar** (masing-masing hijau di `ubuntu-latest` + `windows-latest` sebelum lanjut):
+  1. Data & atomisitas: `atomic_write` 0600, transaksi undo, rebuild FTS sekali per transaksi (impor 10.000 referensi dari 185 detik ke orde detik).
+  2. Keamanan: token sesi 128-bit pada IPC satu-instans, `deny.toml` mengaktifkan `unmaintained`/`unsound`, `redact_secrets()` berbasis daftar kunci, dan **API key terenkripsi DPAPI** (`dpapi:<hex>`) lewat FFI `crypt32` tanpa dependensi Cargo baru (`crates/core-model/src/secret.rs`), lengkap dengan migrasi `config.toml` lama satu kali.
+  3. UI P1–P4: kontras WCAG AA, label aksesibilitas + cincin fokus, target ketuk, blokir modal dua fase, palet perintah `Ctrl+Shift+P`, strip progres pekerjaan panjang, dan lokalisasi EN penuh.
+  4. Performa & higiene: indeks sidebar satu query, virtualisasi tabel, serta **pemecahan berkas besar** menjadi `views_dialogs/` (8 berkas), `app/` (7 berkas), dan `headless_ui_tests/` (7 berkas, 41 uji utuh).
+  5. `tray.rs` tidak lagi mendeklarasikan FFI manual; seluruh panggilan Win32 memakai crate `windows` 0.101 (fitur `Win32_System_LibraryLoader` + `Win32_Graphics_Gdi` diaktifkan, tanpa crate baru).
+- **Bukti CI terakhir:** commit `1a9ea57` → run `53138211828` (`completed/success`), lalu merge `origin/main` (PR #38) pada commit `c7eff8c` → run `53143108972` (`completed/success`) dan README Guard run `53143108891` (`success`).
+- **Batas jujur:** ikon baki, menu klik kanan, dan aksi Buka/Keluar tetap `needs-manual-uat` di Windows nyata; DPAPI hanya tersedia di Windows sehingga di platform lain berkas `0600` menjadi satu-satunya pengaman; pengujian visual Word Desktop tetap manual sesuai `docs/UAT_CHECKLIST_WINDOWS_WORD.md`.
