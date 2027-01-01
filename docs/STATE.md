@@ -34,6 +34,13 @@
 > muat ulang tabel, sorotan baris baru — saat hasil tiba, jadi impor 10.000 entri tidak lagi membekukan
 > jendela. Dikunci uji `impor_berkas_dijalankan_di_worker_tanpa_memblokir_ui`.
 >
+> **API key terenkripsi at-rest (`A-P1-04`):** di Windows kunci OpenAlex/Semantic Scholar ditulis ke
+> `config.toml` sebagai `dpapi:<hex>` hasil `CryptProtectData` (kunci milik akun Windows aktif), dipanggil
+> lewat FFI langsung ke `crypt32.dll` tanpa dependensi Cargo baru. Bentuk lama tanpa awalan tetap terbaca
+> dan dimigrasikan sekali saat `load_config`. Di luar Windows DPAPI tidak tersedia (tidak ada API setara
+> tanpa dependensi baru) sehingga hanya izin berkas `0600` yang melindungi — dilaporkan lewat
+> `secret::proteksi_tersedia()` dan diuji dengan cabang per platform, bukan diklaim setara.
+>
 > **Quick Add (`U-P2-01`):** dialog tidak lagi menutup diri sebelum hasil tiba. Selama worker
 > mencari, dialog menampilkan status "Mencari metadata…" + tombol Batal dan isian tetap utuh;
 > galat jaringan/metadata tampil **di dalam** dialog; dialog hanya ditutup pada jalur sukses.

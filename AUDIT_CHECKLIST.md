@@ -25,9 +25,9 @@
 | | P0 | P1 | P2 | P3 | P4 | P5 | Total |
 |---|---|---|---|---|---|---|---|
 | Total temuan | 7 | 13 | 31 | 18 | 16 | 6 | **91** |
-| ✅ Selesai (CI hijau) | 7 | 12 | 31 | 17 | 16 | 4 | **87** |
+| ✅ Selesai (CI hijau) | 7 | 13 | 31 | 17 | 16 | 4 | **88** |
 | 🔄 Dikerjakan (menunggu CI) | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
-| ⛔ Tertahan/ditunda (alasan dicatat) | 0 | 1 | 0 | 0 | 0 | 2 | **3** |
+| ⛔ Tertahan/ditunda (alasan dicatat) | 0 | 0 | 0 | 0 | 0 | 2 | **2** |
 | ⬜ Belum | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
 
 > Angka di tabel ini **wajib** diperbarui setiap akhir tahap. Sumber kebenaran adalah tabel per-temuan di bawah.
@@ -65,7 +65,7 @@
 | `A-P1-01` | Salinan DB migrasi terbaca semua pengguna (`migrate.rs:61`) | ✅ | T2 | `atomic_write()` membuat berkas `0600` di Unix (OpenOptions::mode + set_permissions) dan `make_private_sqlite_copy()` membatasi salinan DB + sidecar `-wal`/`-shm` ke pemilik. Uji `berkas_hasil_atomic_write_hanya_dapat_dibaca_pemilik` |
 | `A-P1-02` | IPC single-instance tanpa autentikasi (`single_instance.rs`) | ✅ | T2 | `instance.lock` format V2 menyimpan token sesi 128-bit (entropi OS + PID + waktu); handshake mewajibkan token, dibandingkan waktu-konstan, pesan tanpa token dibalas `SITASIRS_DENY` tanpa aksi. Uji `lock_menyimpan_token_acak_yang_berbeda_tiap_sesi`, `pesan_tanpa_token_ditolak_dan_tidak_memicu_aksi`, `berkas_lock_hanya_dapat_dibaca_pemilik` |
 | `A-P1-03` | `deny.toml` mematikan `unmaintained`/`unsound` | ✅ | T2 | `unmaintained = "all"`, `unsound = "all"`; dua advisory saat diaktifkan (RUSTSEC-2024-0436 `paste`, RUSTSEC-2024-0449 `unsafe-libyaml`) di-ignore eksplisit dengan alasan + jadwal tinjau 2026-06 di `deny.toml` |
-| `A-P1-04` | API key plaintext & redaksi sempit | ⛔ | T2 | Mitigasi selesai: berkas konfigurasi `0600` (lihat A-P1-01) dan `redact_secrets()` berbasis daftar kunci (api_key/apikey/token/access_token/password/passwd/secret/authorization/email/mailto/private_key) termasuk bentuk JSON & `key:` tanpa spasi — uji `redaksi_berbasis_kunci_menutup_bentuk_json_dan_kunci_lain`. **Sisa:** penyimpanan di OS keychain (Windows Credential Manager/`keyring`) tidak dapat dikerjakan di lingkungan ini karena tidak ada akses crates.io untuk menambah dependensi; dicatat sebagai tindak lanjut rilis berikutnya |
+| `A-P1-04` | API key plaintext & redaksi sempit | ✅ | T2 | **Selesai** — `f829aec`, run [`53130367826`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/53130367826) hijau (fmt/clippy/deny/test Ubuntu + Windows). API key OpenAlex & Semantic Scholar kini **terenkripsi DPAPI** (`CryptProtectData`) saat ditulis ke `config.toml` sebagai `dpapi:<hex>`; kunci enkripsi milik akun Windows aktif sehingga berkas hasil salin tidak dapat dibuka di akun/mesin lain. DPAPI dipanggil lewat FFI langsung ke `crypt32.dll`/`kernel32.dll` — **tanpa dependensi Cargo baru** (paket `windows` tidak memuat fitur kriptografi, dan crates.io tidak dapat dipakai di lingkungan ini). Bentuk lama tanpa awalan tetap terbaca, dan `load_config` memigrasikan berkas plaintext satu kali (`secret::ada_kunci_plaintext`) tanpa menulis ulang setiap peluncuran. Mitigasi lama tetap berlaku: berkas `0600` + `redact_secrets()` berbasis daftar kunci. Non-Windows: tanpa DPAPI (tidak ada API setara tanpa dependensi baru) — dilindungi izin `0600` saja dan dilaporkan lewat `secret::proteksi_tersedia()`; uji `api_key_tidak_tersimpan_sebagai_teks_biasa_bila_dpapi_tersedia` mencabang jujur per platform. Uji: `dpapi_bolak_balik_bila_platform_mendukung` (roundtrip DPAPI nyata di runner Windows), `hex_encoding_bolak_balik_utuh`, `bentuk_lama_tanpa_awalan_tetap_terbaca`, `blob_rusak_tidak_membuat_panic`, `deteksi_kunci_plaintext_menghormati_bentuk_terenkripsi` |
 | `A-P1-05` | Hyperlink RTF tanpa escape backslash (`rich.rs:167`) | ✅ | T1 | `is_safe_hyperlink_char` + uji `rtf_hyperlink_tidak_dapat_merusak_struktur_kontrol` |
 
 ## T3 — UI P1 (yang dirasakan pengguna)
@@ -182,6 +182,7 @@
 | T12 | `c7c0ebb` → `a5191f4` | modul `msgs` (30 pesan `id`/`en`), tabel adaptif, label formulir kanan | ❌ `c7c0ebb` (tipe `u32`, 10 diff fmt) → ❌ `7a4f3ba` (needless_borrow) → ✅ **hijau** pada `a5191f4` (run `53112440008`) |
 | T13 | `8343203` | katalog CSL, autostart, glosarium, label seksi, ikon centang, pintasan tab, konfirmasi draf | ✅ **hijau** pada `8343203` (run `53114163422`) |
 | T15 | `5f6678b` → `8e2bc27` | `U-P2-01` (Quick Add tetap terbuka, status proses & galat inline) + `A-P4-10` (desktop-ui build & test di Linux, advisory terverifikasi check run) | ❌ `5f6678b` (4 rustfmt + uji butuh 2 frame) → ✅ `8e2bc27`: `build-and-test-windows` **hijau**, advisory build/test desktop-ui Linux **hijau**, tetapi gate `test-core-ubuntu` merah karena uji `tolok_ukur_10k_referensi` pada runner sibuk (dilonggarkan di T16) |
+| T21 | `306cc93` → `f829aec` | `A-P1-04`: API key terenkripsi DPAPI at-rest (FFI `crypt32`, tanpa dependensi baru) + migrasi config lama | ❌ `306cc93` (fmt + `unused_assignments`) → ✅ **hijau** pada `f829aec` (`53130367826`) |
 | T20 | `6f44cd6` → `b2e7fa1` | `A-P2-03`: impor berkas (parse + tulis) pindah ke thread pekerja, UI tidak memblokir | ❌ `6f44cd6` (urutan impor rustfmt) → ✅ **hijau** pada `b2e7fa1` (`53128072097`) |
 | T19 | `2d0cc04` → `c4debd3` | `U-P3-07`: palet perintah `Ctrl+Shift+P` dengan pencarian dua bahasa | ❌ `2d0cc04` (2 diff rustfmt) → ✅ **hijau** pada `c4debd3` |
 | T18 | `b2a58c2` → `8946b44` | `U-P1-04`: `progress_row()` + strip progres (antrean PDF `n/total` + batal, spinner lookup/sync) | ❌ `b2a58c2` (2 diff rustfmt) → ✅ **hijau** pada `8946b44` (run `53123493077`) |
