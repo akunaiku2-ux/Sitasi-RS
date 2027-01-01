@@ -3914,3 +3914,45 @@ fn strip_progres_tampil_saat_ada_pekerjaan_panjang() {
         "strip progres harus hilang setelah pekerjaan selesai"
     );
 }
+
+/// `U-P3-07` — command palette: `Ctrl+Shift+P` membuka daftar perintah yang dapat dicari.
+#[test]
+fn command_palette_terbuka_dan_menyaring_perintah() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("command-palette");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+    let _ = h.idle_frames(&mut app, 2);
+
+    // Pintasan membuka palette.
+    h.key(&mut app, Key::P, Modifiers::COMMAND | Modifiers::SHIFT);
+    let _ = h.idle_frames(&mut app, 2);
+    assert!(app.palette_open, "Ctrl+Shift+P harus membuka command palette");
+    let teks = h.frame_texts(&mut app);
+    assert!(
+        teks.iter().any(|t| t.contains("Pengaturan")),
+        "palette harus mencantumkan perintah Pengaturan: {teks:?}"
+    );
+    assert!(
+        teks.iter().any(|t| t.contains("Kosongkan Sampah")),
+        "palette harus mencantumkan perintah Kosongkan Sampah"
+    );
+
+    // Penyaringan: hanya perintah yang cocok yang tersisa.
+    app.palette_query = "zoom".to_string();
+    let _ = h.idle_frames(&mut app, 2);
+    let teks = h.frame_texts(&mut app);
+    assert!(
+        teks.iter().any(|t| t.contains("Reset zoom")),
+        "hasil pencarian 'zoom' harus memuat Reset zoom: {teks:?}"
+    );
+    assert!(
+        !teks.iter().any(|t| t.contains("Kosongkan Sampah")),
+        "perintah yang tidak cocok harus tersaring keluar"
+    );
+
+    // Esc menutup palette tanpa menjalankan perintah.
+    h.key(&mut app, Key::Escape, Modifiers::NONE);
+    let _ = h.idle_frames(&mut app, 2);
+    assert!(!app.palette_open, "Esc harus menutup command palette");
+}

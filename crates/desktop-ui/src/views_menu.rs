@@ -41,6 +41,7 @@ impl SitasiRsApp {
             || self.empty_trash_confirm_open
             || self.about_open
             || self.shortcuts_open
+            || self.palette_open
             || !self.confirm_perm_delete_ids.is_empty()
     }
 
@@ -1847,6 +1848,7 @@ impl SitasiRsApp {
         let sc_search = KeyboardShortcut::new(Modifiers::COMMAND, Key::F);
         let sc_search_k = KeyboardShortcut::new(Modifiers::COMMAND, Key::K);
         let sc_settings = KeyboardShortcut::new(Modifiers::COMMAND, Key::Comma);
+        let sc_palette = KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::SHIFT, Key::P);
         let sc_copy_cit = KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::SHIFT, Key::C);
         let sc_undo = KeyboardShortcut::new(Modifiers::COMMAND, Key::Z);
         let sc_redo = KeyboardShortcut::new(Modifiers::COMMAND, Key::Y);
@@ -1857,6 +1859,9 @@ impl SitasiRsApp {
         }
         if consume(sc_settings) && !self.picker_open {
             self.open_settings_modal();
+        }
+        if consume(sc_palette) && !self.any_modal_open() {
+            self.open_command_palette();
         }
         if !self.any_modal_open() {
             if consume(sc_quick_add) || consume(sc_quick_add_n) {
@@ -1950,6 +1955,8 @@ impl SitasiRsApp {
                 self.new_collection_dialog_open = false;
             } else if self.smart_folder_dialog_open {
                 self.smart_folder_dialog_open = false;
+            } else if self.palette_open {
+                self.palette_open = false;
             } else if self.shortcuts_open {
                 self.shortcuts_open = false;
             } else if self.about_open {

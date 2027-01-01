@@ -22,6 +22,11 @@
 > dibangun + diuji di Ubuntu sebagai langkah **advisory** (non-gating); gate resmi tetap job
 > Windows — lihat `AUDIT_CHECKLIST.md` `A-P4-10`.
 >
+> **Palet Perintah (`U-P3-07`) & indikator progres (`U-P1-04`):** `Ctrl+Shift+P` membuka palet
+> perintah dengan pencarian dua bahasa (Indonesia/Inggris) dan 11 perintah bawaan; strip progres di
+> bawah toolbar menampilkan antrean impor PDF sebagai `n/total` yang dapat dibatalkan serta
+> indikator putar untuk lookup massal dan sinkronisasi Word.
+>
 > **Quick Add (`U-P2-01`):** dialog tidak lagi menutup diri sebelum hasil tiba. Selama worker
 > mencari, dialog menampilkan status "Mencari metadata…" + tombol Batal dan isian tetap utuh;
 > galat jaringan/metadata tampil **di dalam** dialog; dialog hanya ditutup pada jalur sukses.

@@ -142,6 +142,12 @@ pub struct SitasiRsApp {
     pub(crate) empty_trash_confirm_open: bool,
     pub(crate) about_open: bool,
     pub(crate) shortcuts_open: bool,
+    /// Command palette (`Ctrl+Shift+P`) — jalur "cari fitur" untuk 60+ aksi (audit `U-P3-07`).
+    pub(crate) palette_open: bool,
+    pub(crate) palette_query: String,
+    pub(crate) palette_index: usize,
+    /// Permintaan fokus ke kolom pencarian palette saat baru dibuka.
+    pub(crate) focus_palette_requested: bool,
     pub(crate) quick_add_target_col: Option<String>,
     /// Permintaan Quick Add masih berjalan di worker (audit `U-P2-01`).
     ///
@@ -362,6 +368,10 @@ impl SitasiRsApp {
             empty_trash_confirm_open: false,
             about_open: false,
             shortcuts_open: false,
+            palette_open: false,
+            palette_query: String::new(),
+            palette_index: 0,
+            focus_palette_requested: false,
             quick_add_target_col: None,
             quick_add_busy: false,
             quick_add_error: None,
@@ -2326,6 +2336,7 @@ impl SitasiRsApp {
         self.show_smart_folder_dialog(&ctx);
         self.show_confirm_dialogs(&ctx);
         self.show_about_and_shortcuts(&ctx);
+        self.show_command_palette(&ctx);
         self.show_window_resize_handles(ui);
         self.render_toast(&ctx);
     }
