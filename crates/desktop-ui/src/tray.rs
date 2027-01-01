@@ -85,7 +85,7 @@ mod win {
     use std::thread::JoinHandle;
     use std::time::Duration;
 
-    use windows::Win32::Foundation::{BOOL, FALSE, HINSTANCE, HWND, LPARAM, LRESULT, POINT, WPARAM};
+    use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, POINT, WPARAM};
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows::Win32::UI::Shell::{
         NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_INFO, NIM_ADD, NIM_DELETE, NIM_MODIFY,
@@ -93,10 +93,10 @@ mod win {
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
-        DispatchMessageW, GetCursorPos, GetMessageW, HBRUSH, HCURSOR, HICON, HMENU,
-        MENU_ITEM_FLAGS, MSG, PEEK_MESSAGE_REMOVE_TYPE, PeekMessageW, PostMessageW,
-        PostQuitMessage, RegisterClassW, SetForegroundWindow, TRACK_POPUP_MENU_FLAGS,
-        TrackPopupMenu, WINDOW_EX_STYLE, WINDOW_STYLE, WNDCLASSW, WNDCLASS_STYLES,
+        DispatchMessageW, GetCursorPos, GetMessageW, HBRUSH, HCURSOR, HICON, MENU_ITEM_FLAGS, MSG,
+        PEEK_MESSAGE_REMOVE_TYPE, PeekMessageW, PostMessageW, PostQuitMessage, RegisterClassW,
+        SetForegroundWindow, TRACK_POPUP_MENU_FLAGS, TrackPopupMenu, WINDOW_EX_STYLE, WINDOW_STYLE,
+        WNDCLASSW, WNDCLASS_STYLES,
     };
     use windows::core::PCWSTR;
 
@@ -186,10 +186,10 @@ mod win {
             let ok = if shared.icon_added.load(Ordering::SeqCst) {
                 // SAFETY: `nid` adalah `NOTIFYICONDATAW` valid dan `hWnd` berasal dari window milik
                 // thread tray yang aktif; `cbSize` diisi ukuran struct dari crate `windows`.
-                unsafe { Shell_NotifyIconW(NIM_MODIFY, &nid) != FALSE }
+                unsafe { Shell_NotifyIconW(NIM_MODIFY, &nid).as_bool() }
             } else {
                 // SAFETY: sama seperti di atas; `Shell_NotifyIconW` mendaftarkan pasangan (hWnd, uID).
-                let res = unsafe { Shell_NotifyIconW(NIM_ADD, &nid) != FALSE };
+                let res = unsafe { Shell_NotifyIconW(NIM_ADD, &nid).as_bool() };
                 shared.icon_added.store(res, Ordering::SeqCst);
                 res
             };
@@ -392,12 +392,12 @@ mod win {
                 TRACK_POPUP_MENU_FLAGS(TPM_RIGHTBUTTON | TPM_RETURNCMD),
                 pt.x,
                 pt.y,
-                0,
-                Some(hwnd),
+                None,
+                hwnd,
                 None,
             );
             let _ = DestroyMenu(menu);
-            cmd.map(|b: BOOL| b.0 as u32).unwrap_or(0)
+            cmd.0 as u32
         };
 
         if cmd == MENU_OPEN_ID {
