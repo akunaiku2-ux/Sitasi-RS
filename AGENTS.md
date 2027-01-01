@@ -55,3 +55,4 @@
 - Sebelum menutup tugas/PR apa pun, evaluasi `.agents/skills/repo-readme/SKILL.md`. Bila perubahan memenuhi kriteria MUST UPDATE di sana, perbarui `README.md` (dan `.github/assets/*.svg` bila arsitektur berubah) dalam commit/PR yang sama; bila trivial, lewati README dan jangan buat churn.
 - Ringkasan PR wajib memuat satu baris: `README: Updated (<bagian>)` atau `README: N/A (<alasan>)`.
 - `.github/workflows/readme-guard.yml` hanya pengingat advisory untuk poin ini; validasi kerasnya hanya berlaku untuk aset README/SVG yang genuinely rusak.
+- README repo ini memakai sidik jari Epistolary Letter + motif folio/pita pembatas + suara `aku`/`kamu` yang bucin-melankolis (terkunci di `.agents/skills/repo-readme/SKILL.md`). Saat memperbarui README, pertahankan suara itu pada prosa dan pertahankan ketajaman faktual pada tabel/perintah; jangan kembalikan ke prosa formal generik.
