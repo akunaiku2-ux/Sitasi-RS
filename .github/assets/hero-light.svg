@@ -11,6 +11,8 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .bead-b { transform-box: fill-box; transform-origin: center; animation: beadGlideB 9.1s cubic-bezier(.37,0,.63,1) infinite; }
 .hush { animation: hushSoft 9s cubic-bezier(.37,0,.63,1) infinite; }
 .breathe { transform-box: fill-box; transform-origin: center; animation: breath 6.2s cubic-bezier(.37,0,.63,1) infinite; }
+.corner { transform-box: fill-box; transform-origin: center; animation: cornerBreathe 8.5s cubic-bezier(.37,0,.63,1) infinite; }
+.aura { animation: auraSoft 13s cubic-bezier(.37,0,.63,1) infinite; opacity: .5; }
 .ribbon { transform-box: fill-box; transform-origin: top center; animation: ribbonDrift 6.8s cubic-bezier(.37,0,.63,1) infinite; }
 .gleam { stroke-dasharray: 20 300; animation: gleamSweep 11s cubic-bezier(.4,0,.2,1) infinite; }
 .twinkle { transform-box: fill-box; transform-origin: center; animation: twinkleDot 5.8s ease-in-out infinite; }
@@ -20,21 +22,26 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 @keyframes beadGlide { 0%,100% { transform: translateX(-132px); opacity: .2; } 18% { opacity: .95; } 50% { transform: translateX(132px); opacity: .55; } 82% { opacity: .75; } }
 @keyframes beadGlideB { 0%,100% { transform: translateX(-92px); opacity: .16; } 22% { opacity: .9; } 50% { transform: translateX(92px); opacity: .5; } 84% { opacity: .8; } }
 @keyframes hushSoft { 0%,100% { opacity: .5; } 50% { opacity: .88; } }
-@keyframes breath { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes breath { 0%,100% { opacity: .55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.016); } }
 @keyframes ribbonDrift { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(6px) rotate(1.6deg); } }
 @keyframes gleamSweep { 0% { stroke-dashoffset: 0; opacity: 0; } 8% { opacity: .95; } 58% { stroke-dashoffset: -140px; opacity: .95; } 66%, 100% { stroke-dashoffset: -140px; opacity: 0; } }
 @keyframes twinkleDot { 0%,100% { opacity: .18; transform: scale(.85); } 50% { opacity: .95; transform: scale(1.18); } }
+@keyframes cornerBreathe { 0%,100% { opacity: .26; } 50% { opacity: .85; } }
+@keyframes auraSoft { 0%,100% { opacity: .34; } 50% { opacity: .72; } }
 @keyframes ripOut { 0% { transform: scale(.6); opacity: .5; } 70% { transform: scale(1.6); opacity: 0; } 100% { transform: scale(1.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .draw, .bead, .bead-b, .hush, .breathe, .ribbon, .gleam, .twinkle, .twinkle-b, .twinkle-c, .rip { animation: none; }
+  .draw, .bead, .bead-b, .hush, .breathe, .ribbon, .gleam, .twinkle, .twinkle-b, .twinkle-c, .rip, .corner, .aura { animation: none; }
   .draw { stroke-dashoffset: 0; }
   .gleam, .rip { opacity: 0; }
   .twinkle, .twinkle-b, .twinkle-c { opacity: .45; transform: none; }
+  .corner { opacity: .5; }
+  .aura { opacity: .5; }
 }
 </style>
 <rect x="1" y="1" width="638" height="638" rx="26" fill="#FBF7F2" stroke="#E4DCD2" stroke-width="2"/>
-<defs><radialGradient id="hush" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#EDF3EE" stop-opacity="0.95"/><stop offset="65%" stop-color="#EDF3EE" stop-opacity="0.55"/><stop offset="100%" stop-color="#EDF3EE" stop-opacity="0"/></radialGradient></defs>
+<defs><radialGradient id="hush" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#EDF3EE" stop-opacity="0.95"/><stop offset="65%" stop-color="#EDF3EE" stop-opacity="0.55"/><stop offset="100%" stop-color="#EDF3EE" stop-opacity="0"/></radialGradient><radialGradient id="aura" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#EDF3EE" stop-opacity="0.85"/><stop offset="55%" stop-color="#EDF3EE" stop-opacity="0.45"/><stop offset="100%" stop-color="#EDF3EE" stop-opacity="0"/></radialGradient></defs>
 <g class="hush"><ellipse cx="320" cy="168" rx="250" ry="118" fill="url(#hush)"/></g>
+<g class="aura"><ellipse cx="528" cy="132" rx="150" ry="104" fill="url(#aura)"/></g>
 <text class="mono" x="320" y="104" font-size="15" letter-spacing="2.4" fill="#2F3634" fill-opacity="0.66" text-anchor="middle">MANAJER REFERENSI LOKAL</text>
 <text x="320" y="212" font-size="86" font-weight="700" fill="#2F3634" letter-spacing="-2.6" text-anchor="middle">SitasiRS</text>
 <text x="320" y="264" font-size="23" fill="#2F3634" fill-opacity="0.8" text-anchor="middle">Manajer referensi untuk draf yang belum selesai</text>
@@ -56,4 +63,6 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <circle class="twinkle" cx="140" cy="432" r="2.6" fill="#437B6B"/>
 <circle class="twinkle-b" cx="398" cy="464" r="2.6" fill="#437B6B"/>
 <circle class="twinkle-c" cx="300" cy="524" r="2.6" fill="#437B6B"/>
+<path class="corner" d="M44 88 A44 44 0 0 1 88 44" stroke="#E4DCD2" stroke-width="1.6" stroke-linecap="round"/>
+<path class="corner" style="animation-delay:-3.4s" d="M596 552 A44 44 0 0 1 552 596" stroke="#E4DCD2" stroke-width="1.6" stroke-linecap="round"/>
 <text class="mono" x="320" y="610" font-size="14.5" letter-spacing="1.2" fill="#2F3634" fill-opacity="0.66" text-anchor="middle">RUST &#183; SQLITE LOKAL &#183; MIT OR APACHE-2.0</text></svg>

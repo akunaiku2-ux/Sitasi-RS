@@ -12,19 +12,22 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .pkt { transform-box: fill-box; transform-origin: center; animation: laneRun 5.4s cubic-bezier(.4,0,.6,1) infinite; }
 .ring { transform-box: fill-box; transform-origin: center; animation: arrival 3.4s cubic-bezier(.22,.61,.36,1) infinite; }
 .pulse { transform-box: fill-box; transform-origin: center; animation: pulseDot 4.6s ease-in-out infinite; }
+.beam { animation: beamSoft 5.2s cubic-bezier(.37,0,.63,1) infinite; opacity: .06; }
 .rim { animation: rimBreath 5.2s cubic-bezier(.37,0,.63,1) infinite; }
 @keyframes dashWalk { to { stroke-dashoffset: -28; } }
 @keyframes glintTravel { 0% { stroke-dashoffset: 0; opacity: 0; } 8% { opacity: .9; } 70% { stroke-dashoffset: -880px; opacity: .9; } 78%, 100% { stroke-dashoffset: -880px; opacity: 0; } }
 @keyframes laneRun { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 86% { opacity: 1; } 100% { transform: translateY(22px); opacity: 0; } }
 @keyframes arrival { 0% { transform: scale(.55); opacity: .8; } 70% { transform: scale(1.7); opacity: 0; } 100% { transform: scale(1.7); opacity: 0; } }
 @keyframes pulseDot { 0%,100% { opacity: .22; transform: scale(.8); } 50% { opacity: .95; transform: scale(1.25); } }
+@keyframes beamSoft { 0%,100% { opacity: .035; } 50% { opacity: .1; } }
 @keyframes rimBreath { 0%,100% { stroke-opacity: .55; } 50% { stroke-opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .draw, .trace, .glint, .pkt, .ring, .pulse, .rim { animation: none; }
+  .draw, .trace, .glint, .pkt, .ring, .pulse, .rim, .beam { animation: none; }
   .draw { stroke-dashoffset: 0; }
   .glint, .pkt, .ring { opacity: 0; }
   .pulse { opacity: .55; transform: none; }
   .rim { stroke-opacity: 1; }
+  .beam { opacity: .06; }
 }
 </style>
 <rect x="1" y="1" width="638" height="878" rx="26" fill="#FBF7F2" stroke="#E4DCD2" stroke-width="2"/>
@@ -35,12 +38,14 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <text class="mono" x="56" y="84" font-size="14" letter-spacing="1.4" fill="#2F3634" fill-opacity="0.66">JALUR SITASI</text>
 <g><rect x="56" y="96" width="266" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/><text class="mono" x="74" y="131" font-size="19" fill="#2F3634">WINWORD.EXE</text><text x="74" y="157" font-size="14.5" fill="#2F3634" fill-opacity="0.74">Alt+M</text></g>
 <g><rect x="342" y="96" width="266" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/><text class="mono" x="360" y="131" font-size="19" fill="#2F3634">word-bridge-win</text><text x="360" y="157" font-size="14.5" fill="#2F3634" fill-opacity="0.74">COM STA</text></g>
+<rect class="beam" x="44" y="198" width="576" height="104" rx="30" fill="#437B6B"/>
 <g><rect class="rim" x="56" y="212" width="552" height="76" rx="16" fill="#EDF3EE" stroke="#437B6B" stroke-width="2"/><text class="mono" x="74" y="247" font-size="19" fill="#437B6B">desktop-ui</text><text x="74" y="273" font-size="14.5" fill="#2F3634" fill-opacity="0.74">egui dan pemilih</text></g>
 <g><rect x="56" y="332" width="266" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/><text class="mono" x="74" y="367" font-size="19" fill="#2F3634">csl-engine</text><text x="74" y="393" font-size="14.5" fill="#2F3634" fill-opacity="0.74">APA dan IEEE</text></g>
 <g><rect x="342" y="332" width="266" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/><text class="mono" x="360" y="367" font-size="19" fill="#2F3634">word-protocol</text><text x="360" y="393" font-size="14.5" fill="#2F3634" fill-opacity="0.74">CSL_CITATION</text></g>
 <text class="mono" x="56" y="486" font-size="14" letter-spacing="1.4" fill="#2F3634" fill-opacity="0.66">JALUR PUSTAKA</text>
 <g><rect x="56" y="498" width="266" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/><text class="mono" x="74" y="533" font-size="19" fill="#2F3634">net-lookup</text><text x="74" y="559" font-size="14.5" fill="#2F3634" fill-opacity="0.74">Crossref dan arXiv</text></g>
 <g><rect x="342" y="498" width="266" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/><text class="mono" x="360" y="533" font-size="19" fill="#2F3634">pdf-pipeline</text><text x="360" y="559" font-size="14.5" fill="#2F3634" fill-opacity="0.74">PDFium dan XMP</text></g>
+<rect class="beam" style="animation-delay:-2.6s" x="44" y="608" width="576" height="104" rx="30" fill="#437B6B"/>
 <g><rect class="rim" x="56" y="622" width="552" height="76" rx="16" fill="#EDF3EE" stroke="#437B6B" stroke-width="2"/><text class="mono" x="74" y="657" font-size="19" fill="#437B6B">worker</text><text x="74" y="683" font-size="14.5" fill="#2F3634" fill-opacity="0.74">satu thread latar</text></g>
 <g><rect x="56" y="742" width="552" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/><text class="mono" x="74" y="777" font-size="19" fill="#2F3634">SQLite data/</text><text x="74" y="803" font-size="14.5" fill="#2F3634" fill-opacity="0.74">FTS5 dan undo</text></g>
 <circle class="pulse" cx="304" cy="114" r="3.2" fill="#437B6B"/>
