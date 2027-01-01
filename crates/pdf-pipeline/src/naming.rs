@@ -142,13 +142,15 @@ pub fn truncate_stem_for_max_path(
     max_path: usize,
     reserve_for_suffix: usize,
 ) -> String {
-    let dir_chars = dir.to_string_lossy().chars().count();
+    // Batas `MAX_PATH` Windows dihitung dalam unit UTF-16, bukan skalar Unicode: karakter di
+    // luar BMP (mis. aksara Jawa kuno/emoji) memakan 2 unit (audit `A-P2-10`).
+    let dir_units: usize = dir.to_string_lossy().encode_utf16().count();
     // Separators (1) + ".pdf" (4) + suffix cadangan.
     let budget = max_path
-        .saturating_sub(dir_chars)
+        .saturating_sub(dir_units)
         .saturating_sub(1 + 4 + reserve_for_suffix)
         .min(220);
-    let count = stem.chars().count();
+    let count = stem.encode_utf16().count();
     if count <= budget {
         let trimmed = stem.trim_end_matches([' ', '.', '_']).to_string();
         return if trimmed.is_empty() {
@@ -157,7 +159,17 @@ pub fn truncate_stem_for_max_path(
             trimmed
         };
     }
-    let mut taken: String = stem.chars().take(budget).collect();
+    // Potong per karakter sampai unit UTF-16 muat dalam anggaran.
+    let mut sisa = budget;
+    let mut taken = String::new();
+    for ch in stem.chars() {
+        let lebar = ch.len_utf16();
+        if lebar > sisa {
+            break;
+        }
+        sisa -= lebar;
+        taken.push(ch);
+    }
     // Pangkas pada batas underscore terdekat bila masih tersisa >= 8 karakter agar kata tidak setengah.
     if let Some(idx) = taken.rfind('_') {
         if idx >= 8 {
@@ -166,7 +178,22 @@ pub fn truncate_stem_for_max_path(
     }
     let cleaned = taken.trim_end_matches([' ', '.', '_']).to_string();
     if cleaned.is_empty() {
-        stem.chars().take(budget).collect()
+        // Jangan pernah mengembalikan nama kosong: ambil potongan pertama tanpa pemangkasan.
+        let mut sisa2 = budget;
+        let mut fallback = String::new();
+        for ch in stem.chars() {
+            let lebar = ch.len_utf16();
+            if lebar > sisa2 {
+                break;
+            }
+            sisa2 -= lebar;
+            fallback.push(ch);
+        }
+        if fallback.trim().is_empty() {
+            "referensi".to_string()
+        } else {
+            fallback
+        }
     } else {
         cleaned
     }
@@ -189,9 +216,9 @@ pub fn unique_pdf_filename(
             format!("_{n}")
         };
         let trimmed_stem =
-            truncate_stem_for_max_path(stem, dir, max_total_chars, suffix.chars().count());
+            truncate_stem_for_max_path(stem, dir, max_total_chars, suffix.encode_utf16().count());
         let candidate = format!("{trimmed_stem}{suffix}.pdf");
-        let full_len = dir.to_string_lossy().chars().count() + 1 + candidate.chars().count();
+        let full_len = dir.to_string_lossy().encode_utf16().count() + 1 + candidate.encode_utf16().count();
         if !occupied_lower.contains(&candidate.to_ascii_lowercase()) && full_len <= max_total_chars
         {
             return candidate;

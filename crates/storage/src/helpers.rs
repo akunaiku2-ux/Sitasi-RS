@@ -396,6 +396,26 @@ pub(crate) struct UndoEntry {
     pub notes: Vec<Note>,
 }
 
+/// Angka-angka sidebar dalam satu kali baca agregat (audit `A-P2-01`, `A-P2-13`).
+///
+/// `refresh_sidebar` sebelumnya memanggil `list_references` sekali per koleksi (pola N+1) dan
+/// menelan galat lewat `unwrap_or_default()`, sehingga kerusakan basis data tampil sebagai
+/// "0 referensi". Struktur ini membedakan "kosong" (semua angka 0) dari galat baca (dikembalikan
+/// sebagai `Err`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SidebarCounts {
+    /// Total referensi aktif (tidak di Trash).
+    pub active_total: usize,
+    /// Referensi aktif yang belum masuk koleksi mana pun.
+    pub unfiled: usize,
+    /// Isi Trash.
+    pub trash: usize,
+    /// id koleksi → jumlah referensi aktif yang langsung terkait.
+    pub per_collection: std::collections::HashMap<String, usize>,
+    /// id koleksi → jumlah termasuk seluruh subfolder.
+    pub recursive: std::collections::HashMap<String, usize>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct UndoSnapshot {
     pub label: String,
@@ -478,6 +498,29 @@ pub(crate) fn notes_for_ref_conn(
         })
     })?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+/// Memuat kembali tumpukan undo dari tabel `undo_log` saat basis data dibuka (audit `A-P2-04`).
+///
+/// Sebelumnya riwayat undo hanya hidup di memori sehingga hilang total setelah aplikasi
+/// ditutup, sementara tabelnya tetap menumpuk di disk. Baris yang gagal di-parse dilewati
+/// (satu entri rusak tidak boleh menghalangi pembukaan pustaka), tetapi galat SQL tetap
+/// dipropagasikan agar korupsi nyata tidak tersembunyi.
+pub(crate) fn load_recent_undo_snapshots(
+    conn: &Connection,
+    limit: usize,
+) -> Result<Vec<UndoSnapshot>, StorageError> {
+    let mut stmt = conn.prepare("SELECT snapshot_json FROM undo_log ORDER BY id DESC LIMIT ?1")?;
+    let rows = stmt.query_map(params![limit as i64], |r| r.get::<_, String>(0))?;
+    let mut snaps = Vec::new();
+    for row in rows {
+        let json = row?;
+        if let Ok(snap) = serde_json::from_str::<UndoSnapshot>(&json) {
+            snaps.push(snap);
+        }
+    }
+    snaps.reverse();
+    Ok(snaps)
 }
 
 pub(crate) fn push_undo_entry(conn: &Connection, entry: &UndoSnapshot) -> Result<(), StorageError> {

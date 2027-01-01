@@ -65,6 +65,37 @@ fn matches_key_combo(
     }
 }
 
+/// Kode tombol virtual Win32 utama dari sebuah binding (`F1`..`F24` atau karakter huruf/angka).
+///
+/// Dipakai sebagai saringan pertama sehingga hook tidak perlu menyentuh `GetAsyncKeyState`
+/// untuk setiap ketukan yang bukan milik pintasan (audit `A-P2-14`).
+fn binding_primary_vk(b: &HotkeyBinding) -> u32 {
+    if b.f_number > 0 {
+        0x70 + u32::from(b.f_number.saturating_sub(1))
+    } else {
+        u32::from(b.key_char.to_ascii_uppercase() as u8)
+    }
+}
+
+/// Status tiga tombol modifier yang dibaca sekali untuk satu ketukan (audit `A-P2-14`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+struct ModifierState {
+    alt: bool,
+    ctrl: bool,
+    shift: bool,
+}
+
+impl ModifierState {
+    /// Membaca seluruh modifier dalam satu rangkaian (hanya dipanggil saat tombol utama cocok).
+    fn read() -> Self {
+        Self {
+            alt: vk_is_down(VK_MENU),
+            ctrl: vk_is_down(VK_CONTROL),
+            shift: vk_is_down(VK_SHIFT),
+        }
+    }
+}
+
 fn vk_is_down(vk: VIRTUAL_KEY) -> bool {
     // SAFETY: `GetAsyncKeyState` bersifat read-only untuk membaca state bit tombol virtual Win32.
     (unsafe { GetAsyncKeyState(i32::from(vk.0)) } as u16 & 0x8000) != 0
@@ -86,13 +117,16 @@ unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -
                     Ok(g) => *g,
                     Err(poisoned) => *poisoned.into_inner(),
                 };
-                if matches_key_combo(
-                    &binding,
-                    vk_code,
-                    vk_is_down(VK_MENU),
-                    vk_is_down(VK_CONTROL),
-                    vk_is_down(VK_SHIFT),
-                ) && win_com::winword_is_foreground()
+                // Jalur cepat: ketukan yang bukan tombol pintasan tidak memicu pembacaan modifier
+                // sama sekali (audit A-P2-14 — sebelumnya 3× `GetAsyncKeyState` per ketukan).
+                let mods = if vk_code == binding_primary_vk(&binding) {
+                    Some(ModifierState::read())
+                } else {
+                    None
+                };
+                if let Some(mods) = mods
+                    && matches_key_combo(&binding, vk_code, mods.alt, mods.ctrl, mods.shift)
+                    && win_com::winword_is_foreground()
                 {
                     let should_fire = {
                         let mut last = match shared.last_fire.lock() {

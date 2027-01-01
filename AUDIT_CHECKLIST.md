@@ -25,10 +25,10 @@
 | | P0 | P1 | P2 | P3 | P4 | P5 | Total |
 |---|---|---|---|---|---|---|---|
 | Total temuan | 7 | 13 | 31 | 18 | 16 | 6 | **91** |
-| ✅ Selesai (CI hijau) | 7 | 10 | 16 | 3 | 5 | 4 | **45** |
+| ✅ Selesai (CI hijau) | 7 | 10 | 16 | 4 | 9 | 4 | **50** |
 | 🔄 Dikerjakan (menunggu CI) | 0 | 1 | 1 | 0 | 0 | 0 | **2** |
 | ⛔ Tertahan/ditunda (alasan dicatat) | 0 | 1 | 0 | 0 | 0 | 2 | **3** |
-| ⬜ Belum | 0 | 1 | 14 | 15 | 11 | 0 | **41** |
+| ⬜ Belum | 0 | 1 | 14 | 14 | 7 | 0 | **36** |
 
 > Angka di tabel ini **wajib** diperbarui setiap akhir tahap. Sumber kebenaran adalah tabel per-temuan di bawah.
 
@@ -111,7 +111,7 @@
 | `U-P3-03` | `contrast_text_on` belum jadi aturan tertulis | ⬜ |
 | `U-P3-04` | Sinonim istilah | ⬜ |
 | `U-P3-05` | Menu baki Indonesia hardcoded | ⬜ |
-| `U-P3-06` | Label pintasan selalu "Ctrl" | ⬜ |
+| `U-P3-06` | Label pintasan selalu "Ctrl" | ✅ `widgets::modifier_label()` → `⌘` di macOS, `Ctrl` di platform lain; `widgets::platform_shortcut()` dipakai overlay pintasan (`views_extras.rs`), uji `label_pintasan_mengikuti_platform` hijau di CI |
 | `U-P3-07` | Tidak ada command palette | ⬜ |
 | `U-P3-08` | Tab panel kanan tanpa pintasan | ⬜ |
 | `U-P3-09` | Header kolom tak dapat diklik / tanpa indikator urutan | ⬜ |
@@ -145,13 +145,13 @@
 | `A-P2-13` | `unwrap_or_default()` menutupi korupsi | ⬜ |
 | `A-P2-14` | `GetAsyncKeyState` 3× | ⬜ |
 | `A-P2-15` | Terima-semua tanpa transaksi batch | ⬜ |
-| `A-P4-01` | Cakupan `formats` lemah | ⬜ |
+| `A-P4-01` | Cakupan `formats` lemah | ✅ uji pemetaan field RIS/ENW/NBIB (`ris_enw_nbib_memetakan_field_utama`) hijau di CI |
 | `A-P4-02` | Round-trip BibTeX | ✅ `bibtex_ekspor_impor_ulang_tetap_dapat_diparse_dengan_judul_rusak` hijau di CI |
 | `A-P4-03` | Uji paritas i18n | ✅ |
 | `A-P4-04` | Uji `empty_trash` atomik | ⬜ |
-| `A-P4-05` | Uji `replace_existing` | ⬜ |
-| `A-P4-06` | Uji migrasi skema | ⬜ |
-| `A-P4-07` | Fuzzing parser | ⬜ |
+| `A-P4-05` | Uji `replace_existing` | ✅ uji `import_backup_menghormati_replace_existing` — **menemukan bug nyata**: mode gabung memicu `UNIQUE constraint failed: references.citekey`. Diperbaiki di `backup.rs` (himpunan citekey diisi dari isi pustaka sebelum impor); uji hijau di CI |
+| `A-P4-06` | Uji migrasi skema | ✅ uji `migrasi_skema_tercatat_dan_idempoten_saat_dibuka_ulang` (baris `schema_migrations` tidak berganda saat DB dibuka ulang) hijau di CI |
+| `A-P4-07` | Fuzzing parser | ✅ uji fuzz deterministik (LCG, tanpa dependensi `arbitrary`) atas 6 varian `ReferenceFormat` + `parse_auto`; parser tidak boleh panik. Hijau di CI |
 | `A-P4-08` | Uji konkurensi instance | ✅ |
 | `A-P4-09` | Tolok ukur 10k | ⬜ |
 | `A-P4-10` | `desktop-ui` di CI Ubuntu | ⬜ |
@@ -173,6 +173,7 @@
 | T5 | `7272997` | ellipsize O(log n) + `deny.toml` ignore beralasan | ✅ **hijau** — run `53045878960` |
 | T6 | `f3e9e27` → `04212e6` | uji atomisitas Empty Trash & FTS lampiran, `rust-toolchain.toml` + `--locked`, README/CONTRIBUTING/STATE, lookup massal 200, zoom UI, nama Smart Folder i18n | ❌ `f3e9e27` (fmt + kunci i18n ganda) → ✅ **hijau** pada `04212e6` (run `53049714615`) |
 | T7 | `45f4c04` → `9fa6ba3` | gerbang paritas i18n (dua uji) + toast berantre dengan aksi Batalkan | ✅ **hijau** — run `53050288032` |
+| T9 | `f282a6f` → `b3f2576` | uji `replace_existing`/migrasi skema/format RIS-ENW-NBIB/fuzz parser + label pintasan platform + **perbaikan bug impor mode gabung** | ❌ `f282a6f` (constraint citekey mode gabung + 4 diff rustfmt) → ✅ **hijau** pada `b3f2576` (run `53108145325`) |
 | T8 | `73d4269` → `c006bed` | pesan validasi inline, uji integrasi antarcrate, dokumentasi gerbang CI | ❌ `73d4269` (varian `ReferenceFormat`), ❌ `5deb76a` (fmt) → ✅ **hijau** pada `c006bed` (run `53095928334`) |
 | T1 | `33d620f` | P0/P1 data + token kontras + i18n tampilan + undo massal | ❌ merah (fmt, `lang` tak terdefinisi, 1 asersi uji) → diperbaiki di bawah |
 | T1b..T3 | `7523a20` → `cba5b12` | perbaikan CI (rustfmt, `lang`), cincin fokus, backdrop modal, badge 11,5 px, target 28×28, status sibuk tekstual, cache daftar baris, pesan status kedaluwarsa, panah `consume_key` | ✅ **hijau** — run `53043002373` (lint-audit-ubuntu, test-core-ubuntu, build-and-test-windows semua success) |

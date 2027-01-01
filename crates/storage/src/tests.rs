@@ -903,3 +903,88 @@ fn migrasi_skema_tercatat_dan_idempoten_saat_dibuka_ulang() {
     assert_eq!(duplikat, 0, "versi migrasi tidak boleh diterapkan dua kali");
     fs::remove_dir_all(&root).ok();
 }
+
+#[test]
+fn sidebar_counts_satu_baca_agregat_dan_galat_tidak_menjadi_nol() {
+    // Audit A-P2-01: hitungan sidebar harus datang dari satu rangkaian kueri agregat, bukan
+    // satu `list_references` per koleksi. Audit A-P2-13: kerusakan skema harus tampil sebagai
+    // galat, bukan "0 referensi".
+    let mut db = LibraryDb::open(&temp_root("sidebar_counts")).expect("open");
+    let induk = db.create_collection("Induk", None).expect("koleksi induk");
+    let anak = db
+        .create_collection("Anak", Some(&induk.id))
+        .expect("koleksi anak");
+    let mut satu = sample_ref("Satu", "10.1000/sc.1", "Sari", 2024);
+    db.save_reference(&mut satu).expect("simpan satu");
+    let anak_ids = [anak.id.clone()];
+    db.set_reference_collections(&satu.id, &anak_ids)
+        .expect("relasi koleksi");
+    let mut dua = sample_ref("Dua", "10.1000/sc.2", "Sari", 2024);
+    db.save_reference(&mut dua).expect("simpan dua");
+
+    let counts = db.sidebar_counts().expect("hitung sidebar");
+    assert_eq!(counts.active_total, 2, "total aktif");
+    assert_eq!(counts.unfiled, 1, "satu referensi tanpa koleksi");
+    assert_eq!(counts.trash, 0, "belum ada isi Trash");
+    assert_eq!(
+        counts.per_collection.get(&anak.id).copied().unwrap_or(0),
+        1,
+        "hitungan langsung koleksi anak"
+    );
+    assert_eq!(
+        counts.recursive.get(&induk.id).copied().unwrap_or(0),
+        1,
+        "hitungan induk harus mencakup subfolder"
+    );
+
+    db.connection()
+        .execute_batch("DROP TABLE reference_collections")
+        .expect("rusak skema");
+    assert!(
+        db.sidebar_counts().is_err(),
+        "galat basis data tidak boleh disamarkan menjadi 0"
+    );
+}
+
+#[test]
+fn migrasi_v2_membuat_indeks_relasi_dan_undo() {
+    let db = LibraryDb::open(&temp_root("migrasi_v2")).expect("open");
+    for idx in ["idx_ref_coll_ref", "idx_ref_tags_ref", "idx_undo_log_created"] {
+        let n: i64 = db
+            .connection()
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = ?1",
+                [idx],
+                |r| r.get(0),
+            )
+            .expect("cek indeks");
+        assert_eq!(n, 1, "migrasi v2 belum membuat indeks {idx}");
+    }
+    let versi: i64 = db
+        .connection()
+        .query_row(
+            "SELECT COALESCE(MAX(version), 0) FROM schema_migrations",
+            [],
+            |r| r.get(0),
+        )
+        .expect("baca versi");
+    assert!(versi >= 2, "skema harus naik ke v2, dapat {versi}");
+}
+
+#[test]
+fn riwayat_undo_dipulihkan_setelah_basis_data_dibuka_ulang() {
+    let root = temp_root("undo_persist");
+    {
+        let mut db = LibraryDb::open(&root).expect("open pertama");
+        let mut r = sample_ref("Undo Persist", "10.1000/up.1", "Sari", 2024);
+        db.save_reference(&mut r).expect("simpan");
+        db.trash_references(&[r.id.clone()]).expect("trash");
+        assert!(db.can_undo(), "langkah undo harus tercatat");
+    }
+    let db2 = LibraryDb::open(&root).expect("open kedua");
+    assert!(
+        db2.can_undo(),
+        "riwayat undo harus dipulihkan dari undo_log setelah restart (audit A-P2-04)"
+    );
+    assert!(db2.undo_depth() >= 1);
+}

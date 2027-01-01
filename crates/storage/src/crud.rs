@@ -30,10 +30,13 @@ impl LibraryDb {
         apply_pragmas(&conn)?;
         run_migrations(&conn)?;
         seed_builtin_smart_folders(&conn)?;
+        // Riwayat undo dipulihkan dari `undo_log` agar "Batalkan" tetap bekerja setelah
+        // aplikasi dibuka ulang (audit A-P2-04).
+        let undo_stack = crate::helpers::load_recent_undo_snapshots(&conn, 200)?;
         Ok(Self {
             conn,
             data_root: data_root.to_path_buf(),
-            undo_stack: Vec::new(),
+            undo_stack,
             redo_stack: Vec::new(),
         })
     }
@@ -532,6 +535,66 @@ impl LibraryDb {
             [],
             |r| r.get(0),
         )?)
+    }
+
+    /// Seluruh angka sidebar dalam satu rangkaian kueri agregat (audit `A-P2-01`).
+    ///
+    /// Menggantikan pola N+1 di `refresh_sidebar` (satu `list_references` per koleksi) dengan
+    /// satu `GROUP BY collection_id`; jumlah "termasuk subfolder" dihitung di Rust dari peta
+    /// induk yang sudah dimuat sekali. Galat dikembalikan apa adanya agar UI dapat membedakan
+    /// "pustaka kosong" dari "basis data rusak" (audit `A-P2-13`).
+    pub fn sidebar_counts(&self) -> Result<crate::helpers::SidebarCounts, StorageError> {
+        use crate::helpers::{collect_descendant_ids, load_all_collections_map};
+
+        let active_total: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM \"references\" WHERE is_trashed = 0",
+            [],
+            |r| r.get(0),
+        )?;
+        let trash: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM \"references\" WHERE is_trashed = 1",
+            [],
+            |r| r.get(0),
+        )?;
+        let unfiled: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM \"references\" r WHERE r.is_trashed = 0 AND NOT EXISTS (SELECT 1 FROM reference_collections rc WHERE rc.reference_id = r.id)",
+            [],
+            |r| r.get(0),
+        )?;
+
+        let mut per_collection: std::collections::HashMap<String, usize> =
+            std::collections::HashMap::new();
+        {
+            let mut stmt = self.conn.prepare(
+                "SELECT rc.collection_id, COUNT(DISTINCT rc.reference_id) FROM reference_collections rc JOIN \"references\" r ON r.id = rc.reference_id WHERE r.is_trashed = 0 GROUP BY rc.collection_id",
+            )?;
+            let rows = stmt.query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+            })?;
+            for row in rows {
+                let (cid, n) = row?;
+                per_collection.insert(cid, n.max(0) as usize);
+            }
+        }
+
+        let pairs = load_all_collections_map(&self.conn)?;
+        let mut recursive: std::collections::HashMap<String, usize> =
+            std::collections::HashMap::new();
+        for (cid, _) in &pairs {
+            let total: usize = collect_descendant_ids(&pairs, cid)
+                .iter()
+                .filter_map(|d| per_collection.get(d).copied())
+                .sum();
+            recursive.insert(cid.clone(), total);
+        }
+
+        Ok(SidebarCounts {
+            active_total: active_total.max(0) as usize,
+            unfiled: unfiled.max(0) as usize,
+            trash: trash.max(0) as usize,
+            per_collection,
+            recursive,
+        })
     }
 
     // -------------------------------------------------------------------

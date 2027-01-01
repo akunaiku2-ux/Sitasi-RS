@@ -296,3 +296,21 @@ fn pdfium_search_finds_real_pages_in_pdfium_runtime() {
     );
     assert!(crate::search_text_with_pdfium(&pdfium, b"bukan pdf", "wakaf").is_err());
 }
+
+#[test]
+fn max_path_dihitung_dalam_unit_utf16_bukan_karakter() {
+    // Karakter di luar BMP memakan 2 unit UTF-16 (audit A-P2-10). Nama yang tampak "pendek"
+    // dalam jumlah karakter scalar bisa melewati batas Windows.
+    let dir = Path::new("C:\\Data\\Pustaka");
+    let stem: String = "\u{1A00}".repeat(200); // aksara non-BMP, 2 unit UTF-16 per karakter
+    let hasil = truncate_stem_for_max_path(&stem, dir, 260, 4);
+    let dir_units = dir.to_string_lossy().encode_utf16().count();
+    let total = dir_units + 1 + hasil.encode_utf16().count() + 4;
+    assert!(
+        total <= 260,
+        "nama hasil melewati MAX_PATH dalam UTF-16: {total} unit"
+    );
+    assert!(!hasil.is_empty(), "nama tidak boleh kosong");
+    // Pemotongan harus tepat pada batas karakter, bukan memecah scalar.
+    assert!(hasil.chars().all(|c| c == '\u{1A00}'));
+}

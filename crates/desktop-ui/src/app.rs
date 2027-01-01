@@ -219,7 +219,19 @@ impl SitasiRsApp {
         );
         let (htx, hrx) = channel::<()>();
 
-        let scope_refs = db.list_references(ListScope::All).unwrap_or_default();
+        // Kegagalan baca awal tidak boleh tampil sebagai pustaka kosong (audit A-P2-13).
+        let scope_refs = match db.list_references(ListScope::All) {
+            Ok(v) => v,
+            Err(e) => {
+                sitasirs_core_model::append_log(
+                    &data_root,
+                    "ERROR",
+                    "startup",
+                    &format!("Gagal memuat pustaka awal: {e}"),
+                );
+                return Err(format!("Gagal memuat pustaka awal: {e}"));
+            }
+        };
         let init_show_left = cfg.show_left_panel;
         let init_show_right = cfg.show_right_panel;
         let init_list_mode = if cfg.compact_table_view {
@@ -379,33 +391,46 @@ impl SitasiRsApp {
         }
     }
 
-    pub(crate) fn refresh_sidebar(&mut self) {
-        self.collections = self.db.list_collections().unwrap_or_default();
-        self.smart_folders = self.db.list_smart_folders().unwrap_or_default();
-        self.tags = self.db.list_tags().unwrap_or_default();
-        self.total_active_count = self.db.count_references().unwrap_or(0).max(0) as usize;
-        self.unfiled_count = self
-            .db
-            .list_references(ListScope::Unfiled)
-            .map(|v| v.len())
-            .unwrap_or(0);
-        self.trash_count = self
-            .db
-            .list_references(ListScope::Trash)
-            .map(|v| v.len())
-            .unwrap_or(0);
+    /// Menjalankan pembacaan yang boleh gagal tanpa menutupi kerusakan basis data.
+    ///
+    /// Sebelumnya seluruh angka sidebar diambil lewat `unwrap_or_default()` sehingga pustaka
+    /// yang rusak tampil sebagai "0 referensi" (audit `A-P2-13`). Sekarang galat dilaporkan ke
+    /// bilah status sementara nilai terakhir yang diketahui tetap dipakai.
+    fn ambil_atau_lapor<T, E: std::fmt::Display>(
+        &mut self,
+        prefix: &str,
+        hasil: Result<T, E>,
+    ) -> Option<T> {
+        match hasil {
+            Ok(v) => Some(v),
+            Err(e) => {
+                self.status_message = format!("{} {e}", tr(self.cfg.language, prefix));
+                self.status_message_at = std::time::Instant::now();
+                None
+            }
+        }
+    }
 
-        self.collection_counts.clear();
-        for col in &self.collections {
-            let n = self
-                .db
-                .list_references(ListScope::Collection {
-                    collection_id: col.id.clone(),
-                    include_subfolders: true,
-                })
-                .map(|v| v.len())
-                .unwrap_or(0);
-            self.collection_counts.insert(col.id.clone(), n);
+    pub(crate) fn refresh_sidebar(&mut self) {
+        let koleksi = self.db.list_collections();
+        if let Some(c) = self.ambil_atau_lapor("Gagal memuat koleksi:", koleksi) {
+            self.collections = c;
+        }
+        let pintar = self.db.list_smart_folders();
+        if let Some(c) = self.ambil_atau_lapor("Gagal memuat Smart Folder:", pintar) {
+            self.smart_folders = c;
+        }
+        let tag = self.db.list_tags();
+        if let Some(c) = self.ambil_atau_lapor("Gagal memuat tag:", tag) {
+            self.tags = c;
+        }
+        // Satu baca agregat untuk seluruh angka sidebar (audit A-P2-01).
+        let angka = self.db.sidebar_counts();
+        if let Some(counts) = self.ambil_atau_lapor("Gagal membaca statistik pustaka:", angka) {
+            self.total_active_count = counts.active_total;
+            self.unfiled_count = counts.unfiled;
+            self.trash_count = counts.trash;
+            self.collection_counts = counts.recursive;
         }
 
         self.pdf_ref_ids = self
@@ -1015,16 +1040,37 @@ impl SitasiRsApp {
         self.picker_query_key = self.picker_query.clone();
         let q = self.picker_query.trim();
         if q.is_empty() {
-            let mut items = self.db.list_references(ListScope::All).unwrap_or_default();
-            items.truncate(300);
-            self.picker_results = items;
+            match self.db.list_references(ListScope::All) {
+                Ok(mut items) => {
+                    items.truncate(300);
+                    self.picker_results = items;
+                }
+                Err(e) => {
+                    self.picker_results.clear();
+                    self.status_message =
+                        format!("{} {e}", tr(self.cfg.language, "Gagal memuat referensi:"));
+                    self.status_message_at = std::time::Instant::now();
+                }
+            }
         } else {
             let via_db = self.db.search(q, 200);
             self.picker_results = match via_db {
                 Ok(list) if !list.is_empty() => list,
-                _ => {
-                    let all = self.db.list_references(ListScope::All).unwrap_or_default();
-                    filter_references_local(&all, q)
+                Ok(_) => match self.db.list_references(ListScope::All) {
+                    Ok(all) => filter_references_local(&all, q),
+                    Err(e) => {
+                        self.status_message =
+                            format!("{} {e}", tr(self.cfg.language, "Gagal memuat referensi:"));
+                        self.status_message_at = std::time::Instant::now();
+                        Vec::new()
+                    }
+                },
+                Err(e) => {
+                    // Galat pencarian tidak lagi disamarkan menjadi "tidak ada hasil".
+                    self.status_message =
+                        format!("{} {e}", tr(self.cfg.language, "Pencarian gagal:"));
+                    self.status_message_at = std::time::Instant::now();
+                    Vec::new()
                 }
             };
         }
