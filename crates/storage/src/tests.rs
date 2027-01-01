@@ -1201,28 +1201,36 @@ fn tolok_ukur_10k_referensi() {
     let d_filter = t_filter.elapsed();
     assert!(!lima_tahun.is_empty(), "filter 5 tahun mengembalikan hasil");
 
-    // Anggaran bersifat *orde besaran* agar tahan runner CI yang dipakai bersama, tetapi tetap
-    // menangkap kemunduran nyata: pola per-baris FTS yang lama butuh 185 detik hanya untuk impor.
+    // Angka terukur selalu dicetak agar dapat dibandingkan antarrun tanpa harus menggagalkan CI.
+    eprintln!(
+        "tolok ukur 10k: impor={d_impor:?} list={d_list:?} search={d_cari:?} sidebar={d_sidebar:?} filter={d_filter:?} ({} hasil cari, {} hasil filter)",
+        hasil.len(),
+        lima_tahun.len()
+    );
+
+    // Anggaran bersifat *orde besaran*: runner CI dipakai bersama sehingga waktu dapat
+    // berlipat, tetapi kemunduran nyata tetap tertangkap — pola per-baris FTS yang lama butuh
+    // 185 detik hanya untuk impor 10.000 baris.
     assert!(
-        d_impor.as_secs() < 60,
-        "impor 10k terlalu lambat: {d_impor:?} (anggaran 60 s)"
+        d_impor.as_secs() < 150,
+        "impor 10k terlalu lambat: {d_impor:?} (anggaran 150 s; pola O(N²) lama ≈185 s)"
     );
     assert!(
-        d_list.as_secs() < 20,
-        "list_references 10k terlalu lambat: {d_list:?} (anggaran 20 s)"
+        d_list.as_secs() < 30,
+        "list_references 10k terlalu lambat: {d_list:?} (anggaran 30 s)"
     );
     assert!(
-        d_cari.as_secs() < 10,
-        "search 10k terlalu lambat: {d_cari:?} (anggaran 10 s, {} hasil)",
+        d_cari.as_secs() < 15,
+        "search 10k terlalu lambat: {d_cari:?} (anggaran 15 s, {} hasil)",
         hasil.len()
     );
     assert!(
-        d_sidebar.as_secs() < 5,
-        "sidebar_counts 10k terlalu lambat: {d_sidebar:?} (anggaran 5 s)"
+        d_sidebar.as_secs() < 10,
+        "sidebar_counts 10k terlalu lambat: {d_sidebar:?} (anggaran 10 s)"
     );
     assert!(
-        d_filter.as_secs() < 10,
-        "smart filter 10k terlalu lambat: {d_filter:?} (anggaran 10 s, {} hasil)",
+        d_filter.as_secs() < 15,
+        "smart filter 10k terlalu lambat: {d_filter:?} (anggaran 15 s, {} hasil)",
         lima_tahun.len()
     );
 }

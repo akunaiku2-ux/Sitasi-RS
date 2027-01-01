@@ -136,7 +136,7 @@ jobs:
           DIAG_JOB_ID: lint-audit-ubuntu
         run: |
           $ErrorActionPreference = "Continue"
-          $jobId = $env:DIAG_JOB_ID
+          $jobId = $env:DIAG_JOB_ID + " #" + $env:GITHUB_RUN_ID + " #" + $env:GITHUB_RUN_ID
           $logDir = Join-Path $env:RUNNER_TEMP "sitasirs-ci-logs"
           if (-not (Test-Path $logDir)) { exit 0 }
           $files = Get-ChildItem -Path $logDir -Filter "*.log" | Sort-Object Name
@@ -392,7 +392,7 @@ jobs:
           DIAG_JOB_ID: test-core-ubuntu
         run: |
           $ErrorActionPreference = "Continue"
-          $jobId = $env:DIAG_JOB_ID
+          $jobId = $env:DIAG_JOB_ID + " #" + $env:GITHUB_RUN_ID
           $logDir = Join-Path $env:RUNNER_TEMP "sitasirs-ci-logs"
           if (-not (Test-Path $logDir)) { exit 0 }
           $files = Get-ChildItem -Path $logDir -Filter "*.log" | Sort-Object Name
@@ -761,7 +761,7 @@ jobs:
           DIAG_JOB_ID: build-and-test-windows
         run: |
           $ErrorActionPreference = "Continue"
-          $jobId = $env:DIAG_JOB_ID
+          $jobId = $env:DIAG_JOB_ID + " #" + $env:GITHUB_RUN_ID
           $logDir = Join-Path $env:RUNNER_TEMP "sitasirs-ci-logs"
           if (-not (Test-Path $logDir)) { exit 0 }
           $files = Get-ChildItem -Path $logDir -Filter "*.log" | Sort-Object Name

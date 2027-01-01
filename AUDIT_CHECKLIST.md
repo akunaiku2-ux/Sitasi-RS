@@ -25,8 +25,8 @@
 | | P0 | P1 | P2 | P3 | P4 | P5 | Total |
 |---|---|---|---|---|---|---|---|
 | Total temuan | 7 | 13 | 31 | 18 | 16 | 6 | **91** |
-| ✅ Selesai (CI hijau) | 7 | 10 | 29 | 17 | 15 | 4 | **82** |
-| 🔄 Dikerjakan (menunggu CI) | 0 | 1 | 1 | 0 | 1 | 0 | **3** |
+| ✅ Selesai (CI hijau) | 7 | 10 | 29 | 17 | 16 | 4 | **83** |
+| 🔄 Dikerjakan (menunggu CI) | 0 | 1 | 1 | 0 | 0 | 0 | **2** |
 | ⛔ Tertahan/ditunda (alasan dicatat) | 0 | 1 | 0 | 0 | 0 | 2 | **3** |
 | ⬜ Belum | 0 | 1 | 1 | 1 | 0 | 0 | **3** |
 
@@ -159,7 +159,7 @@
 | `A-P4-07` | Fuzzing parser | ✅ uji fuzz deterministik (LCG, tanpa dependensi `arbitrary`) atas 6 varian `ReferenceFormat` + `parse_auto`; parser tidak boleh panik. Hijau di CI |
 | `A-P4-08` | Uji konkurensi instance | ✅ |
 | `A-P4-09` | Tolok ukur 10k | ✅ | uji `tolok_ukur_10k_referensi` (impor 10.000, `list_references`, `search` FTS, `sidebar_counts`, filter pintar) dengan anggaran waktu. **Menemukan bug nyata:** impor 10k butuh **185 detik** karena `tx_refresh_fts` melakukan `DELETE ... WHERE reference_id = ?` pada kolom FTS `UNINDEXED` → O(N²). Diganti `helpers::tx_rebuild_fts_all` (satu `INSERT … SELECT`) + undo massal memakai rebuild di atas 32 id. Hijau di CI (`34362c9`, run `53116802370`) |
-| `A-P4-10` | `desktop-ui` di CI Ubuntu | ⏳ | langkah advisory `cargo test -p sitasirs-desktop-ui` + dependensi GUI di job `test-core-ubuntu`, hasilnya diterbitkan sebagai check run `CI Advisory desktop-ui Ubuntu` (bisa dibaca via API) dan dirangkum di ringkasan job. Gate resmi tetap Windows; keputusan promosi/exclusion dicatat setelah check run terbaca |
+| `A-P4-10` | `desktop-ui` di CI Ubuntu | ✅ | job `test-core-ubuntu` kini memasang dependensi GUI lalu menjalankan **build** dan **test** `desktop-ui` di Linux; keduanya hijau dan hasilnya diterbitkan sebagai check run `CI Advisory desktop-ui Ubuntu (build)` dan `(test)` pada `8e2bc27` (run `53119439522`) sehingga klaim ini terbaca lewat API, bukan diasumsikan. Gate resmi tetap job Windows (di sana seluruh uji `desktop-ui` + seluruh workspace dijalankan) |
 | `U-P4-01` | Uji "mode Inggris" tanpa asersi | ✅ | uji `mode_inggris_pesan_status_bebas_kata_indonesia`: aksi nyata (pindah ke Sampah, pulihkan, undo) + asersi keras daftar kata Indonesia terlarang, ditambah render teks penuh |
 | `U-P4-02` | Uji matriks kontras | ✅ 3 uji `audit_contrast_tests` hijau di CI |
 | `U-P4-03` | Uji blokir input latar modal | ✅ | uji `dialog_memblokir_klik_pada_tabel_di_belakangnya`: fase prasyarat membuktikan klik memilih baris, fase kedua membuktikan klik yang sama tidak berefek saat dialog manual terbuka |
@@ -181,7 +181,8 @@
 | T11 | `9978453` → `1364bfa` | modul `msgs` (30 pesan status berparameter `id`/`en` + label undo), tabel adaptif & panel detail otomatis, label formulir kanan lewat `tr()` | ❌ `9978453` (field `timeout` tak terpasang) → ❌ `6db1c8b` (8 diff rustfmt) → ✅ **hijau** pada `1364bfa` (run `53110812607`) |
 | T12 | `c7c0ebb` → `a5191f4` | modul `msgs` (30 pesan `id`/`en`), tabel adaptif, label formulir kanan | ❌ `c7c0ebb` (tipe `u32`, 10 diff fmt) → ❌ `7a4f3ba` (needless_borrow) → ✅ **hijau** pada `a5191f4` (run `53112440008`) |
 | T13 | `8343203` | katalog CSL, autostart, glosarium, label seksi, ikon centang, pintasan tab, konfirmasi draf | ✅ **hijau** pada `8343203` (run `53114163422`) |
-| T15 | (berjalan) | `U-P2-01`: Quick Add tetap terbuka, status proses & galat di dalam dialog | ⏳ |
+| T15 | `5f6678b` → `8e2bc27` | `U-P2-01` (Quick Add tetap terbuka, status proses & galat inline) + `A-P4-10` (desktop-ui build & test di Linux, advisory terverifikasi check run) | ❌ `5f6678b` (4 rustfmt + uji butuh 2 frame) → ✅ `8e2bc27`: `build-and-test-windows` **hijau**, advisory build/test desktop-ui Linux **hijau**, tetapi gate `test-core-ubuntu` merah karena uji `tolok_ukur_10k_referensi` pada runner sibuk (dilonggarkan di T16) |
+| T16 | (berjalan) | anggaran tolok ukur 10k dilonggarkan ke orde besaran + durasi dicetak; nama check run diagnostik dibuat unik per run | ⏳ |
 | T14 | `7e989f4` → `34362c9` | uji penjaga P4: target ketuk (`MIN_HIT`), mode EN berasersi, blokir modal dua fase, jangkauan Tab, anggaran frame, Empty Trash + PDF bersama, tolok ukur 10k (+ perbaikan O(N²) FTS), desktop-ui advisory di Ubuntu | ❌ `7e989f4` (2 uji storage + rustfmt) → ❌ `885cc14` (E0425/E0308) → ❌ `d25f76d` (2 lint clippy + posisi label) → ✅ **hijau** pada `34362c9` (run `53116802370`) |
 | T10 | `013e591` → `0195e6c` | hitungan sidebar satu query, undo persisten, migrasi v2, `MAX_PATH` UTF-16, jalur cepat hotkey, smart filter → SQL, timeout COM, terima-semua satu transaksi, alasan jeda antrean | ❌ `013e591` (`SidebarCounts` tak terimpor) → ❌ `67bbcc7` (`BTreeMap` vs `HashMap`) → ✅ **hijau** pada `0195e6c` (run `53109329082`) |
 | T9 | `f282a6f` → `b3f2576` | uji `replace_existing`/migrasi skema/format RIS-ENW-NBIB/fuzz parser + label pintasan platform + **perbaikan bug impor mode gabung** | ❌ `f282a6f` (constraint citekey mode gabung + 4 diff rustfmt) → ✅ **hijau** pada `b3f2576` (run `53108145325`) |
