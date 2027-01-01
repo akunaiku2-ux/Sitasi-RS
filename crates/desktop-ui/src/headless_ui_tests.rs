@@ -3558,7 +3558,7 @@ fn rantai_penuh_bibtex_storage_csl_docx() {
                title={Praktik Sosial Masyarakat Aceh}, journal={Jurnal Sosiologi}, \
                year={2024}, volume={12}, pages={1--10}, doi={10.1234/aceh.2024}}";
     let (format, mut refs) = sitasirs_formats::parse_auto(bib).expect("parse BibTeX");
-    assert_eq!(format, ReferenceFormat::BibTeX);
+    assert_eq!(format, ReferenceFormat::Bibtex);
     assert_eq!(refs.len(), 1, "satu entri BibTeX harus terbaca");
 
     let mut db = sitasirs_storage::LibraryDb::open(&dir).expect("buka DB");
