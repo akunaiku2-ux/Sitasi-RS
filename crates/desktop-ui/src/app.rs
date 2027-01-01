@@ -12,6 +12,7 @@ use sitasirs_storage::{LibraryDb, ListScope, attachment_disk_path};
 use sitasirs_word_bridge_win::{ContextualHotkey, WordBridge};
 
 use crate::i18n::tr;
+use crate::msgs;
 use crate::state::{
     EditForm, ListViewMode, NavSelection, PdfReaderState, PickerMode, PreviewKind, RightTab,
     SortCol, StatusFilter, ToolsModal, VerifyDialogState,
@@ -601,7 +602,7 @@ impl SitasiRsApp {
             Ok(()) => {
                 if let Err(e) = self.db.set_reference_tags(&id, &tags) {
                     self.status_message =
-                        format!("Metadata tersimpan, tetapi tag gagal diperbarui: {e}");
+                        msgs::tag_gagal_diperbarui(self.cfg.language, &e.to_string());
                 } else {
                     self.status_message = format!(
                         "{} '{}'.",
@@ -612,9 +613,8 @@ impl SitasiRsApp {
                 if self.cfg.auto_rename_pdf {
                     let (renamed, errs) = self.rename_attachments_for(&updated);
                     if renamed > 0 {
-                        self.status_message.push_str(&format!(
-                            " {renamed} nama file PDF disesuaikan dengan template."
-                        ));
+                        self.status_message
+                            .push_str(&msgs::pdf_dinamai_ulang(self.cfg.language, renamed));
                     }
                     if let Some(first_err) = errs.first() {
                         self.status_message.push_str(&format!(" ({first_err})"));
@@ -651,7 +651,7 @@ impl SitasiRsApp {
             Ok(()) => {
                 if let Err(e) = self.db.set_reference_tags(&r.id, &tags) {
                     self.status_message =
-                        format!("Referensi tersimpan, tetapi tag gagal disimpan: {e}");
+                        msgs::tag_gagal_disimpan(self.cfg.language, &e.to_string());
                 }
                 if let Some(cid) = &target_cid {
                     if let Err(e) = self
@@ -659,7 +659,7 @@ impl SitasiRsApp {
                         .add_to_collections(std::slice::from_ref(&r.id), std::slice::from_ref(cid))
                     {
                         self.status_message =
-                            format!("Referensi tersimpan, tetapi gagal masuk koleksi: {e}");
+                            msgs::koleksi_gagal_disimpan(self.cfg.language, &e.to_string());
                     }
                 }
                 let rid = r.id.clone();
@@ -845,10 +845,8 @@ impl SitasiRsApp {
                 Ok(path_disk) => match self.pdf_reader.open_file(&path_disk, &r.title) {
                     Ok(()) => {
                         self.note_page_input = self.pdf_reader.current_page_1;
-                        self.status_message = format!(
-                            "Membuka PDF: {} ({} halaman)",
-                            r.title, self.pdf_reader.page_count
-                        );
+                        self.status_message =
+                            msgs::buka_pdf(self.cfg.language, &r.title, self.pdf_reader.page_count);
                     }
                     Err(e) => {
                         self.status_message = e;
@@ -1118,9 +1116,7 @@ impl SitasiRsApp {
             self.quick_add_target_col = self.target_collection_for_insert();
         }
         self.quick_add_dialog_open = false;
-        self.status_message = format!(
-            "Mengambil metadata untuk '{q}' dari Crossref/DataCite/OpenAlex... (latar belakang)"
-        );
+        self.status_message = msgs::ambil_metadata(self.cfg.language, &q);
         self.worker.submit(WorkerJob::LookupAdd {
             query: q,
             creds: self.lookup_creds(),
@@ -1134,10 +1130,8 @@ impl SitasiRsApp {
 
     pub(crate) fn submit_pdf_import(&mut self, path: PathBuf) {
         self.pdf_analyze_in_flight = true;
-        self.status_message = format!(
-            "Menganalisis PDF {} secara lokal & memverifikasi metadata online...",
-            path.display()
-        );
+        self.status_message =
+            msgs::analisis_pdf(self.cfg.language, &path.display().to_string());
         self.worker.submit(WorkerJob::AnalyzePdf {
             path,
             creds: self.lookup_creds(),
@@ -1155,10 +1149,8 @@ impl SitasiRsApp {
                     self.status_message =
                         "Tidak ada pasangan duplikat yang ditemukan di pustaka.".to_string();
                 } else {
-                    self.status_message = format!(
-                        "Ditemukan {} pasangan duplikat. Silakan tinjau di jendela Smart Duplicate Merger.",
-                        self.merger_sugs.len()
-                    );
+                    self.status_message =
+                        msgs::duplikat_ditemukan(self.cfg.language, self.merger_sugs.len());
                 }
             }
             Err(e) => {
@@ -1349,7 +1341,7 @@ impl SitasiRsApp {
                         };
                         let final_id = if let Some(eid) = existing_id {
                             self.status_message =
-                                format!("DOI '{query}' sudah ada di pustaka — item dibuka.");
+                                msgs::doi_sudah_ada(self.cfg.language, &query);
                             eid
                         } else {
                             match self.db.save_reference(&mut r) {
@@ -1369,7 +1361,10 @@ impl SitasiRsApp {
                                 std::slice::from_ref(cid),
                             ) {
                                 self.status_message
-                                    .push_str(&format!(" (Gagal memasukkan ke koleksi: {e})"));
+                                    .push_str(&msgs::gagal_masuk_koleksi_akhir(
+                                        self.cfg.language,
+                                        &e.to_string(),
+                                    ));
                             }
                         }
                         if let Some(pf) = pdf_file {
@@ -1383,8 +1378,9 @@ impl SitasiRsApp {
                                 if self.cfg.auto_rename_pdf {
                                     if let Ok(Some(r_pdf)) = self.db.get_reference(&final_id) {
                                         if let Err(e) = self.rename_pdf_attachment(&att, &r_pdf) {
-                                            self.status_message.push_str(&format!(
-                                                " (Gagal ganti nama PDF otomatis: {e})"
+                                            self.status_message.push_str(&msgs::gagal_renama_pdf(
+                                                self.cfg.language,
+                                                &e.to_string(),
                                             ));
                                         }
                                     }
@@ -1537,7 +1533,7 @@ impl SitasiRsApp {
                         }
                         Err(e) => {
                             self.status_message =
-                                format!("PDF terunduh namun gagal ditautkan: {e}");
+                                msgs::pdf_gagal_ditautkan(self.cfg.language, &e.to_string());
                         }
                     },
                     Err(e) => {
@@ -2167,22 +2163,29 @@ impl SitasiRsApp {
             });
         self.show_left_panel = left_open;
 
-        let mut right_open = self.show_right_panel;
-        let _ = egui::Panel::right("sitasi_right_detail")
-            .default_size(368.0)
-            .min_size(300.0)
-            .max_size(600.0)
-            .resizable(true)
-            .frame(
-                egui::Frame::NONE
-                    .fill(pal.bg_main)
-                    .stroke(egui::Stroke::new(1.0, pal.border))
-                    .inner_margin(egui::Margin::symmetric(12, 8)),
-            )
-            .show_collapsible(ui, &mut right_open, |ui| {
-                self.ui_right_panel(ui);
-            });
-        self.show_right_panel = right_open;
+        // Di bawah 1180 px (mis. 1366×768 dengan kedua panel), panel detail ditutup otomatis
+        // agar tabel tengah tidak meluap tanpa jalan gulir (audit U-P2-14, opsi b+c).
+        let layar_sempit = ui.available_width() + 238.0 < 1180.0;
+        if self.show_right_panel && !layar_sempit {
+            let mut right_open = true;
+            let _ = egui::Panel::right("sitasi_right_detail")
+                .default_size(368.0)
+                .min_size(300.0)
+                .max_size(600.0)
+                .resizable(true)
+                .frame(
+                    egui::Frame::NONE
+                        .fill(pal.bg_main)
+                        .stroke(egui::Stroke::new(1.0, pal.border))
+                        .inner_margin(egui::Margin::symmetric(12, 8)),
+                )
+                .show_collapsible(ui, &mut right_open, |ui| {
+                    self.ui_right_panel(ui);
+                });
+            if !right_open {
+                self.show_right_panel = false;
+            }
+        }
 
         egui::CentralPanel::default_margins()
             .frame(

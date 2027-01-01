@@ -25,10 +25,10 @@
 | | P0 | P1 | P2 | P3 | P4 | P5 | Total |
 |---|---|---|---|---|---|---|---|
 | Total temuan | 7 | 13 | 31 | 18 | 16 | 6 | **91** |
-| ✅ Selesai (CI hijau) | 7 | 10 | 25 | 4 | 9 | 4 | **59** |
-| 🔄 Dikerjakan (menunggu CI) | 0 | 1 | 1 | 0 | 0 | 0 | **2** |
+| ✅ Selesai (CI hijau) | 7 | 10 | 29 | 1 | 9 | 4 | **60** |
+| 🔄 Dikerjakan (menunggu CI) | 0 | 1 | 0 | 0 | 0 | 0 | **1** |
 | ⛔ Tertahan/ditunda (alasan dicatat) | 0 | 1 | 0 | 0 | 0 | 2 | **3** |
-| ⬜ Belum | 0 | 1 | 5 | 14 | 7 | 0 | **27** |
+| ⬜ Belum | 0 | 1 | 2 | 17 | 7 | 0 | **27** |
 
 > Angka di tabel ini **wajib** diperbarui setiap akhir tahap. Sumber kebenaran adalah tabel per-temuan di bawah.
 
@@ -95,12 +95,12 @@
 | `U-P2-08` | Lookup massal dibatasi 10 diam-diam | ✅ |
 | `U-P2-09` | Tidak ada zoom teks UI | ✅ |
 | `U-P2-10` | Nama Smart Folder tersimpan Indonesia | ✅ |
-| `U-P2-11` | 60 pesan status/toast Indonesia | ⬜ |
+| `U-P2-11` | 60 pesan status/toast Indonesia | ✅ seluruh pesan berparameter dipindah ke modul `msgs` (`id`/`en` utuh, label undo dari DB diterjemahkan); gerbang `semua_pesan_inggris_bebas_kata_indonesia` |
 | `U-P2-12` | Antrean impor berhenti diam-diam | ✅ alasan jeda dilaporkan ke bilah status sekali per periode jeda (`pdf_queue_pause_reported`), teks i18n `id`/`en` |
 | `U-P2-13` | Titik busy hanya warna | ✅ status bar menampilkan teks `Memproses…`/`Working…` (kunci i18n baru) sebelum pesan status |
-| `U-P2-14` | Tabel meluap pada ukuran minimum | ⬜ |
+| `U-P2-14` | Tabel meluap pada ukuran minimum | ✅ kolom menyusut adaptif saat ruang < 620 px **dan** panel detail ditutup otomatis di bawah 1180 px (opsi b+c audit) |
 | `U-P2-15` | Validasi tanpa pesan galat | ✅ |
-| `U-P2-16` | 25 string berspadanan EN tak lewat `tr()` | 🔄 sebagian besar tertutup `U-P1-05` (label sidebar, pil status, judul, status bar); sisa presets `views_dialogs` + menu baki |
+| `U-P2-16` | 25 string berspadanan EN tak lewat `tr()` | ✅ semua butir "Nyata?" pada audit ditutup: label formulir kanan (2), preset Smart Folder (sudah lewat `tr`), sisanya terbukti bukan bug |
 
 ## T5 — UI P3/P5 (konsistensi & higiene)
 
@@ -173,6 +173,8 @@
 | T5 | `7272997` | ellipsize O(log n) + `deny.toml` ignore beralasan | ✅ **hijau** — run `53045878960` |
 | T6 | `f3e9e27` → `04212e6` | uji atomisitas Empty Trash & FTS lampiran, `rust-toolchain.toml` + `--locked`, README/CONTRIBUTING/STATE, lookup massal 200, zoom UI, nama Smart Folder i18n | ❌ `f3e9e27` (fmt + kunci i18n ganda) → ✅ **hijau** pada `04212e6` (run `53049714615`) |
 | T7 | `45f4c04` → `9fa6ba3` | gerbang paritas i18n (dua uji) + toast berantre dengan aksi Batalkan | ✅ **hijau** — run `53050288032` |
+| T11 | `9978453` → `1364bfa` | modul `msgs` (30 pesan status berparameter `id`/`en` + label undo), tabel adaptif & panel detail otomatis, label formulir kanan lewat `tr()` | ❌ `9978453` (field `timeout` tak terpasang) → ❌ `6db1c8b` (8 diff rustfmt) → ✅ **hijau** pada `1364bfa` (run `53110812607`) |
+| T12 | (berjalan) | modul `msgs` + U-P2-11/14/16 | ⏳ |
 | T10 | `013e591` → `0195e6c` | hitungan sidebar satu query, undo persisten, migrasi v2, `MAX_PATH` UTF-16, jalur cepat hotkey, smart filter → SQL, timeout COM, terima-semua satu transaksi, alasan jeda antrean | ❌ `013e591` (`SidebarCounts` tak terimpor) → ❌ `67bbcc7` (`BTreeMap` vs `HashMap`) → ✅ **hijau** pada `0195e6c` (run `53109329082`) |
 | T9 | `f282a6f` → `b3f2576` | uji `replace_existing`/migrasi skema/format RIS-ENW-NBIB/fuzz parser + label pintasan platform + **perbaikan bug impor mode gabung** | ❌ `f282a6f` (constraint citekey mode gabung + 4 diff rustfmt) → ✅ **hijau** pada `b3f2576` (run `53108145325`) |
 | T8 | `73d4269` → `c006bed` | pesan validasi inline, uji integrasi antarcrate, dokumentasi gerbang CI | ❌ `73d4269` (varian `ReferenceFormat`), ❌ `5deb76a` (fmt) → ✅ **hijau** pada `c006bed` (run `53095928334`) |

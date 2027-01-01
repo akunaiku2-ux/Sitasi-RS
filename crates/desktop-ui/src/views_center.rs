@@ -1084,6 +1084,11 @@ impl SitasiRsApp {
         let lang = self.cfg.language;
         let row_h = if self.cfg.compact_rows { 26.0 } else { 28.0 };
 
+        // Saat ruang sempit (panel kanan terbuka pada jendela minimum), kolom non-prioritas
+        // menyusut drastis dan judul tetap terbaca utuh — sebelumnya lima `at_least` berjumlah
+        // 528 px memaksa tabel meluap tanpa jalan gulir horizontal (audit U-P2-14).
+        let ruang = ui.available_width();
+        let sempit = ruang < 620.0;
         let mut tbuilder = TableBuilder::new(ui)
             .id_salt("sitasi_refs_table")
             .striped(true)
@@ -1093,11 +1098,11 @@ impl SitasiRsApp {
             .cell_margin(egui::Margin::symmetric(6, 0))
             .auto_shrink([false, false])
             .min_scrolled_height(100.0)
-            .column(Column::initial(104.0).at_least(92.0).clip(true))
-            .column(Column::remainder().at_least(180.0).clip(true))
-            .column(Column::initial(190.0).at_least(110.0).clip(true))
-            .column(Column::initial(64.0).at_least(56.0).clip(true))
-            .column(Column::initial(180.0).at_least(90.0).clip(true));
+            .column(Column::initial(104.0).at_least(if sempit { 64.0 } else { 92.0 }).clip(true))
+            .column(Column::remainder().at_least(if sempit { 120.0 } else { 180.0 }).clip(true))
+            .column(Column::initial(190.0).at_least(if sempit { 72.0 } else { 110.0 }).clip(true))
+            .column(Column::initial(64.0).at_least(if sempit { 40.0 } else { 56.0 }).clip(true))
+            .column(Column::initial(180.0).at_least(if sempit { 48.0 } else { 90.0 }).clip(true));
 
         if let Some(r_idx) = self.pending_scroll_row.take() {
             tbuilder = tbuilder.scroll_to_row(r_idx, Some(Align::Center));
