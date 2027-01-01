@@ -3,7 +3,7 @@
 use std::fs;
 
 use sitasirs_core_model::{
-    Author, ItemType, Note, ReadingStatus, Reference, VerificationStatus,
+    Author, ItemType, Note, ReadingStatus, Reference, SmartFilter, VerificationStatus,
     normalize_relative_pdf_path, now_iso8601,
 };
 use sitasirs_id_norm::generate_citekey;
@@ -991,4 +991,84 @@ fn riwayat_undo_dipulihkan_setelah_basis_data_dibuka_ulang() {
         "riwayat undo harus dipulihkan dari undo_log setelah restart (audit A-P2-04)"
     );
     assert!(db2.undo_depth() >= 1);
+}
+
+#[test]
+fn smart_filter_diprafilter_di_sql_dengan_hasil_setara() {
+    // Audit A-P2-06: filter kini diterjemahkan ke SQL lebih dulu, lalu `matches` tetap menjadi
+    // penjaga terakhir. Hasil harus identik dengan semantik lama.
+    let mut db = LibraryDb::open(&temp_root("smart_sql")).expect("open");
+    let tahun_ini = sitasirs_core_model::current_utc_year();
+    for (i, tahun) in [tahun_ini - 20, tahun_ini - 1, tahun_ini].iter().enumerate() {
+        let mut r = sample_ref(
+            &format!("Item {i}"),
+            &format!("10.1000/sf.{i}"),
+            "Sari",
+            *tahun,
+        );
+        db.save_reference(&mut r).expect("simpan");
+    }
+
+    let terbaru = db
+        .evaluate_smart_filter(&SmartFilter::RecentYears { years: 5 })
+        .expect("filter 5 tahun");
+    assert_eq!(terbaru.len(), 2, "hanya tahun terkini yang masuk 5 tahun terakhir");
+    assert!(terbaru.iter().all(|r| r.year.unwrap_or(0) >= tahun_ini - 4));
+
+    let belum_dibaca = db
+        .evaluate_smart_filter(&SmartFilter::Unread)
+        .expect("filter belum dibaca");
+    assert_eq!(belum_dibaca.len(), 3, "semua item baru berstatus belum dibaca");
+
+    let kustom = db
+        .evaluate_smart_filter(&SmartFilter::Custom {
+            year_min: Some(tahun_ini - 1),
+            year_max: None,
+            has_pdf: None,
+            required_tags: Vec::new(),
+            title_contains: "item".to_string(),
+        })
+        .expect("filter kustom");
+    assert_eq!(kustom.len(), 2, "filter tahun kustom harus selektif");
+
+    let tanpa_pdf = db
+        .evaluate_smart_filter(&SmartFilter::WithoutPdf)
+        .expect("filter tanpa pdf");
+    assert_eq!(tanpa_pdf.len(), 3, "belum ada lampiran sama sekali");
+}
+
+#[test]
+fn terima_verifikasi_massal_satu_transaksi_satu_undo() {
+    // Audit A-P2-15: satu klik "terima semua" = satu transaksi + satu entri undo.
+    let mut db = LibraryDb::open(&temp_root("bulk_verify")).expect("open");
+    let mut ids = Vec::new();
+    for i in 0..5 {
+        let mut r = sample_ref(&format!("Massal {i}"), &format!("10.1000/bv.{i}"), "Sari", 2024);
+        r.verification_status = VerificationStatus::NeedsReview;
+        db.save_reference(&mut r).expect("simpan");
+        ids.push(r.id.clone());
+    }
+    let before = db.undo_depth();
+    let changed = db
+        .set_verification_status_bulk(&ids, VerificationStatus::Verified)
+        .expect("bulk verifikasi");
+    assert_eq!(changed, 5, "lima baris berubah");
+    assert_eq!(
+        db.undo_depth(),
+        before + 1,
+        "satu operasi massal = satu entri undo"
+    );
+    for id in &ids {
+        let r = db.get_reference(id).expect("baca").expect("ada");
+        assert_eq!(r.verification_status, VerificationStatus::Verified);
+    }
+    db.undo().expect("undo massal");
+    for id in &ids {
+        let r = db.get_reference(id).expect("baca").expect("ada");
+        assert_eq!(
+            r.verification_status,
+            VerificationStatus::NeedsReview,
+            "satu undo harus mengembalikan seluruh batch"
+        );
+    }
 }

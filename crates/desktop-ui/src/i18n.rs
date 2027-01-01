@@ -23,6 +23,12 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Memproses…" => "Working…",
             "Nama koleksi wajib diisi." => "Collection name is required.",
             "Nama Smart Folder wajib diisi." => "Smart Folder name is required.",
+            "Antrean impor dijeda: dialog verifikasi terbuka" => {
+                "Import queue paused: verification dialog is open"
+            }
+            "Antrean impor dijeda: analisis PDF masih berjalan" => {
+                "Import queue paused: PDF analysis still running"
+            }
             "Gagal memuat koleksi:" => "Failed to load collections:",
             "Gagal memuat Smart Folder:" => "Failed to load Smart Folders:",
             "Gagal memuat tag:" => "Failed to load tags:",

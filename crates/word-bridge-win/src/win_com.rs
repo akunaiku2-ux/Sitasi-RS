@@ -261,7 +261,11 @@ impl StaBridgeHandle {
                 }
             })
             .ok();
-        Self { tx, join }
+        Self {
+            tx,
+            join,
+            timeout,
+        }
     }
 
     pub fn is_winword_foreground_now(&self) -> bool {
@@ -303,9 +307,18 @@ impl StaBridgeHandle {
         self.tx
             .send(BridgeMessage::Run(job))
             .map_err(|_| WordPortError::ComError("Worker COM STA sudah berhenti.".to_string()))?;
-        orx.recv().map_err(|_| {
-            WordPortError::ComError("Tidak ada respons dari worker COM STA.".to_string())
-        })?
+        // Word dapat berhenti merespons (dialog modal, dokumen rusak, atau proses menggantung).
+        // Tanpa batas waktu, thread UI ikut membeku selamanya (audit A-P2-09).
+        match orx.recv_timeout(self.timeout) {
+            Ok(res) => res,
+            Err(mpsc::RecvTimeoutError::Timeout) => Err(WordPortError::ComError(format!(
+                "Word tidak merespons dalam {} detik; operasi dibatalkan. Simpan dokumen lalu coba lagi.",
+                self.timeout.as_secs()
+            ))),
+            Err(mpsc::RecvTimeoutError::Disconnected) => Err(WordPortError::ComError(
+                "Tidak ada respons dari worker COM STA.".to_string(),
+            )),
+        }
     }
 }
 

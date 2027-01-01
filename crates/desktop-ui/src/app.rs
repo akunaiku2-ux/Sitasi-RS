@@ -137,6 +137,8 @@ pub struct SitasiRsApp {
     pub(crate) quick_add_target_col: Option<String>,
     pub(crate) pdf_import_queue: VecDeque<PathBuf>,
     pub(crate) pdf_analyze_in_flight: bool,
+    /// Apakah alasan jeda antrean impor sudah dilaporkan (audit `U-P2-12`).
+    pub(crate) pdf_queue_pause_reported: bool,
     pub(crate) preview_layout_note: String,
     pub(crate) confirm_perm_delete_ids: Vec<String>,
     pub(crate) sync_rx: Option<Receiver<Result<String, String>>>,
@@ -341,6 +343,7 @@ impl SitasiRsApp {
             quick_add_target_col: None,
             pdf_import_queue: VecDeque::new(),
             pdf_analyze_in_flight: false,
+            pdf_queue_pause_reported: false,
             preview_layout_note: String::new(),
             confirm_perm_delete_ids: Vec::new(),
             sync_rx: None,
@@ -2249,13 +2252,20 @@ impl SitasiRsApp {
             })
             .cloned()
             .collect();
-        let mut accepted = 0_usize;
-        for mut item in candidates {
-            item.verification_status = sitasirs_core_model::VerificationStatus::Verified;
-            if self.db.save_reference(&mut item).is_ok() {
-                accepted += 1;
+        // Satu transaksi + satu entri undo untuk seluruh penerimaan (audit A-P2-15).
+        let ids: Vec<String> = candidates.iter().map(|r| r.id.clone()).collect();
+        let accepted = match self.db.set_verification_status_bulk(
+            &ids,
+            sitasirs_core_model::VerificationStatus::Verified,
+        ) {
+            Ok(n) => n,
+            Err(e) => {
+                let pesan = format!("Gagal menerima verifikasi massal: {e}");
+                sitasirs_core_model::append_log(&self.data_root, "ERROR", "verify", &pesan);
+                self.show_toast(pesan);
+                return;
             }
-        }
+        };
         let msg = if accepted > 0 {
             format!("{accepted} referensi ber-DOI diterima sebagai Terverifikasi.")
         } else {

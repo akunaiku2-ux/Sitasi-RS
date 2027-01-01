@@ -8,7 +8,8 @@ use std::time::Duration;
 use rusqlite::{Connection, OptionalExtension, params};
 use sitasirs_core_model::{
     Collection, FilterContext, Note, ReadingStatus, Reference, RetractionStatus, SmartFilter,
-    SmartFolder, builtin_smart_folders, current_utc_year, normalize_relative_pdf_path, now_iso8601,
+    SmartFolder, VerificationStatus, builtin_smart_folders, current_utc_year,
+    normalize_relative_pdf_path, now_iso8601,
 };
 
 use crate::helpers::{
@@ -911,58 +912,52 @@ impl LibraryDb {
         self.evaluate_smart_filter(&filter)
     }
 
+    /// Mengevaluasi Smart Folder langsung di SQL, lalu menjalankan `matches` sebagai penjaga
+    /// terakhir (audit `A-P2-06`).
+    ///
+    /// Sebelumnya setiap filter memuat **seluruh** tabel `references` (plus himpunan lampiran
+    /// global) lalu menyaring di Rust; pada 10.000 item itu berarti ribuan baris dibaca untuk
+    /// filter yang seharusnya hanya menyentuh belasan. Sekarang bagian yang dapat dinyatakan di
+    /// SQL menjadi prafilter, sementara `SmartFilter::matches` tetap dijalankan agar kasus tepi
+    /// berperilaku identik dengan versi lama.
     pub fn evaluate_smart_filter(
         &self,
         filter: &SmartFilter,
     ) -> Result<Vec<Reference>, StorageError> {
-        let all = self.list_references(ListScope::All)?;
-        let has_pdf_set: HashSet<String> = {
-            let mut stmt = self
-                .conn
-                .prepare("SELECT DISTINCT reference_id FROM attachments")?;
-            let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-            rows.collect::<Result<HashSet<_>, _>>()?
-        };
-        let col_ids = match filter {
-            SmartFilter::Collection { collection_id } => {
-                self.reference_collection_ids_all(collection_id)?
-            }
-            _ => Vec::new(),
-        };
+        let now_year = current_utc_year();
+        let (where_sql, args) = smart_filter_sql(filter, now_year);
+        let sql = format!(
+            "SELECT {REF_COLS} FROM \"references\" r WHERE r.is_trashed = 0{where_sql} ORDER BY r.created_at DESC, r.rowid ASC"
+        );
+        let mut stmt = self.conn.prepare(&sql)?;
+        let mut refs: Vec<Reference> = stmt
+            .query_map(rusqlite::params_from_iter(args.iter()), read_reference_row)?
+            .collect::<Result<Vec<_>, _>>()?;
+        hydrate_references(&self.conn, &mut refs)?;
+
+        let ids: Vec<String> = refs.iter().map(|r| r.id.clone()).collect();
+        let has_pdf_set = attachment_ids_for(&self.conn, &ids)?;
         let dup_ids = if matches!(filter, SmartFilter::Duplicates) {
-            duplicate_reference_ids(&all)
+            duplicate_reference_ids(&refs)
         } else {
             HashSet::new()
         };
-        let now_year = current_utc_year();
-        let mut out = Vec::new();
-        for r in &all {
-            let keep = if matches!(filter, SmartFilter::Duplicates) {
-                dup_ids.contains(&r.id)
-            } else {
-                let ctx = FilterContext {
-                    has_pdf: has_pdf_set.contains(&r.id),
-                    now_year,
-                    reference_ids_in_collection: &col_ids,
-                };
-                filter.matches(r, &ctx)
-            };
-            if keep {
-                out.push(r.clone());
+        refs.retain(|r| {
+            if matches!(filter, SmartFilter::Duplicates) {
+                return dup_ids.contains(&r.id);
             }
-        }
-        Ok(out)
-    }
-
-    fn reference_collection_ids_all(
-        &self,
-        collection_id: &str,
-    ) -> Result<Vec<String>, StorageError> {
-        let mut stmt = self
-            .conn
-            .prepare("SELECT reference_id FROM reference_collections WHERE collection_id = ?1")?;
-        let rows = stmt.query_map(params![collection_id], |r| r.get::<_, String>(0))?;
-        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+            if matches!(filter, SmartFilter::Collection { .. }) {
+                // Sudah disaring tepat oleh SQL (klausa IN pada reference_collections).
+                return true;
+            }
+            let ctx = FilterContext {
+                has_pdf: has_pdf_set.contains(&r.id),
+                now_year,
+                reference_ids_in_collection: &[],
+            };
+            filter.matches(r, &ctx)
+        });
+        Ok(refs)
     }
 
     // -------------------------------------------------------------------
@@ -994,6 +989,41 @@ impl LibraryDb {
             params![status.as_str(), note, now_iso8601(), reference_id],
         )?;
         Ok(())
+    }
+
+    /// Menandai banyak referensi sebagai `status` dalam **satu transaksi** dan **satu** entri undo
+    /// (audit `A-P2-15`, melengkapi `U-P1-03`).
+    ///
+    /// Versi lama memanggil `save_reference` per item sehingga ratusan transaksi dan ratusan
+    /// entri undo terbentuk untuk satu klik "terima semua"; membatalkannya butuh ratusan undo.
+    /// Mengembalikan jumlah baris yang benar-benar berubah.
+    pub fn set_verification_status_bulk(
+        &mut self,
+        ids: &[String],
+        status: VerificationStatus,
+    ) -> Result<usize, StorageError> {
+        let mut unique: Vec<String> = Vec::new();
+        for id in ids {
+            if !unique.iter().any(|x| x == id) {
+                unique.push(id.clone());
+            }
+        }
+        if unique.is_empty() {
+            return Ok(0);
+        }
+        self.record_undo("Terima verifikasi massal", &unique)?;
+        let tx = self.conn.unchecked_transaction()?;
+        let mut changed = 0_usize;
+        {
+            let mut stmt = tx.prepare(
+                "UPDATE \"references\" SET verification_status = ?1, updated_at = ?2 WHERE id = ?3 AND verification_status <> ?1",
+            )?;
+            for id in &unique {
+                changed += stmt.execute(params![status.as_str(), now_iso8601(), id])?;
+            }
+        }
+        tx.commit()?;
+        Ok(changed)
     }
 
     pub fn trash_reference(&mut self, reference_id: &str) -> Result<(), StorageError> {
@@ -1313,6 +1343,127 @@ impl LibraryDb {
         })?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
+}
+
+/// Menerjemahkan `SmartFilter` menjadi klausa `WHERE` tambahan beserta argumennya
+/// (audit `A-P2-06`).
+///
+/// Klausa yang dihasilkan **selalu superset** dari hasil Rust: untuk filter berbasis tanggal
+/// (`AddedLastDays`) dipakai kelonggaran satu hari agar batas jam tidak memotong baris yang
+/// seharusnya lolos; sisa penyaringan tetap dilakukan oleh `SmartFilter::matches`.
+fn smart_filter_sql(
+    filter: &SmartFilter,
+    now_year: i32,
+) -> (String, Vec<rusqlite::types::Value>) {
+    use rusqlite::types::Value;
+    let mut sql = String::new();
+    let mut args: Vec<Value> = Vec::new();
+    match filter {
+        SmartFilter::WithoutPdf => sql.push_str(
+            " AND NOT EXISTS (SELECT 1 FROM attachments a WHERE a.reference_id = r.id)",
+        ),
+        SmartFilter::NeedsVerification => {
+            sql.push_str(" AND r.verification_status <> ?");
+            args.push(Value::Text(
+                VerificationStatus::Verified.as_str().to_string(),
+            ));
+        }
+        SmartFilter::RetractionAlert => {
+            sql.push_str(" AND r.retraction_status <> 'none'");
+        }
+        // Duplikat ditandai lewat kolom `extra` (JSON); disaring penuh di Rust.
+        SmartFilter::Duplicates => {}
+        SmartFilter::RecentYears { years } => {
+            let min_year = now_year - i32::try_from(*years).unwrap_or(5) + 1;
+            sql.push_str(" AND r.year IS NOT NULL AND r.year >= ?");
+            args.push(Value::Integer(i64::from(min_year)));
+        }
+        SmartFilter::Unread => {
+            sql.push_str(" AND r.reading_status = ?");
+            args.push(Value::Text(ReadingStatus::Unread.as_str().to_string()));
+        }
+        SmartFilter::AddedLastDays { days } => {
+            let kelonggaran = i64::from(*days) + 1;
+            let cutoff = sitasirs_core_model::iso8601_from_unix_seconds(
+                sitasirs_core_model::unix_seconds_now() - kelonggaran * 86_400,
+            );
+            sql.push_str(" AND r.created_at >= ?");
+            args.push(Value::Text(cutoff));
+        }
+        SmartFilter::ReadingStatus { status } => {
+            sql.push_str(" AND r.reading_status = ?");
+            args.push(Value::Text(status.as_str().to_string()));
+        }
+        SmartFilter::Collection { collection_id } => {
+            sql.push_str(
+                " AND r.id IN (SELECT reference_id FROM reference_collections WHERE collection_id = ?)",
+            );
+            args.push(Value::Text(collection_id.clone()));
+        }
+        SmartFilter::Custom {
+            year_min,
+            year_max,
+            has_pdf,
+            required_tags,
+            title_contains,
+        } => {
+            if let Some(min_y) = year_min {
+                sql.push_str(" AND r.year IS NOT NULL AND r.year >= ?");
+                args.push(Value::Integer(i64::from(*min_y)));
+            }
+            if let Some(max_y) = year_max {
+                sql.push_str(" AND r.year IS NOT NULL AND r.year <= ?");
+                args.push(Value::Integer(i64::from(*max_y)));
+            }
+            if let Some(butuh_pdf) = has_pdf {
+                if *butuh_pdf {
+                    sql.push_str(
+                        " AND EXISTS (SELECT 1 FROM attachments a WHERE a.reference_id = r.id)",
+                    );
+                } else {
+                    sql.push_str(
+                        " AND NOT EXISTS (SELECT 1 FROM attachments a WHERE a.reference_id = r.id)",
+                    );
+                }
+            }
+            for tag in required_tags {
+                sql.push_str(
+                    " AND EXISTS (SELECT 1 FROM reference_tags rt JOIN tags t ON t.id = rt.tag_id WHERE rt.reference_id = r.id AND lower(t.name) = lower(?))",
+                );
+                args.push(Value::Text(tag.clone()));
+            }
+            if !title_contains.is_empty() {
+                sql.push_str(" AND lower(r.title) LIKE ?");
+                args.push(Value::Text(format!("%{}%", title_contains.to_lowercase())));
+            }
+        }
+    }
+    (sql, args)
+}
+
+/// Himpunan id referensi yang punya lampiran, dibatasi pada `ids` (audit `A-P2-02`/`A-P2-06`).
+fn attachment_ids_for(
+    conn: &Connection,
+    ids: &[String],
+) -> Result<HashSet<String>, StorageError> {
+    let mut out = HashSet::new();
+    for chunk in ids.chunks(400) {
+        let placeholders: Vec<String> = (1..=chunk.len()).map(|i| format!("?{i}")).collect();
+        let sql = format!(
+            "SELECT DISTINCT reference_id FROM attachments WHERE reference_id IN ({})",
+            placeholders.join(", ")
+        );
+        let mut stmt = conn.prepare(&sql)?;
+        let params_vec: Vec<&dyn rusqlite::types::ToSql> = chunk
+            .iter()
+            .map(|s| s as &dyn rusqlite::types::ToSql)
+            .collect();
+        let rows = stmt.query_map(params_vec.as_slice(), |r| r.get::<_, String>(0))?;
+        for id in rows {
+            out.insert(id?);
+        }
+    }
+    Ok(out)
 }
 
 fn seed_builtin_smart_folders(conn: &Connection) -> Result<(), StorageError> {

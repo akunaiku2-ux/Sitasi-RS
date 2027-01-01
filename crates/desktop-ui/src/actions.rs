@@ -606,8 +606,33 @@ impl SitasiRsApp {
     pub(crate) fn pump_pdf_import_queue(&mut self) {
         while let Some(next) = self.pdf_import_queue.front().cloned() {
             if self.pdf_analyze_in_flight || self.verify.open {
+                // Antrean tidak boleh macet tanpa penjelasan (audit U-P2-12): beri tahu sekali
+                // per periode jeda, bukan setiap frame.
+                if !self.pdf_queue_pause_reported {
+                    self.pdf_queue_pause_reported = true;
+                    let sisa = self.pdf_import_queue.len();
+                    self.status_message = if self.verify.open {
+                        format!(
+                            "{} ({sisa} berkas menunggu).",
+                            tr(
+                                self.cfg.language,
+                                "Antrean impor dijeda: dialog verifikasi terbuka"
+                            )
+                        )
+                    } else {
+                        format!(
+                            "{} ({sisa} berkas menunggu).",
+                            tr(
+                                self.cfg.language,
+                                "Antrean impor dijeda: analisis PDF masih berjalan"
+                            )
+                        )
+                    };
+                    self.status_message_at = std::time::Instant::now();
+                }
                 break;
             }
+            self.pdf_queue_pause_reported = false;
             self.pdf_import_queue.pop_front();
             self.submit_pdf_import(next);
         }

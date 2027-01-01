@@ -25,10 +25,10 @@
 | | P0 | P1 | P2 | P3 | P4 | P5 | Total |
 |---|---|---|---|---|---|---|---|
 | Total temuan | 7 | 13 | 31 | 18 | 16 | 6 | **91** |
-| ✅ Selesai (CI hijau) | 7 | 10 | 16 | 4 | 9 | 4 | **50** |
+| ✅ Selesai (CI hijau) | 7 | 10 | 25 | 4 | 9 | 4 | **59** |
 | 🔄 Dikerjakan (menunggu CI) | 0 | 1 | 1 | 0 | 0 | 0 | **2** |
 | ⛔ Tertahan/ditunda (alasan dicatat) | 0 | 1 | 0 | 0 | 0 | 2 | **3** |
-| ⬜ Belum | 0 | 1 | 14 | 14 | 7 | 0 | **36** |
+| ⬜ Belum | 0 | 1 | 5 | 14 | 7 | 0 | **27** |
 
 > Angka di tabel ini **wajib** diperbarui setiap akhir tahap. Sumber kebenaran adalah tabel per-temuan di bawah.
 
@@ -96,7 +96,7 @@
 | `U-P2-09` | Tidak ada zoom teks UI | ✅ |
 | `U-P2-10` | Nama Smart Folder tersimpan Indonesia | ✅ |
 | `U-P2-11` | 60 pesan status/toast Indonesia | ⬜ |
-| `U-P2-12` | Antrean impor macet saat modal verifikasi | ⬜ |
+| `U-P2-12` | Antrean impor berhenti diam-diam | ✅ alasan jeda dilaporkan ke bilah status sekali per periode jeda (`pdf_queue_pause_reported`), teks i18n `id`/`en` |
 | `U-P2-13` | Titik busy hanya warna | ✅ status bar menampilkan teks `Memproses…`/`Working…` (kunci i18n baru) sebelum pesan status |
 | `U-P2-14` | Tabel meluap pada ukuran minimum | ⬜ |
 | `U-P2-15` | Validasi tanpa pesan galat | ✅ |
@@ -130,21 +130,21 @@
 
 | ID | Temuan | Status |
 |---|---|---|
-| `A-P2-01` | Sidebar N+1 | ⬜ |
+| `A-P2-01` | Sidebar N+1 | ✅ `LibraryDb::sidebar_counts()`: satu `GROUP BY collection_id` + agregasi subfolder di Rust; `refresh_sidebar` memakai hasilnya. Uji `sidebar_counts_satu_baca_agregat_dan_galat_tidak_menjadi_nol` |
 | `A-P2-02` | `hydrate_references` tanpa `WHERE` | ✅ |
 | `A-P2-03` | SQLite di thread UI | ⬜ |
-| `A-P2-04` | `undo_log` membengkak | ⬜ |
+| `A-P2-04` | `undo_log` membengkak | ✅ dibatasi 1000 baris **dan** dibaca ulang saat `open()` (200 terakhir) sehingga Batalkan bertahan setelah restart; uji `riwayat_undo_dipulihkan_setelah_basis_data_dibuka_ulang` |
 | `A-P2-05` | `search("")` mengabaikan limit | ✅ |
-| `A-P2-06` | Smart filter full-scan | ⬜ |
-| `A-P2-07` | Hanya migrasi v1 | ⬜ |
+| `A-P2-06` | Smart filter full-scan | ✅ `smart_filter_sql()` menerjemahkan filter ke `WHERE` (termasuk `Custom` tag/tahun/judul) + `matches` sebagai penjaga akhir; uji `smart_filter_diprafilter_di_sql_dengan_hasil_setara` |
+| `A-P2-07` | Hanya migrasi v1 | ✅ `MIGRATIONS` kini v1+v2 (`indeks_relasi_tag_dan_undo`); uji `migrasi_v2_membuat_indeks_relasi_dan_undo` membuktikan tangga migrasi berjalan |
 | `A-P2-08` | Merge tidak menyegarkan FTS | ✅ |
-| `A-P2-09` | `run_sync` tanpa timeout | ⬜ |
-| `A-P2-10` | `MAX_PATH` per karakter | ⬜ |
+| `A-P2-09` | `run_sync` tanpa timeout | ✅ `StaBridgeHandle` memakai `recv_timeout` (bawaan 30 dtk, dapat diatur lewat `spawn_with_timeout`); Word menggantung tidak lagi membekukan UI |
+| `A-P2-10` | `MAX_PATH` per karakter | ✅ seluruh perhitungan panjang memakai `encode_utf16().count()`; uji `max_path_dihitung_dalam_unit_utf16_bukan_karakter` |
 | `A-P2-11` | Nama `.tmp` bersama | ✅ |
 | `A-P2-12` | Tidak validasi magic bytes PDF | ✅ |
-| `A-P2-13` | `unwrap_or_default()` menutupi korupsi | ⬜ |
-| `A-P2-14` | `GetAsyncKeyState` 3× | ⬜ |
-| `A-P2-15` | Terima-semua tanpa transaksi batch | ⬜ |
+| `A-P2-13` | `unwrap_or_default()` menutupi korupsi | ✅ jalur sidebar, pustaka awal, pencarian, dan `sidebar_counts` membedakan `Err` dari kosong; galat dilaporkan ke status bar/berkas log |
+| `A-P2-14` | `GetAsyncKeyState` 3× | ✅ jalur cepat: kode tombol dibandingkan lebih dulu, modifier dibaca sekali via `ModifierState::read()` hanya bila tombol cocok |
+| `A-P2-15` | Terima-semua tanpa transaksi batch | ✅ `set_verification_status_bulk()` = satu transaksi + satu entri undo; uji `terima_verifikasi_massal_satu_transaksi_satu_undo` |
 | `A-P4-01` | Cakupan `formats` lemah | ✅ uji pemetaan field RIS/ENW/NBIB (`ris_enw_nbib_memetakan_field_utama`) hijau di CI |
 | `A-P4-02` | Round-trip BibTeX | ✅ `bibtex_ekspor_impor_ulang_tetap_dapat_diparse_dengan_judul_rusak` hijau di CI |
 | `A-P4-03` | Uji paritas i18n | ✅ |
@@ -173,6 +173,7 @@
 | T5 | `7272997` | ellipsize O(log n) + `deny.toml` ignore beralasan | ✅ **hijau** — run `53045878960` |
 | T6 | `f3e9e27` → `04212e6` | uji atomisitas Empty Trash & FTS lampiran, `rust-toolchain.toml` + `--locked`, README/CONTRIBUTING/STATE, lookup massal 200, zoom UI, nama Smart Folder i18n | ❌ `f3e9e27` (fmt + kunci i18n ganda) → ✅ **hijau** pada `04212e6` (run `53049714615`) |
 | T7 | `45f4c04` → `9fa6ba3` | gerbang paritas i18n (dua uji) + toast berantre dengan aksi Batalkan | ✅ **hijau** — run `53050288032` |
+| T10 | `013e591` → `0195e6c` | hitungan sidebar satu query, undo persisten, migrasi v2, `MAX_PATH` UTF-16, jalur cepat hotkey, smart filter → SQL, timeout COM, terima-semua satu transaksi, alasan jeda antrean | ❌ `013e591` (`SidebarCounts` tak terimpor) → ❌ `67bbcc7` (`BTreeMap` vs `HashMap`) → ✅ **hijau** pada `0195e6c` (run `53109329082`) |
 | T9 | `f282a6f` → `b3f2576` | uji `replace_existing`/migrasi skema/format RIS-ENW-NBIB/fuzz parser + label pintasan platform + **perbaikan bug impor mode gabung** | ❌ `f282a6f` (constraint citekey mode gabung + 4 diff rustfmt) → ✅ **hijau** pada `b3f2576` (run `53108145325`) |
 | T8 | `73d4269` → `c006bed` | pesan validasi inline, uji integrasi antarcrate, dokumentasi gerbang CI | ❌ `73d4269` (varian `ReferenceFormat`), ❌ `5deb76a` (fmt) → ✅ **hijau** pada `c006bed` (run `53095928334`) |
 | T1 | `33d620f` | P0/P1 data + token kontras + i18n tampilan + undo massal | ❌ merah (fmt, `lang` tak terdefinisi, 1 asersi uji) → diperbaiki di bawah |
