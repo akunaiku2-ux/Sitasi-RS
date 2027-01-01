@@ -140,7 +140,9 @@ pub fn word_diperbarui(lang: UiLanguage, sitasi: usize, pustaka: usize, gaya: &s
     id_en(
         lang,
         format!("Word diperbarui: {sitasi} sitasi & daftar pustaka {pustaka} entri (gaya {gaya})."),
-        format!("Word updated: {sitasi} citations & a bibliography of {pustaka} entries (style {gaya})."),
+        format!(
+            "Word updated: {sitasi} citations & a bibliography of {pustaka} entries (style {gaya})."
+        ),
     )
 }
 
@@ -263,7 +265,7 @@ pub fn pdf_gagal_ditautkan(lang: UiLanguage, e: &str) -> String {
     )
 }
 
-pub fn buka_pdf(lang: UiLanguage, judul: &str, halaman: usize) -> String {
+pub fn buka_pdf(lang: UiLanguage, judul: &str, halaman: u32) -> String {
     id_en(
         lang,
         format!("Membuka PDF: {judul} ({halaman} halaman)"),
@@ -274,7 +276,9 @@ pub fn buka_pdf(lang: UiLanguage, judul: &str, halaman: usize) -> String {
 pub fn ambil_metadata(lang: UiLanguage, kueri: &str) -> String {
     id_en(
         lang,
-        format!("Mengambil metadata untuk '{kueri}' dari Crossref/DataCite/OpenAlex... (latar belakang)"),
+        format!(
+            "Mengambil metadata untuk '{kueri}' dari Crossref/DataCite/OpenAlex... (latar belakang)"
+        ),
         format!("Fetching metadata for '{kueri}' from Crossref/DataCite/OpenAlex... (background)"),
     )
 }
@@ -290,8 +294,12 @@ pub fn analisis_pdf(lang: UiLanguage, path: &str) -> String {
 pub fn duplikat_ditemukan(lang: UiLanguage, n: usize) -> String {
     id_en(
         lang,
-        format!("Ditemukan {n} pasangan duplikat. Silakan tinjau di jendela Smart Duplicate Merger."),
-        format!("Found {n} duplicate pairs. Please review them in the Smart Duplicate Merger window."),
+        format!(
+            "Ditemukan {n} pasangan duplikat. Silakan tinjau di jendela Smart Duplicate Merger."
+        ),
+        format!(
+            "Found {n} duplicate pairs. Please review them in the Smart Duplicate Merger window."
+        ),
     )
 }
 
@@ -312,7 +320,10 @@ mod tests {
         let id = koleksi_dihapus(UiLanguage::Indonesian, "Skripsi");
         let en = koleksi_dihapus(UiLanguage::English, "Skripsi");
         assert_ne!(id, en, "pesan harus diterjemahkan di mode Inggris");
-        assert!(id.contains("Skripsi") && en.contains("Skripsi"), "nilai tetap disisipkan");
+        assert!(
+            id.contains("Skripsi") && en.contains("Skripsi"),
+            "nilai tetap disisipkan"
+        );
         assert!(
             !en.contains("dihapus"),
             "pesan Inggris tidak boleh menyisakan kata Indonesia: {en}"

@@ -1130,8 +1130,7 @@ impl SitasiRsApp {
 
     pub(crate) fn submit_pdf_import(&mut self, path: PathBuf) {
         self.pdf_analyze_in_flight = true;
-        self.status_message =
-            msgs::analisis_pdf(self.cfg.language, &path.display().to_string());
+        self.status_message = msgs::analisis_pdf(self.cfg.language, &path.display().to_string());
         self.worker.submit(WorkerJob::AnalyzePdf {
             path,
             creds: self.lookup_creds(),
@@ -1340,8 +1339,7 @@ impl SitasiRsApp {
                             None
                         };
                         let final_id = if let Some(eid) = existing_id {
-                            self.status_message =
-                                msgs::doi_sudah_ada(self.cfg.language, &query);
+                            self.status_message = msgs::doi_sudah_ada(self.cfg.language, &query);
                             eid
                         } else {
                             match self.db.save_reference(&mut r) {

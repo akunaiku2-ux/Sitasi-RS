@@ -1098,11 +1098,31 @@ impl SitasiRsApp {
             .cell_margin(egui::Margin::symmetric(6, 0))
             .auto_shrink([false, false])
             .min_scrolled_height(100.0)
-            .column(Column::initial(104.0).at_least(if sempit { 64.0 } else { 92.0 }).clip(true))
-            .column(Column::remainder().at_least(if sempit { 120.0 } else { 180.0 }).clip(true))
-            .column(Column::initial(190.0).at_least(if sempit { 72.0 } else { 110.0 }).clip(true))
-            .column(Column::initial(64.0).at_least(if sempit { 40.0 } else { 56.0 }).clip(true))
-            .column(Column::initial(180.0).at_least(if sempit { 48.0 } else { 90.0 }).clip(true));
+            .column(
+                Column::initial(104.0)
+                    .at_least(if sempit { 64.0 } else { 92.0 })
+                    .clip(true),
+            )
+            .column(
+                Column::remainder()
+                    .at_least(if sempit { 120.0 } else { 180.0 })
+                    .clip(true),
+            )
+            .column(
+                Column::initial(190.0)
+                    .at_least(if sempit { 72.0 } else { 110.0 })
+                    .clip(true),
+            )
+            .column(
+                Column::initial(64.0)
+                    .at_least(if sempit { 40.0 } else { 56.0 })
+                    .clip(true),
+            )
+            .column(
+                Column::initial(180.0)
+                    .at_least(if sempit { 48.0 } else { 90.0 })
+                    .clip(true),
+            );
 
         if let Some(r_idx) = self.pending_scroll_row.take() {
             tbuilder = tbuilder.scroll_to_row(r_idx, Some(Align::Center));

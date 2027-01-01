@@ -299,8 +299,11 @@ impl SitasiRsApp {
                         .collect::<Vec<_>>()
                         .join("\n\n");
                     ctx.copy_text(text);
-                    self.status_message =
-                        msgs::sitasi_disalin(self.cfg.language, refs.len(), &self.preview_kind_label());
+                    self.status_message = msgs::sitasi_disalin(
+                        self.cfg.language,
+                        refs.len(),
+                        &self.preview_kind_label(),
+                    );
                 }
                 Err(e) => {
                     self.status_message =
@@ -779,8 +782,7 @@ impl SitasiRsApp {
         if self.selected_id.as_ref().is_some_and(|s| ids.contains(s)) {
             self.select_reference(None);
         }
-        self.status_message =
-            msgs::pindah_ke_sampah(self.cfg.language, ok);
+        self.status_message = msgs::pindah_ke_sampah(self.cfg.language, ok);
         self.refresh_library_view();
     }
 
@@ -826,8 +828,7 @@ impl SitasiRsApp {
     pub(crate) fn empty_trash_now(&mut self) {
         match self.db.empty_trash() {
             Ok(n) => {
-                self.status_message =
-                    msgs::sampah_dikosongkan(self.cfg.language, n);
+                self.status_message = msgs::sampah_dikosongkan(self.cfg.language, n);
                 self.empty_trash_confirm_open = false;
                 self.refresh_library_view();
             }
@@ -846,8 +847,7 @@ impl SitasiRsApp {
         }
         match self.db.remove_from_collections(ids, cid) {
             Ok(()) => {
-                self.status_message =
-                    msgs::dikeluarkan_dari_koleksi(self.cfg.language, ids.len());
+                self.status_message = msgs::dikeluarkan_dari_koleksi(self.cfg.language, ids.len());
                 self.refresh_library_view();
             }
             Err(e) => {
