@@ -3,7 +3,7 @@ name: repo-readme
 description: "Wajib dievaluasi setiap agen SELESAI mengerjakan tugas/PR di SitasiRS. Menentukan apakah README.md (dan diagram .github/assets/*.svg bila arsitektur berubah) harus diperbarui pada commit/PR yang sama, atau dilewati dengan alasan README: N/A. Gunakan sebelum menutup tugas apa pun di repo ini."
 license: MIT
 metadata:
-  version: "1.8"
+  version: "2.0"
   repository: "akunaiku2-ux/Sitasi-RS"
 ---
 
@@ -25,42 +25,50 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
 
 - **Layout Archetype:** A. Epistolary / Intimate Letter. Surat pembuka pendek yang intim,
   lead-in puitis satu baris di atas tabel teknis yang tajam, spesifikasi tetap dingin dan faktual.
-- **SVG Visual Motif (v1.7):** garis folio (ruling notebook) + pita pembatas buku (bookmark ribbon)
-  aksen yang bergeser pelan, plus kurung field sitasi `ADDIN CSL_CITATION` yang bernapas. Sejak v1.7
-  motif itu dibawa oleh set ikon monoline `24 x 24` yang digambar sendiri di dalam `<style>` yang
-  sama, dengan `stroke-linecap` dan `stroke-linejoin` bulat, tebal `1.7` sampai `2.0`, tanpa `fill`,
-  dan tanpa rujukan ke luar repositori. Kosakata ikonnya terkunci, yaitu `doc`, `clipboard`,
+- **SVG Visual Motif (v2.0):** garis folio (ruling notebook), pita pembatas buku (bookmark ribbon),
+  kurung field sitasi `ADDIN CSL_CITATION` yang bernapas, dan kini lima keluarga pastel. Setiap aset
+  punya komposisi dan kosakata gerak sendiri, tidak ada dua aset yang berbagi kerangka. Motif itu
+  dibawa oleh set ikon monoline `24 x 24` yang digambar sendiri di dalam `<style>` yang sama, dengan
+  `stroke-linecap` dan `stroke-linejoin` bulat, tebal `1.7` sampai `2.0`, tanpa `fill`, dan tanpa
+  rujukan ke luar repositori. Kosakata ikonnya terkunci, yaitu `doc`, `clipboard`,
   `archive`, `search`, `book`, `lock`, `shield`, `glasses`, `alert`, `bolt`, `quill`, `ribbon`,
   `folder`, `db`, `eye`, `brackets`, `calendar`, dan `package`. Ikon selalu mewakili benda nyata di
   repo ini, misalnya `brackets` untuk field sitasi, `db` untuk SQLite, `eye` untuk pratinjau PDF,
   `lock` untuk `config.toml` dan `instance.lock`, `package` untuk arsip portabel. Jangan kembali ke
   banner kotak generik dengan titik-titik dekoratif, gradien pelangi, ilustrasi stok, atau emoji.
-- **Bentuk poster (v1.8):** semua aset berkanvas `640px` supaya utuh di layar ponsel. Enam pasang
-  aset, yaitu hero `640 x 640`, arch `640 x 880`, flow `640 x 760`, divider `640 x 32`,
-  vox `640 x 760`, dan vault `640 x 640`. Kanvas ditetapkan supaya tidak ada lajur kosong lebih
-  dari `40px` di dalam gambar, dan semua konten duduk di dalam `x=40` sampai `x=600`. Jangan kembali ke kanvas
-  lanskap `960px`; pada kolom ponsel selebar ~340px, kartu 960px menyusut ke 0,35x dan labelnya
-  jadi tekstur. Tata letak vertikal, kartu penuh atau dua kolom maksimal, dan rapat ke bawah.
-  Di README, kartu dilampirkan dengan `width="640"` supaya di laptop tidak melar melebihi ukuran
-  aslinya, sementara di ponsel ia mengisi kolom.
-- **Palet aset README (v1.7, empat keluarga pastel):** delapan warna hex per berkas, sisanya lahir
-  dari opacity dan tumpukan bentuk, bukan hex baru. Tiga netral, satu tinta, dan empat keluarga
-  warna yang semuanya cukup gelap untuk teks. Light kanvas `#FBF7F2`, panel `#EDF3EE`, garis rambut
-  `#E4DCD2`, tinta `#2F3634`, pine `#3A6C5E`, rose `#A85563`, ochre `#8F6326`, mist `#4E7093`. Dark
-  kanvas `#1B2023`, panel `#232B2D`, garis rambut `#364043`, tinta `#E7EDEA`, pine `#9ACFB9`, rose
-  `#D9A0A7`, ochre `#E0B77F`, mist `#A3BEDC`. Kontras tiap keluarga di Light terhadap kanvas, pine
-  5,7:1, rose 4,8:1, ochre 5,0:1, mist 4,9:1, dan tinta 11,6:1 di Light serta 13,9:1 di Dark. Di Dark
-  keempatnya di atas 7,4:1. Karena keempatnya lolos 4,5:1, teks berwarna keluarga diizinkan, tetapi
-  tetap dengan disiplin. Satu kartu hanya memakai satu keluarga sebagai warna judul, ikon, dan
-  tintnya, dan tint itu beropasitas `0.14` sehingga kontras judul di atas tintnya sendiri masih di
-  atas 4,3:1. Tidak ada warna neon, ungu, atau gradien pelangi. Palet aplikasi di
+- **Bentuk poster (v2.0):** semua aset berkanvas `520px` supaya tulisan benar-benar terbaca di ponsel.
+  Enam pasang aset, yaitu hero `520 x 560`, arch `520 x 974`, flow `520 x 836`, divider `520 x 32`,
+  vox `520 x 764`, dan vault `520 x 862`. Margin kiri dan kanan `28px`, jadi seluruh konten duduk di
+  dalam `x=28` sampai `x=492` dan lebar kolom isi `464px`. Kanvas `520px` adalah keputusan sadar,
+  bukan angka bebas: pada kolom ponsel selebar ~340px gambar menyusut ke 0,654x, jadi satu huruf
+  `15px` masih tergambar sekitar `9,8px` dan judul `30px` masih `19,6px`. Jangan kembali ke kanvas
+  `640px` atau `960px` hanya karena terasa lebih lega di laptop, karena labelnya kembali jadi tekstur
+  di ponsel. Tata letak vertikal, kartu penuh atau dua kolom maksimal, dan rapat ke bawah. Di README,
+  kartu dilampirkan dengan `width="520"` supaya di laptop tidak melar melebihi ukuran aslinya,
+  sementara di ponsel ia mengisi kolom. Tinggi tiap aset tumbuh mengikuti tumpukan barisnya, bukan
+  angka bulat yang ditebak, dan generatore wajib gagal kalau baris terakhir melewati batas bawah.
+- **Palet aset README (v2.0, lima keluarga pastel):** delapan warna hex per berkas, sisanya lahir
+  dari opacity dan tumpukan bentuk, bukan hex baru. Tiga netral, satu tinta, dan sampai empat dari
+  lima keluarga warna yang semuanya cukup gelap untuk teks. Light kanvas `#FBF7F2`, panel `#FFFFFF`,
+  garis rambut `#E4DCD2`, tinta `#2F3634`, pine `#35695B`, rose `#A05060`, ochre `#875D21`, mist
+  `#4A6B8E`, plum `#6E5591`. Dark kanvas `#1B2023`, panel `#232B2D`, garis rambut `#364043`, tinta
+  `#E7EDEA`, pine `#9ACFB9`, rose `#D9A0A7`, ochre `#E0B77F`, mist `#A3BEDC`, plum `#C3B2E3`. Kontras
+  tiap keluarga di Light terhadap kanvas, pine 5,9:1, rose 5,2:1, ochre 5,4:1, mist 5,2:1, plum
+  5,8:1, dan tinta 11,6:1 di Light serta 13,9:1 di Dark. Di Dark kelimanya di atas 7,4:1. Karena
+  kelimanya lolos 4,5:1, teks berwarna keluarga diizinkan, tetapi tetap dengan disiplin. Satu kartu
+  hanya memakai satu keluarga sebagai warna judul, ikon, dan tintnya, dan tint itu beropasitas
+  `0.14` sehingga kontras judul di atas tintnya sendiri masih di atas 4,5:1 di Light dan 5,0:1 di
+  Dark. Karena delapan hex sudah terpakai oleh kanvas, panel, garis rambut, tinta, dan empat
+  keluarga, satu aset memilih empat keluarga saja dan melepas satu. Tidak ada warna neon atau
+  gradien pelangi, dan gradien hanya boleh berupa pendar radial lembut atau sapuan linear satu
+  keluarga dari pekat ke transparan, bukan pelangi ungu kebiruan. Palet aplikasi di
   `crates/desktop-ui/src/theme.rs` tidak diubah; palet ini hanya untuk aset `.github/assets/*.svg`.
   Kekayaan warna datang dari empat lapis. Pertama, tint panel beropasitas `0.14` di belakang isi
   kartu. Kedua, tiap keluarga punya watak sendiri yang dipegang konsisten di seluruh aset, pine
   untuk mesin dan penyimpanan, mist untuk jalur sitasi dan lapisan baca, ochre untuk jalur pustaka
-  dan keluaran, rose untuk jalur balik dan penanda peringatan. Ketiga, konektor, penanda panah,
-  lampu simpul, paket, dan cincin memakai warna keluarga jalurnya. Keempat, dua gradasi radial
-  pastel lembut di kanvas dan satu di antaranya bergerak pelan.
+  dan keluaran, rose untuk jalur balik dan penanda peringatan, plum untuk jembatan Word dan naskah.
+  Ketiga, konektor, penanda panah, simpul, dan cincin memakai warna keluarga jalurnya. Keempat, dua
+  sampai tiga pendar radial pastel lembut di kanvas, dan satu di antaranya bergerak pelan.
 - **Voice Persona:** bucin yang diam-diam setia dan protektif, melankolis 0.7 / playful 0.3.
   Ritme: kalimat panjang yang bernapas, lalu satu kalimat pendek yang jatuh pelan.
   Prosa dramatis dan puitis dengan majas yang tumbuh dari fitur nyata repo ini, tetap alami dan tidak memaksa.
@@ -87,33 +95,44 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
 Animasi hanya boleh memakai satu blok `<style>` dengan CSS `@keyframes`. Tidak ada `<script>`,
 `foreignObject`, atribut `on*`, SMIL (`<animate>`), webfont, maupun rujukan ke luar repositori.
 
-| Peran | Kelas | Durasi dan easing | Perilaku |
-| --- | --- | --- | --- |
-| Garis folio menggambar diri | `.draw` | `4.2s` `cubic-bezier(.22,.61,.36,1)` | `stroke-dashoffset` dari `1000` ke nol, sekali jalan, lalu diam. Nilai `1000` harus lebih panjang dari garis terpanjang |
-| Manik cahaya menyusur garis | `.bead` / `.bead-b` / `.bead-c` | `7.4s`, `9.1s`, `8.2s` `cubic-bezier(.37,0,.63,1)` | `translateX` dengan jarak tertulis di keyframe (`beadGlide`, `beadGlideB`, `beadGlideC`), periode berbeda supaya sesekali berpapasan |
-| Kurung field bernapas | `.breathe` | `6.2s` `cubic-bezier(.37,0,.63,1)` | opasitas `0.55` sampai `1` plus skala `1.00` ke `1.016`, tetap di bawah ambang memikat mata |
-| Pita pembatas bergeser | `.ribbon` | `6.8s` `cubic-bezier(.37,0,.63,1)` | `translateY` maksimal `5px` dan rotasi `0.8deg` |
-| Pendar pastel di belakang judul | `.hush` | `9s` `cubic-bezier(.37,0,.63,1)` | opasitas `0.5` sampai `0.88`, amplitudonya paling rendah di antara semua gerak |
-| Paket data berjalan | `.pkt` | `5.4s` `cubic-bezier(.4,0,.6,1)` | `translateY` menempuh lajur udara antar kartu, jarak tertulis di keyframe (`laneRun`), dua paket mengejar per lajur dengan jeda berbeda |
-| Cincin kedatangan | `.ring` | `3.4s` `cubic-bezier(.22,.61,.36,1)` | `scale(.55)` ke `scale(1.7)` lalu hilang, radius `6px` sampai `9px`, selalu di lajur udara |
-| Garis putus-putus jalur balik | `.trace` | `2.8s` linear | `stroke-dashoffset` bergerak `-28px` |
-| Kilau melintas garis bawah judul | `.gleam` | `11s` `cubic-bezier(.4,0,.2,1)` | dash pendek `20 300` menyapu `-140px` lalu istirahat, opasitas `0` di luar sapuan |
-| Kilau pulang di rel balik | `.glint` | `9s` `cubic-bezier(.4,0,.2,1)` | dash `24 900` menempuh `-880px` menyusuri jalur field kembali ke kalimat |
-| Titik tinta berkedip | `.twinkle` / `.twinkle-b` / `.twinkle-c` | `5.8s`, `7.2s`, `8.6s` | `scale` `0.85` ke `1.18` dan opasitas `0.18` ke `0.95`, jeda `-2.4s` dan `-4.8s` |
-| Cincin gema di pita | `.rip` | `4.6s` hero, `5.4s` divider | `scale(.5)` ke `scale(1.5)` lalu hilang, radius dasar `10px` supaya tetap di dalam kanvas |
-| Lampu simpul berdenyut | `.pulse` | `4.6s` ease-in-out | `scale(.8)` ke `1.25` dan opasitas `0.22` ke `0.95`, jeda turun `-0.38s` per simpul |
-| Tepi simpul fokus bernapas | `.rim` | `5.2s` `cubic-bezier(.37,0,.63,1)` | `stroke-opacity` `0.55` sampai `1` pada `desktop-ui` dan `worker` |
-| Kartu tahap muncul dari bawah | `.rise` | `0.9s` `cubic-bezier(.22,.61,.36,1)` sekali jalan | `translateY(10px)` ke nol dan opasitas `0` ke `1`, jeda `0.12s` per kartu, bingkai diamnya posisi akhir |
-| Lampu menuruni nomor tahap | `.walk` | `8s` `cubic-bezier(.4,0,.2,1)` | garis vertikal `x=48` berjalan dari `y=120` ke `y=664`, melintasi nomor `01` sampai `05` |
-| Wajik pembatas berayun | `.dia` | `9.6s` `cubic-bezier(.37,0,.63,1)` | `rotate(-7deg)` ke `rotate(7deg)` dan `scale(.94)` ke `1.06` |
-| Sudut folio bernapas | `.corner` | `8.5s` `cubic-bezier(.37,0,.63,1)` | dua busur sudut di hero, `opacity` `0.26` sampai `0.85`, jeda `-3.4s` |
-| Pendar kedua di hero | `.aura` | `13s` `cubic-bezier(.37,0,.63,1)` | gradien radial panel di sudut kanan atas, `opacity` `0.34` sampai `0.72`, periode paling lambat di seluruh suite |
-| Pendar pelan di tepi simpul fokus | `.beam` | `5.2s` `cubic-bezier(.37,0,.63,1)` | rect gradien di belakang `desktop-ui` dan `worker`, `opacity` `0.035` sampai `0.1`, niat utamanya menggenapkan `.rim` |
-| Pendar ochre di sudut kiri bawah hero | `.glow` | `10.4s` `cubic-bezier(.37,0,.63,1)` | gradien radial ochre, `opacity` `0.18` sampai `0.42`, jeda `-4.6s`, mengimbangi `.aura` di sudut kanan atas |
-| Garis putus-putus lajur tahap | `.track` | `3.2s` linear | `stroke-dashoffset` `-24px`, garis `x=75` dari `y=108` ke `y=700`, jatuh di kolom nomor |
-| Lingkar nomor tahap bernapas | `.chip` | `5.2s` `cubic-bezier(.37,0,.63,1)` | `scale(1)` ke `scale(1.07)` dan `opacity` `0.12` ke `0.3`, jeda `-1.3s`, radius `18px` di seputar nomor |
-| Wajik sayap berayun | `.dia-b` | `8.2s` `cubic-bezier(.37,0,.63,1)` | dua wajik kecil di ujung rambut divider, `rotate(6deg)` ke `rotate(-6deg)` dan `scale(.9)` ke `1.05`, jeda `-2.1s` |
-| Kilau pita dividen | `.spark` / `.spark-b` | `6.4s` `cubic-bezier(.4,0,.2,1)` | dash `14 400` menyapu `-270px` menyusuri rambut kiri dan kanan, jeda `-3.2s` |
+Kosakata gerak v2.0 sengaja dipecah per aset. Tidak ada satu nama kelas atau satu nama keyframe
+yang dipakai dua aset, supaya setiap poster punya watak geraknya sendiri dan tidak ada yang terasa
+seperti salinan template. Tabel di bawah adalah daftar lengkapnya.
+
+| Aset | Peran | Kelas | Durasi dan easing | Perilaku |
+| --- | --- | --- | --- | --- |
+| hero | Garis folio, margin, dan baris draf menggambar diri | `.draw` | `4.4s` `cubic-bezier(.22,.61,.36,1)` | `stroke-dashoffset` dari `1000` ke nol, sekali jalan, lalu diam |
+| hero | Pendar pastel di belakang judul | `.hush` | `9s` `cubic-bezier(.37,0,.63,1)` | `opacity` `0.2` sampai `0.44` |
+| hero | Kurung field sitasi bernapas | `.breathe` | `6.2s` `cubic-bezier(.37,0,.63,1)` | `opacity` `0.55` sampai `1`, `scale(1)` ke `scale(1.03)` |
+| hero | Kilau melintas garis bawah judul | `.gleam` | `10.5s` `cubic-bezier(.4,0,.2,1)` | dash `26 240` menyapu `-120px`, `opacity` `0` di luar sapuan |
+| hero | Manik cahaya menyusur baris kosong | `.bead` | `7.6s` `cubic-bezier(.37,0,.63,1)` | `translateX(-96px)` ke `translateX(96px)`, tetap di dalam kartu |
+| hero | Titik tinta di ujung baris berkedip | `.twinkle` `/ .twinkle-b` `/ .twinkle-c` | `6.2s`, `7.8s`, `9.4s` ease-in-out | `scale(.86)` ke `scale(1.16)`, `opacity` `0.2` ke `0.95`, jeda `-2.6s` dan `-5.1s` |
+| arch | Panah antar kartu menggambar diri | `.track` | `5.6s` `cubic-bezier(.24,.72,.3,1)` | `stroke-dashoffset` dari `900` ke nol, tiga panah dengan jeda `0.2s`, `0.5s`, `0.8s` |
+| arch | Baris tabel meluncur masuk | `.lift` | `11s` linear | `translateX(0)` ke `translateX(212px)`, `opacity` `0` di kedua ujung |
+| arch | Baris kedua menyusul | `.tip` | `13s` `cubic-bezier(.37,0,.63,1)` | `translateX(0)` ke `translateX(198px)`, periode berbeda supaya tidak seiring |
+| arch | Tombol `Alt+M` berkedip sopan | `.blink` | `7.4s` `steps(1, end)` | `opacity` `0.28` ke `0.92`, hanya hidup separuh siklus |
+| arch | Panah balik ke Word bernapas | `.shim` | `15s` `cubic-bezier(.37,0,.63,1)` | `opacity` `0.2` ke `0.8`, periode paling lambat di suite |
+| arch | Panel digenapkan saat dilewati | `.hum` | `10.4s` `cubic-bezier(.37,0,.63,1)` | `opacity` `0.18` ke `0.5` pada tint jalur berkas dan rumah data |
+| flow | Tulang belakang tangga menggambar diri | `.spine` | `5.8s` `cubic-bezier(.24,.72,.3,1)` | `stroke-dashoffset` dari `1200` ke nol, sekali jalan |
+| flow | Tint kartu tahap menyala bergiliran | `.scan` sampai `.scan-e` | `12s` ease-in-out | `opacity` `0.1` ke `0.9`, jeda turun `-2.4s` per tahap, jadi lima kartu menyala seperti langkah berurutan |
+| flow | Simpul tahap dipijat | `.mark` | `9.2s` `cubic-bezier(.37,0,.63,1)` | `scale(.88)` ke `scale(1.12)` pada titik `r=5,2px` |
+| flow | Cabang retraksi menyusur | `.branch` | `6.4s` linear | `stroke-dashoffset` `30` ke `0` pada garis putus-putus `8 7` |
+| flow | Lampu cabang retraksi menyala | `.beacon` | `10.8s` `steps(1, end)` | `opacity` `0.24` ke `0.95`, titik `r=4,4px` |
+| vox | Tint kartu gaya masuk bergiliran | `.kind` sampai `.kind-d` | `7.6s` `cubic-bezier(.24,.72,.3,1)` | `opacity` `0.16` ke `1`, jeda `0.3s`, `0.6s`, `0.9s` |
+| vox | Benang gaya menuju mesin | `.loom` | `9.8s` `cubic-bezier(.37,0,.63,1)` | `opacity` `0.16` ke `0.62`, jeda turun `-1.7s` per butir pada garis putus-putus |
+| vox | Baris keluaran berayun | `.sway` `/ .seesaw` | `11.6s` dan `12.4s` `cubic-bezier(.37,0,.63,1)` | `translateX` maksimal `26px` dan `22px`, arah berlawanan |
+| vox | Empat butir gaya berkedip bergiliran | `.tick` `/ .tick-b` | `8.8s` `steps(1, end)` | `opacity` `0.2` ke `0.95`, jeda `-2.2s` |
+| vox | Kilau menyapu garis `csl-engine` | `.sweep` | `11s` `cubic-bezier(.4,0,.2,1)` | dash `34 266` menyapu `-266px`, `opacity` `0` di luar sapuan |
+| vault | Ubin isi folder masuk berurutan | `.shelf` | `9.4s` `cubic-bezier(.24,.72,.3,1)` | `translateX(9px)` ke nol dan `opacity` `0.2` ke `1`, jeda `-1.05s` per ubin |
+| vault | Takik map dan jalur mode menyala | `.tabglow` | `10.6s` `cubic-bezier(.37,0,.63,1)` | `opacity` `0.22` ke `0.82` |
+| vault | `instance.lock` bernapas | `.lockpulse` | `8.2s` `cubic-bezier(.37,0,.63,1)` | `scale(.94)` ke `scale(1.08)` pada lingkaran `r=9px` |
+| vault | Jalur `%LOCALAPPDATA%` berdenyut | `.routebeat` | `12s` `cubic-bezier(.37,0,.63,1)` | `opacity` `0.28` ke `0.95` |
+| vault | Titik `instance.lock` bergeser | `.slidewin` | `11.4s` `cubic-bezier(.37,0,.63,1)` | `translateX(46px)` lalu kembali, `opacity` `0.1` di ujung |
+| vault | Pendar kaki poster | `.glow` | `13s` `cubic-bezier(.37,0,.63,1)` | `opacity` `0.16` ke `0.5` |
+| divider | Pita pembatas masuk | `.ribbon` | `3.6s` `cubic-bezier(.24,.72,.3,1)` | `opacity` `0.1` ke `1`, sekali jalan |
+| divider | Manik berjalan di pita kiri | `.drift` | `9.6s` `cubic-bezier(.37,0,.63,1)` | `translateX(0)` ke `translateX(116px)`, berhenti sebelum simpul tengah |
+| divider | Wajik simpul folio berputar | `.glint` | `14s` `cubic-bezier(.37,0,.63,1)` | `scale(.86)` ke `scale(1.14)` dan `rotate(45deg)` |
+| divider | Cincin simpul tengah bernapas | `.knot` | `8.4s` `cubic-bezier(.37,0,.63,1)` | `opacity` `0.34` ke `0.95` |
 
 Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
 
@@ -127,27 +146,30 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
   (sans, mono, bold) lalu dibandingkan dengan lebar kotak yang tersedia. Kalau tidak muat, aset
   tidak boleh dibangun sama sekali. Angka bulat hasil kira-kira adalah akar dari tumpang tindih,
   jadi jangan pernah menaruh label tanpa mengukur lebih dulu.
-- **Batas aman konten** adalah `x=40` sampai `x=600` pada kanvas `640px`. Tidak ada teks atau ikon
-  yang boleh melewati batas itu, dan jarak teks ke tepi kanvas minimal `18px` di kiri serta kanan.
-- **Padding kartu minimal `18px`** di kiri dan kanan, `20px` bila kartu berikon di kanan. Ikon
-  kanan berukuran `24 x 24` pada skala `1.25` menempati `30px`, jadi teks berhenti `56px` sebelum
+- **Batas aman konten** adalah `x=28` sampai `x=492` pada kanvas `520px`. Tidak ada teks atau ikon
+  yang boleh melewati batas itu, dan jarak teks ke tepi kanvas minimal `14px` di kiri serta kanan.
+- **Padding kartu minimal `14px`** di kiri dan kanan, `18px` bila kartu berikon di kanan. Ikon
+  kanan berukuran `24 x 24` pada skala `1.0` menempati `24px`, jadi teks berhenti `42px` sebelum
   tepi kanan kartu. Kalau teks tidak muat, perkecil kalimatnya atau pendekkan nama berkasnya,
   jangan menggeser ikon ke atas teks.
-- **Jarak antar baris kartu minimal `40px`** dan panjang garis panah di lajur itu `32px` supaya
-  mata masih melihat arahnya pada lebar `340px`. Cincin dan paket hanya duduk di lajur kosong itu.
-- **Tinggi kartu simpul `76px`**, dua baris teks duduk di `y+35` dan `y+58`, ikon kanan di tengah
-  tinggi kartu. Kartu lebar penuh pada arch dan flow memakai `rx=16` sampai `rx=20`.
+- **Jarak antar kartu minimal `24px`** dan panjang panah di lajur itu `22px` supaya mata masih
+  melihat arahnya pada lebar `340px`. Manik, baris meluncur, dan lampu hanya duduk di lajur kosong
+  atau di dalam kartu yang memang disiapkan untuknya.
+- **Tinggi kartu simpul `80px` sampai `96px`**, dua baris teks duduk di `y+32` dan `y+58`, ikon di
+  kiri pada `x+16`. Kartu lebar penuh pada arch dan flow memakai `rx=16` sampai `rx=20`.
 - **Tidak ada lajur kosong lebih dari `40px`** di antara blok. Kalau sebuah blok terpisah jauh,
   isi dengan label, garis rambut, atau pendar, bukan dibiarkan menganga.
 - Tidak ada garis rambut yang boleh menembus teks. Garis latar diletakkan di luar kotak teks,
   bukan di belakangnya, kecuali memang menjadi penggaris folio yang sengaja di belakang baris
   dan berhenti sebelum tepi kartu.
-- Anggaran gerak per kartu maksimal 34 elemen beranimasi. Hitungan sekarang, hero 25, arch 34,
-  flow 31, divider 13, vox 24, vault 8. Kalau mau menambah, kurangi dulu yang lain supaya tidak
+- Anggaran gerak per aset maksimal 18 elemen beranimasi dan maksimal 8 keyframe. Hitungan
+  sekarang, hero 15 elemen, arch 10, flow 13, divider 4, vox 17, vault 15, dengan 4 sampai 6
+  keyframe per berkas. Angka ini turun jauh dibanding v1.8 yang memuat sampai 34 elemen, karena
+  tujuannya aset yang ringan di ponsel. Kalau mau menambah, kurangi dulu yang lain supaya tidak
   jadi hingar.
 - Keluarga warna hanya dipakai sebagai warna teks bila keluarga itu lolos 4,5:1 di atas latarnya.
-  Pine, rose, ochre, dan mist v1.7 semuanya lolos di Light, dan tint kartu beropasitas `0.14`
-  menjaga judul tetap di atas 4,3:1. Satu kartu memakai satu keluarga saja sebagai warna judul,
+  Pine, rose, ochre, mist, dan plum v2.0 semuanya lolos di Light, dan tint kartu beropasitas `0.14`
+  menjaga judul tetap di atas 4,5:1. Satu kartu memakai satu keluarga saja sebagai warna judul,
   ikon, dan tint, dan keluarga yang sama dipakai konsisten untuk watak yang sama di semua aset.
 - Ikon monoline wajib digambar di dalam berkas sebagai `<path>`, `<circle>`, `<ellipse>`, atau
   `<rect>` tanpa `fill`, dengan `stroke-linecap` dan `stroke-linejoin` bulat. Ikon tidak pernah
@@ -163,19 +185,20 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
   kelas itu (`opacity: .06`, `opacity: .5`), bukan hanya di dalam `@keyframes`. Bingkai diam yang
   dirender tanpa animasi, atau renderer yang mengabaikan keyframes, akan menggambar nilai dasarnya,
   dan tanpa itu pendar `.beam` tampil sebagai blok pekat.
-- Dekorasi tidak boleh menabrak teks, nomor tahap, atau tepi kartu. Garis berjalan `.walk` di flow
-  tinggal di margin kanan `x=624` di luar kartu, `.track` di kolom nomor `x=75`. Cincin dan lampu
-  tidak pernah diletakkan di atas huruf.
+- Dekorasi tidak boleh menabrak teks, nomor tahap, atau tepi kartu. Titik simpul di flow tinggal di
+  tulang belakang `x=46` di luar kartu, panah di arch tinggal di `x=69` sejajar pusat ubin ikon,
+  dan manik di hero bergerak di baris kosong `y=CY+146`. Lampu dan cincin tidak pernah diletakkan
+  di atas huruf.
 - Periode looping minimal `2.8s` (kecuali langkah `stroke-dashoffset` pada `.trace`), maksimal
   `11s`. Tidak boleh ada gerak yang lebih cepat dari itu, dan tidak boleh ada dua kelompok yang
   berdetak dengan periode sama di satu wilayah pandang.
-- Kelas yang bergantung pada sapuan dash (`.gleam`, `.glint`, `.walk`) wajib memakai
+- Kelas yang bergantung pada sapuan dash (`.gleam`, `.sweep`, `.branch`, `.track`, `.spine`) wajib memakai
   `stroke-dasharray` dan menulis `stroke-dashoffset` di dalam keyframe, bukan lewat `var()`.
 - Kecerahan teks tidak boleh ikut berdenyut. Yang boleh berkedip hanya benda kecil
   (`r <= 3.5px`), cincin, kilau, dan tepi kartu.
 - Blok `@media (prefers-reduced-motion: reduce)` wajib ada dan mematikan seluruh animasi tanpa
   menghilangkan isi. Gambar diam harus tetap menyampaikan hal yang sama.
-- Bingkai diam harus layak dibaca. Semua teks minimal `11px` pada kanvas `960px`, kontras teks
+- Bingkai diam harus layak dibaca. Semua teks minimal `14px` pada kanvas `520px`, kontras teks
   minimal 4.5:1 terhadap latar, dan tidak ada label yang menempel di tepi atau tertimpa bentuk lain.
 - Ukuran berkas maksimal `80 KB`, target sehat di bawah `45 KB`. Setiap aset punya pasangan
   `-light.svg` dan `-dark.svg` yang strukturnya identik dan hanya berbeda nilai warna.
@@ -190,10 +213,12 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
 - Keadaan dasar setiap elemen adalah bingkai akhir yang lengkap. `prefers-reduced-motion` boleh
   mematikan gerak, tetapi tidak boleh mengubah susunan, dan hanya paket serta cincin yang
   disembunyikan karena bingkai diamnya memang tidak memuat mereka.
-- Ukuran huruf terkecil di dalam SVG `14px` pada kanvas `640px` (nama node `19px`, sublabel
-  `14px` sampai `14.5px`, label zona `14px` mono kapital). Pada kolom ponsel ~340px huruf `14px`
-  masih tergambar sekitar `7,4px`, jadi jangan turun ke `13px` demi memaksa label masuk kotak;
-  perpendek labelnya atau potong kartunya jadi dua baris.
+- Ukuran huruf terkecil di dalam SVG `14px` pada kanvas `520px` (judul kartu `18px` sampai `20px`,
+  isi kalimat `15px` sampai `16,5px`, sublabel `15,5px`, label zona dan eyebrow `14px` mono
+  kapital). Pada kolom ponsel ~340px huruf `14px` tergambar sekitar `9,2px` dan huruf `15,5px`
+  sekitar `10px`, jadi jangan turun ke `13px` demi memaksa label masuk kotak; perpendek labelnya
+  atau potong kartunya jadi dua baris. Tulisan yang tidak muat harus menggagalkan generator lewat
+  pengukuran, bukan lolos dengan huruf mengecil.
 - Setiap kartu simpul memakai `rx=16` dan `fill` panel, bukan latar transparan, supaya kabel dan
   paket tidak pernah terlihat menembus. Konektor ortogonal wajib punya lajur udara minimal `40px`
   di antara dua kartu; paket bergerak `22px` dan cincin berjari-jari `9px` hanya hidup di lajur
@@ -236,10 +261,10 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
    spam emoji, klaim tanpa bukti di kode/CI, dan kata-kata marketing kosong.
 4. Penulisan mengikuti anti-slop: kalimat langsung dengan subjek manusia, fakta spesifik,
    variasi panjang kalimat, hindari em dash dan kontras formulaic "bukan X, melainkan Y".
-5. Token desain SVG wajib mengikuti palet empat keluarga pastel v1.7 di atas (Light `#FBF7F2` /
-   `#3A6C5E`, rose `#A85563`, ochre `#8F6326`, mist `#4E7093`, Dark `#1B2023` / `#9ACFB9`, rose
-   `#D9A0A7`, ochre `#E0B77F`, mist `#A3BEDC`). Jangan karang palet baru, dan jangan kembali ke
-   palet gelap pekat atau gradien pelangi.
+5. Token desain SVG wajib mengikuti palet lima keluarga pastel v2.0 di atas (Light `#FBF7F2` /
+   `#35695B` pine, `#A05060` rose, `#875D21` ochre, `#4A6B8E` mist, `#6E5591` plum, Dark `#1B2023` /
+   `#9ACFB9`, `#D9A0A7`, `#E0B77F`, `#A3BEDC`, `#C3B2E3`). Jangan karang palet baru, dan jangan
+   kembali ke palet gelap pekat atau gradien pelangi.
 6. Setelah edit, jalankan pemeriksaan yang sama dengan workflow
    `.github/workflows/readme-guard.yml`: XML SVG valid, tanpa `<script>`/`on*=`/SMIL,
    `prefers-reduced-motion` ada pada SVG beranimasi, ukuran SVG maksimal 80 KB,
@@ -256,16 +281,17 @@ tidak ada, gambar tetap bisa diperiksa lewat `@resvg/resvg-js` di Node, dipasang
 gambar. Pemeriksaan itu wajib menguji lima hal, yaitu teks menabrak teks, teks menembus tepi
 kotak, ikon menabrak atau terlalu dekat ke teks, garis lurus menembus teks, dan padding kotak
 di bawah `6px`. Setelah nol temuan, render semua pasangan `-dark.svg` dan `-light.svg` pada lebar
-`640px` dan `340px`, lalu periksa dengan mata untuk enam hal ini.
+`520px` dan `340px`, lalu periksa dengan mata untuk enam hal ini.
 
 1. Tidak ada teks yang terpotong kotak atau menempel garis.
 2. Tidak ada garis yang menembus node, dan tidak ada dua label yang bertumpuk.
 3. Setiap konektor punya arah yang terbaca dan jarak yang sama di kedua ujungnya.
-4. Cincin dan paket berada di ruang kosong, bukan di atas label atau garis node.
+4. Manik, baris meluncur, dan lampu berada di ruang kosong atau di dalam kartunya sendiri, bukan
+   di atas label.
 5. Pasangan Light dan Dark sama-sama enak dibaca, tidak ada teks yang tenggelam ke latar.
    Ikon tidak menyentuh huruf, dan setiap ikon masih terbaca bentuknya pada lebar `340px`.
-6. Pada bingkai diam, benda bergerak yang tersembunyi (`pkt`, `ring`, `glint`, `gleam`, `rip`,
-   `walk`) tidak menyisakan bekas, dan lampu `.pulse` masih terbaca sebagai titik redup.
+6. Pada bingkai diam, benda bergerak yang tersembunyi (`.gleam`, `.sweep`, `.lift`, `.tip`) tidak
+   menyisakan bekas, dan lampu `.beacon` atau `.tick` masih terbaca sebagai titik redup.
 
 Pemeriksaan gerak (frame tengah animasi) hanya bisa dipercaya kalau dirender di peramban asli.
 Kalau itu belum dilakukan, tulis terus terang di ringkasan PR.

@@ -1,129 +1,107 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="760" viewBox="0 0 640 760" fill="none" role="img" aria-labelledby="judul ringkas">
-<title id="judul">Alur impor berkas</title>
-<desc id="ringkas">Lima tahap impor berkas bibliografi, dari parser formats sampai tabel pustaka dengan indeks FTS5 yang dibangun sekali jalan.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="836" viewBox="0 0 520 836" fill="none" role="img" aria-labelledby="judul ringkas">
+<title id="judul">Alur impor berkas SitasiRS</title>
+<desc id="ringkas">Poster lima tahap impor berkas sampai tabel pustaka. Berkas dijatuhkan, dibaca metadatanya, dinormalkan, dicocokkan duplikatnya, lalu disimpan dalam satu transaksi SQLite. Sebuah cabang kecil menandai peringatan retraksi dari Retraction Watch.</desc>
 <style>
 text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.draw { stroke-dasharray: 1000; stroke-dashoffset: 0; animation: drawLine 4.2s cubic-bezier(.22,.61,.36,1) both; }
-@keyframes drawLine { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
-.rise { opacity: 1; transform-box: fill-box; transform-origin: center; animation: riseIn .9s cubic-bezier(.22,.61,.36,1) both; }
-.walk { opacity: 0; transform-box: fill-box; transform-origin: center; animation: walkDown 8s cubic-bezier(.4,0,.2,1) infinite; }
-.track { stroke-dasharray: 4 7; opacity: .55; animation: trackWalk 3.2s linear infinite; }
-.chip { opacity: 1; transform-box: fill-box; transform-origin: center; animation: chipPulse 5.2s cubic-bezier(.37,0,.63,1) infinite; }
-.rim { stroke-opacity: .78; animation: rimBreath 5.2s cubic-bezier(.37,0,.63,1) infinite; }
-.pkt { opacity: 0; transform-box: fill-box; transform-origin: center; animation: laneRun 5.4s cubic-bezier(.4,0,.6,1) infinite; }
-.ring { opacity: 0; transform-box: fill-box; transform-origin: center; animation: arrival 3.4s cubic-bezier(.22,.61,.36,1) infinite; }
-.hush { opacity: .28; animation: hushSoft 9.6s cubic-bezier(.37,0,.63,1) infinite; }
-.hush-b { opacity: .24; animation: hushSoft 11s cubic-bezier(.37,0,.63,1) infinite; animation-delay: -3.8s; }
-@keyframes riseIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes walkDown { 0% { transform: translateY(0); opacity: 0; } 8% { opacity: .9; } 86% { transform: translateY(540px); opacity: .9; } 94%, 100% { transform: translateY(540px); opacity: 0; } }
-@keyframes trackWalk { to { stroke-dashoffset: -22; } }
-@keyframes chipPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-@keyframes rimBreath { 0%,100% { stroke-opacity: .55; } 50% { stroke-opacity: 1; } }
-@keyframes laneRun { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 86% { opacity: 1; } 100% { transform: translateY(22px); opacity: 0; } }
-@keyframes arrival { 0% { transform: scale(.55); opacity: .8; } 70% { transform: scale(1.6); opacity: 0; } 100% { transform: scale(1.6); opacity: 0; } }
-@keyframes hushSoft { 0%,100% { opacity: .18; } 50% { opacity: .44; } }
+.spine { stroke-dasharray: 1200; stroke-dashoffset: 0; animation: spineDraw 5.8s cubic-bezier(.24,.72,.3,1) both; }
+@keyframes spineDraw { from { stroke-dashoffset: 1200; } to { stroke-dashoffset: 0; } }
+.scan { opacity: .5; animation: scanStep 12s ease-in-out infinite; }
+.scan-b { opacity: .5; animation: scanStep 12s ease-in-out infinite; animation-delay: -2.4s; }
+.scan-c { opacity: .5; animation: scanStep 12s ease-in-out infinite; animation-delay: -4.8s; }
+.scan-d { opacity: .5; animation: scanStep 12s ease-in-out infinite; animation-delay: -7.2s; }
+.scan-e { opacity: .5; animation: scanStep 12s ease-in-out infinite; animation-delay: -9.6s; }
+@keyframes scanStep { 0%,100% { opacity: .1; } 10% { opacity: .9; } 26% { opacity: .1; } }
+.mark { opacity: .45; transform-box: fill-box; transform-origin: center; animation: markPop 9.2s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes markPop { 0%,100% { transform: scale(.88); opacity: .3; } 46% { transform: scale(1.12); opacity: .95; } }
+.branch { opacity: .6; stroke-dasharray: 8 7; animation: branchDash 6.4s linear infinite; }
+@keyframes branchDash { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+.beacon { opacity: .5; animation: beaconBlink 10.8s steps(1, end) infinite; }
+@keyframes beaconBlink { 0%,44% { opacity: .24; } 46%,84% { opacity: .95; } 86%,100% { opacity: .24; } }
 @media (prefers-reduced-motion: reduce) {
-  .draw, .rise, .walk, .pkt, .ring, .track, .chip, .hush, .hush-b, .rim { animation: none; }
-  .draw { stroke-dashoffset: 0; }
-  .walk, .pkt, .ring { opacity: 0; }
-  .chip { transform: none; }
-  .track { opacity: .55; }
-  .rim { stroke-opacity: 1; }
-  .hush { opacity: .28; }
-  .hush-b { opacity: .24; }
+  .spine, .scan, .scan-b, .scan-c, .scan-d, .scan-e, .mark, .branch, .beacon { animation: none; }
+  .spine { stroke-dashoffset: 0; }
+  .scan, .scan-b, .scan-c, .scan-d, .scan-e { opacity: .5; }
+  .mark { opacity: .45; transform: none; }
+  .branch { stroke-dashoffset: 0; }
+  .beacon { opacity: .95; }
 }
 </style>
 <defs>
-<marker id="pf" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#A85563"/></marker>
-<marker id="pg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#8F6326"/></marker>
-<marker id="ph" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#4E7093"/></marker>
-<marker id="pi" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#3A6C5E"/></marker>
-<radialGradient id="hush" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#A85563" stop-opacity="0.7"/><stop offset="58%" stop-color="#A85563" stop-opacity="0.28"/><stop offset="100%" stop-color="#A85563" stop-opacity="0"/></radialGradient>
-<radialGradient id="hushb" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#4E7093" stop-opacity="0.68"/><stop offset="58%" stop-color="#4E7093" stop-opacity="0.26"/><stop offset="100%" stop-color="#4E7093" stop-opacity="0"/></radialGradient>
+<linearGradient id="frame" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#875D21" stop-opacity="0.46"/><stop offset="55%" stop-color="#35695B" stop-opacity="0.3"/><stop offset="100%" stop-color="#6E5591" stop-opacity="0.46"/></linearGradient>
+<radialGradient id="ftA" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#875D21" stop-opacity="0.44"/><stop offset="58%" stop-color="#875D21" stop-opacity="0.18"/><stop offset="100%" stop-color="#875D21" stop-opacity="0"/></radialGradient>
+<radialGradient id="ftB" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#35695B" stop-opacity="0.44"/><stop offset="58%" stop-color="#35695B" stop-opacity="0.18"/><stop offset="100%" stop-color="#35695B" stop-opacity="0"/></radialGradient>
+<radialGradient id="ftC" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#A05060" stop-opacity="0.4"/><stop offset="58%" stop-color="#A05060" stop-opacity="0.16"/><stop offset="100%" stop-color="#A05060" stop-opacity="0"/></radialGradient>
+<marker id="fl-pine" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#35695B"/></marker>
+<marker id="fl-rose" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#A05060"/></marker>
 </defs>
-<rect x="1" y="1" width="638" height="758" rx="26" fill="#FBF7F2" stroke="#E4DCD2" stroke-width="2"/>
-<g class="hush"><ellipse cx="516" cy="46" rx="176" ry="64" fill="url(#hush)"/></g>
-<g class="hush-b"><ellipse cx="126" cy="716" rx="176" ry="60" fill="url(#hushb)"/></g>
-<path class="walk" d="M624 104 V664" stroke="#4E7093" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
-<g transform="translate(30 30) scale(0.78)" opacity="0.8" stroke="#4E7093" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17.5" rx="2.5"/><path d="M9 4 V2.8 h6 V4"/><path d="M8.6 10.4 l1.5 1.5 l2.6 -2.9"/><path d="M8.6 15.8 l1.5 1.5 l2.6 -2.9"/><path d="M15 11.2 H16.6"/><path d="M15 16.6 H16.6"/></g>
-<text class="mono" x="58" y="50" font-size="14" letter-spacing="1.4" fill="#2F3634" fill-opacity="0.66">ALUR IMPOR BERKAS</text>
-<g class="rise" style="animation-delay:0.00s">
-<rect x="32" y="84" width="576" height="84" rx="18" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="32" y="84" width="576" height="84" rx="18" fill="#A85563" opacity="0.14"/>
-<g class="chip" style="animation-delay:-0.4s">
-<rect x="44" y="108" width="82" height="36" rx="18" fill="#A85563" opacity="0.14"/>
-<rect x="44" y="108" width="82" height="36" rx="18" stroke="#A85563" stroke-width="1.2" stroke-opacity="0.4"/>
-<g transform="translate(52 117) scale(0.78)" opacity="0.95" stroke="#A85563" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5 h7 l5 5 V21.5 H6 z"/><path d="M13 2.5 V7.5 H18"/><path d="M9 12 H16"/><path d="M9 15.5 H16"/><path d="M9 19 H13"/></g>
-<text class="mono" x="80" y="132" font-size="15" fill="#2F3634" fill-opacity="0.9">01</text></g>
-<text class="mono" x="140" y="120" font-size="19" fill="#2F3634">berkas .bib .ris</text>
-<text x="140" y="145" font-size="14.5" fill="#2F3634" fill-opacity="0.74">BibTeX, RIS, EndNote, PubMed</text>
-<g transform="translate(552 111) scale(1.25)" opacity="0.6" stroke="#A85563" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5 h7 l5 5 V21.5 H6 z"/><path d="M13 2.5 V7.5 H18"/><path d="M9 12 H16"/><path d="M9 15.5 H16"/><path d="M9 19 H13"/></g>
+<rect x="1" y="1" width="518" height="834" rx="24" fill="#FBF7F2" stroke="url(#frame)" stroke-width="2"/>
+<ellipse cx="440" cy="96" rx="140" ry="100" fill="url(#ftA)"/>
+<ellipse cx="80" cy="470" rx="140" ry="130" fill="url(#ftB)"/>
+<ellipse cx="430" cy="840" rx="140" ry="100" fill="url(#ftC)"/>
+<text class="mono" x="28" y="52" font-size="14.5" fill="#2F3634" fill-opacity="0.62" letter-spacing="1.4">ALUR IMPOR BERKAS</text>
+<text class="mono" x="492" y="52" font-size="14.5" fill="#875D21" fill-opacity="0.9" letter-spacing="1.2" text-anchor="end">03</text>
+<text x="28" y="90" font-size="30" font-weight="700" fill="#2F3634" letter-spacing="-0.8">Lima langkah sampai rak</text>
+<text x="28" y="118" font-size="16.5" fill="#2F3634" fill-opacity="0.76">Berkas yang kamu jatuhkan dibaca, dirapikan, lalu</text>
+<text x="28" y="142" font-size="16.5" fill="#2F3634" fill-opacity="0.76">disimpan tanpa menahan jendela.</text>
+<path class="spine" d="M46 174 V646" stroke="#E4DCD2" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.9"/>
+<circle cx="46" cy="170" r="4.5" fill="#35695B"/>
+<circle cx="46" cy="206" r="13" fill="#FBF7F2" stroke="#875D21" stroke-width="2"/>
+<g class="mark"><circle cx="46" cy="206" r="5.2" fill="#875D21"/></g>
+<rect x="72" y="176" width="420" height="80" rx="16" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
+<g class="scan">
+<rect x="73.5" y="177.5" width="417" height="77" rx="15" fill="#875D21" opacity="0.1"/>
 </g>
-<g class="rise" style="animation-delay:0.12s">
-<rect x="32" y="208" width="576" height="84" rx="18" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="32" y="208" width="576" height="84" rx="18" fill="#8F6326" opacity="0.14"/>
-<g class="chip" style="animation-delay:-0.9s">
-<rect x="44" y="232" width="82" height="36" rx="18" fill="#8F6326" opacity="0.14"/>
-<rect x="44" y="232" width="82" height="36" rx="18" stroke="#8F6326" stroke-width="1.2" stroke-opacity="0.4"/>
-<g transform="translate(52 241) scale(0.78)" opacity="0.95" stroke="#8F6326" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.2 L12 3.8 L20 8.2 V16.4 L12 20.6 L4 16.4 z"/><path d="M4 8.2 L12 12.6 L20 8.2"/><path d="M12 12.6 V20.6"/></g>
-<text class="mono" x="80" y="256" font-size="15" fill="#2F3634" fill-opacity="0.9">02</text></g>
-<text class="mono" x="140" y="244" font-size="19" fill="#2F3634">formats</text>
-<text x="140" y="269" font-size="14.5" fill="#2F3634" fill-opacity="0.74">parser dan serializer</text>
-<g transform="translate(552 235) scale(1.25)" opacity="0.6" stroke="#8F6326" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.2 L12 3.8 L20 8.2 V16.4 L12 20.6 L4 16.4 z"/><path d="M4 8.2 L12 12.6 L20 8.2"/><path d="M12 12.6 V20.6"/></g>
+<text class="mono" x="474" y="208" font-size="15" fill="#875D21" fill-opacity="0.9" letter-spacing="1" text-anchor="end">01</text>
+<g transform="translate(88 192) scale(1.05)" opacity="0.95" stroke="#875D21" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4 V15.4"/><path d="M7.4 11 L12 15.6 L16.6 11"/><path d="M4.6 19.4 H19.4"/></g>
+<text x="128" y="208" font-size="18" font-weight="700" fill="#2F3634">Berkas dijatuhkan</text>
+<text x="128" y="234" font-size="15.5" fill="#2F3634" fill-opacity="0.74">PDF, BibTeX, RIS, ENW, NBIB, JSON, YAML</text>
+<circle cx="46" cy="310" r="13" fill="#FBF7F2" stroke="#35695B" stroke-width="2"/>
+<g class="mark"><circle cx="46" cy="310" r="5.2" fill="#35695B"/></g>
+<rect x="72" y="280" width="420" height="80" rx="16" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
+<g class="scan-b">
+<rect x="73.5" y="281.5" width="417" height="77" rx="15" fill="#35695B" opacity="0.1"/>
 </g>
-<g class="rise" style="animation-delay:0.24s">
-<rect x="32" y="332" width="576" height="84" rx="18" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="32" y="332" width="576" height="84" rx="18" fill="#4E7093" opacity="0.14"/>
-<g class="chip" style="animation-delay:-1.4s">
-<rect x="44" y="356" width="82" height="36" rx="18" fill="#4E7093" opacity="0.14"/>
-<rect x="44" y="356" width="82" height="36" rx="18" stroke="#4E7093" stroke-width="1.2" stroke-opacity="0.4"/>
-<g transform="translate(52 365) scale(0.78)" opacity="0.95" stroke="#4E7093" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.6" cy="14" r="3.6"/><circle cx="17.4" cy="14" r="3.6"/><path d="M10.2 13.4 C11.2 12.4 12.8 12.4 13.8 13.4"/><path d="M3 13.4 L4.4 8.6"/><path d="M21 13.4 L19.6 8.6"/></g>
-<text class="mono" x="80" y="380" font-size="15" fill="#2F3634" fill-opacity="0.9">03</text></g>
-<text class="mono" x="140" y="368" font-size="19" fill="#2F3634">id-norm</text>
-<text x="140" y="393" font-size="14.5" fill="#2F3634" fill-opacity="0.74">DOI dan nama penulis</text>
-<g transform="translate(552 359) scale(1.25)" opacity="0.6" stroke="#4E7093" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.6" cy="14" r="3.6"/><circle cx="17.4" cy="14" r="3.6"/><path d="M10.2 13.4 C11.2 12.4 12.8 12.4 13.8 13.4"/><path d="M3 13.4 L4.4 8.6"/><path d="M21 13.4 L19.6 8.6"/></g>
+<text class="mono" x="474" y="312" font-size="15" fill="#35695B" fill-opacity="0.9" letter-spacing="1" text-anchor="end">02</text>
+<g transform="translate(88 296) scale(1.05)" opacity="0.95" stroke="#35695B" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 12 C5.4 7.2 8.6 5.4 12 5.4 C15.4 5.4 18.6 7.2 21.4 12 C18.6 16.4 15.4 18.2 12 18.2 C8.6 18.2 5.4 16.4 2.6 12 z"/><circle cx="12" cy="11.8" r="2.8"/></g>
+<text x="128" y="312" font-size="18" font-weight="700" fill="#2F3634">Teks dan metadata dibaca</text>
+<text x="128" y="338" font-size="15.5" fill="#2F3634" fill-opacity="0.74">DOI, XMP, saran nama berkas</text>
+<circle cx="46" cy="414" r="13" fill="#FBF7F2" stroke="#6E5591" stroke-width="2"/>
+<g class="mark"><circle cx="46" cy="414" r="5.2" fill="#6E5591"/></g>
+<rect x="72" y="384" width="420" height="80" rx="16" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
+<g class="scan-c">
+<rect x="73.5" y="385.5" width="417" height="77" rx="15" fill="#6E5591" opacity="0.1"/>
 </g>
-<g class="rise" style="animation-delay:0.36s">
-<rect class="rim" x="32" y="456" width="576" height="84" rx="18" fill="#EDF3EE" stroke="#3A6C5E" stroke-width="2"/>
-<g class="chip" style="animation-delay:-1.9s">
-<rect x="44" y="480" width="82" height="36" rx="18" fill="#3A6C5E" opacity="0.14"/>
-<rect x="44" y="480" width="82" height="36" rx="18" stroke="#3A6C5E" stroke-width="1.2" stroke-opacity="0.4"/>
-<g transform="translate(52 489) scale(0.78)" opacity="0.95" stroke="#3A6C5E" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.4" rx="7.4" ry="3"/><path d="M4.6 6.4 V17.4 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3 V6.4"/><path d="M4.6 12 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3"/></g>
-<text class="mono" x="80" y="504" font-size="15" fill="#3A6C5E" fill-opacity="0.9">04</text></g>
-<text class="mono" x="140" y="492" font-size="19" fill="#3A6C5E">storage</text>
-<text x="140" y="517" font-size="14.5" fill="#2F3634" fill-opacity="0.74">dedupe, FTS5, satu transaksi</text>
-<g transform="translate(552 483) scale(1.25)" opacity="0.6" stroke="#3A6C5E" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.4" rx="7.4" ry="3"/><path d="M4.6 6.4 V17.4 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3 V6.4"/><path d="M4.6 12 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3"/></g>
+<text class="mono" x="474" y="416" font-size="15" fill="#6E5591" fill-opacity="0.9" letter-spacing="1" text-anchor="end">03</text>
+<g transform="translate(88 400) scale(1.05)" opacity="0.95" stroke="#6E5591" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6 L20.4 8 L12 12.4 L3.6 8 z"/><path d="M3.6 12.8 L12 17.2 L20.4 12.8"/><path d="M3.6 16.6 L12 21 L20.4 16.6"/></g>
+<text x="128" y="416" font-size="18" font-weight="700" fill="#2F3634">Bentuknya dinormalkan</text>
+<text x="128" y="442" font-size="15.5" fill="#2F3634" fill-opacity="0.74">Penulis, tahun, jurnal jadi satu bahasa</text>
+<circle cx="46" cy="518" r="13" fill="#FBF7F2" stroke="#A05060" stroke-width="2"/>
+<g class="mark"><circle cx="46" cy="518" r="5.2" fill="#A05060"/></g>
+<rect x="72" y="488" width="420" height="80" rx="16" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
+<g class="scan-d">
+<rect x="73.5" y="489.5" width="417" height="77" rx="15" fill="#A05060" opacity="0.1"/>
 </g>
-<g class="rise" style="animation-delay:0.48s">
-<rect x="32" y="580" width="576" height="84" rx="18" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="32" y="580" width="576" height="84" rx="18" fill="#A85563" opacity="0.14"/>
-<g class="chip" style="animation-delay:-2.4s">
-<rect x="44" y="604" width="82" height="36" rx="18" fill="#A85563" opacity="0.14"/>
-<rect x="44" y="604" width="82" height="36" rx="18" stroke="#A85563" stroke-width="1.2" stroke-opacity="0.4"/>
-<g transform="translate(52 613) scale(0.78)" opacity="0.95" stroke="#A85563" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.6 C9.4 4.6 5.6 4.4 3.2 5.4 V19 C5.6 18 9.4 18.2 12 20.2"/><path d="M12 6.6 C14.6 4.6 18.4 4.4 20.8 5.4 V19 C18.4 18 14.6 18.2 12 20.2"/><path d="M12 6.6 V20.2"/></g>
-<text class="mono" x="80" y="628" font-size="15" fill="#2F3634" fill-opacity="0.9">05</text></g>
-<text class="mono" x="140" y="616" font-size="19" fill="#2F3634">tabel pustaka</text>
-<text x="140" y="641" font-size="14.5" fill="#2F3634" fill-opacity="0.74">pencarian seketika</text>
-<g transform="translate(552 607) scale(1.25)" opacity="0.6" stroke="#A85563" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.6 C9.4 4.6 5.6 4.4 3.2 5.4 V19 C5.6 18 9.4 18.2 12 20.2"/><path d="M12 6.6 C14.6 4.6 18.4 4.4 20.8 5.4 V19 C18.4 18 14.6 18.2 12 20.2"/><path d="M12 6.6 V20.2"/></g>
+<text class="mono" x="474" y="520" font-size="15" fill="#A05060" fill-opacity="0.9" letter-spacing="1" text-anchor="end">04</text>
+<g transform="translate(88 504) scale(1.05)" opacity="0.95" stroke="#A05060" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.6" cy="10.6" r="6.8"/><path d="M15.6 15.6 L21 21"/><path d="M7.9 10.8 l1.9 1.9 l3.2 -3.6"/></g>
+<text x="128" y="520" font-size="18" font-weight="700" fill="#2F3634">Duplikat dicocokkan</text>
+<text x="128" y="546" font-size="15.5" fill="#2F3634" fill-opacity="0.74">Digabung kalau memang kembar</text>
+<circle cx="46" cy="622" r="13" fill="#FBF7F2" stroke="#875D21" stroke-width="2"/>
+<g class="mark"><circle cx="46" cy="622" r="5.2" fill="#875D21"/></g>
+<rect x="72" y="592" width="420" height="80" rx="16" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
+<g class="scan-e">
+<rect x="73.5" y="593.5" width="417" height="77" rx="15" fill="#875D21" opacity="0.1"/>
 </g>
-<path class="track" d="M85 172 V204" stroke="#4E7093" stroke-width="1.6"/>
-<path class="track" d="M85 296 V328" stroke="#4E7093" stroke-width="1.6"/>
-<path class="track" d="M85 420 V452" stroke="#4E7093" stroke-width="1.6"/>
-<path class="track" d="M85 544 V576" stroke="#4E7093" stroke-width="1.6"/>
-<path class="draw" style="animation-delay:0.18s" d="M320 174 V200" stroke="#A85563" stroke-width="1.8" marker-end="url(#pf)"/>
-<g class="pkt" style="animation-delay:-0.00s"><circle cx="320" cy="178" r="4.4" fill="#A85563"/></g>
-<g class="ring" style="animation-delay:-0.00s"><circle cx="320" cy="202" r="7" stroke="#A85563" stroke-width="1.3" opacity="0.45"/></g>
-<path class="draw" style="animation-delay:0.34s" d="M320 298 V324" stroke="#8F6326" stroke-width="1.8" marker-end="url(#pg)"/>
-<g class="pkt" style="animation-delay:-1.35s"><circle cx="320" cy="302" r="4.4" fill="#8F6326"/></g>
-<g class="ring" style="animation-delay:-1.10s"><circle cx="320" cy="326" r="7" stroke="#8F6326" stroke-width="1.3" opacity="0.45"/></g>
-<path class="draw" style="animation-delay:0.50s" d="M320 422 V448" stroke="#4E7093" stroke-width="1.8" marker-end="url(#ph)"/>
-<g class="pkt" style="animation-delay:-2.70s"><circle cx="320" cy="426" r="4.4" fill="#4E7093"/></g>
-<g class="ring" style="animation-delay:-2.20s"><circle cx="320" cy="450" r="7" stroke="#4E7093" stroke-width="1.3" opacity="0.45"/></g>
-<path class="draw" style="animation-delay:0.66s" d="M320 546 V572" stroke="#3A6C5E" stroke-width="1.8" marker-end="url(#pi)"/>
-<g class="pkt" style="animation-delay:-4.05s"><circle cx="320" cy="550" r="4.4" fill="#3A6C5E"/></g>
-<g class="ring" style="animation-delay:-3.30s"><circle cx="320" cy="574" r="7" stroke="#3A6C5E" stroke-width="1.3" opacity="0.45"/></g>
-<path class="draw" style="animation-delay:.96s" d="M32 700 H608" stroke="#4E7093" stroke-width="1.5" stroke-opacity="0.5" stroke-linecap="round"/>
-<text x="32" y="730" font-size="16" fill="#2F3634" fill-opacity="0.8">Satu berkas masuk, seluruh baris tersimpan dalam satu transaksi,</text>
-<text x="32" y="754" font-size="16" fill="#2F3634" fill-opacity="0.8">lalu indeks pencarian dibangun sekali untuk semuanya.</text></svg>
+<text class="mono" x="474" y="624" font-size="15" fill="#875D21" fill-opacity="0.9" letter-spacing="1" text-anchor="end">05</text>
+<g transform="translate(88 608) scale(1.05)" opacity="0.95" stroke="#875D21" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.4" rx="7.4" ry="3"/><path d="M4.6 6.4 V17.4 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3 V6.4"/><path d="M4.6 12 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3"/></g>
+<text x="128" y="624" font-size="18" font-weight="700" fill="#2F3634">Satu transaksi menyimpan</text>
+<text x="128" y="650" font-size="15.5" fill="#2F3634" fill-opacity="0.74">Baris pustaka dan indeks FTS5 sekaligus</text>
+<path class="branch" d="M46 676 V706" stroke="#A05060" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.8"/>
+<circle cx="46" cy="706" r="11" fill="#A05060" opacity="0.14"/>
+<g class="beacon"><circle cx="46" cy="706" r="4.4" fill="#A05060"/></g>
+<text x="72" y="702" font-size="17" font-weight="700" fill="#A05060">Kabar pahit lebih awal</text>
+<text x="72" y="726" font-size="15.5" fill="#2F3634" fill-opacity="0.76">Lencana retraksi tampil di pemilih sitasi</text>
+<path d="M30 756 V812" stroke="#6E5591" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.7"/>
+<text x="46" y="778" font-size="15.5" fill="#2F3634" fill-opacity="0.78">Satu thread menyimpan baris demi baris,</text>
+<text x="46" y="802" font-size="15.5" fill="#2F3634" fill-opacity="0.78">tanpa pernah mengeluh jam berapa sekarang.</text></svg>
