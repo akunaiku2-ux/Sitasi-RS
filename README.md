@@ -78,6 +78,12 @@ SitasiRS dibangun dengan arsitektur *workspace* Cargo modular:
 
 ---
 
+## Rujukan cepat
+
+- Daftar istilah UI, aturan kontras `contrast_text_on()`, dan batasan yang diketahui
+  (mis. Windows 11 Snap Layouts): [`docs/GLOSARIUM.md`](docs/GLOSARIUM.md).
+- Status remediasi audit per temuan beserta bukti run CI: [`AUDIT_CHECKLIST.md`](AUDIT_CHECKLIST.md).
+
 ## Pengujian & Verifikasi Build
 
 Seluruh proses format, *linting*, pengujian otomatis, audit lisensi & kerentanan, serta pengemasan rilis portabel dijalankan otomatis di **GitHub Actions** (`ubuntu-latest` dan `windows-latest`):
@@ -88,6 +94,9 @@ Seluruh proses format, *linting*, pengujian otomatis, audit lisensi & kerentanan
   `cargo test --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui` pada `ubuntu-latest`
   (crate inti saja — dua crate Windows-only tidak diuji di Linux)
 - `cargo deny check` & pemeriksaan repositori `verify_rust_only`
+- Langkah wajib memakai `continue-on-error` **hanya** untuk mengumpulkan diagnostik; langkah
+  `Enforce job gate` membandingkan `steps.<id>.outcome` sehingga kegagalan yang bertopeng tetap
+  memerahkan job (tidak ada jalur lolos diam-diam)
 - Smoke test `SitasiRS.exe --version` & `SitasiRS.exe --self-check` tanpa `.dll` eksternal
 - Pengemasan arsip portabel 6 berkas: `SitasiRS.exe`, `PORTABLE_MODE.txt`, `README_PORTABLE.txt`, `THIRD_PARTY_NOTICES.md`, `LICENSE-MIT`, dan `LICENSE-APACHE`
 

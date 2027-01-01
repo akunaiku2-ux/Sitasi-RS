@@ -20,14 +20,18 @@ impl TrayHandle {
 
     /// Pasang ikon baki sistem (Windows). Mengembalikan `true` bila ikon benar-benar terpasang,
     /// sehingga pemanggil tidak akan menyembunyikan jendela bila ikon gagal dibuat.
-    pub(crate) fn ensure_tray_icon(&mut self, ctx: &egui::Context) -> bool {
+    pub(crate) fn ensure_tray_icon(
+        &mut self,
+        ctx: &egui::Context,
+        lang: sitasirs_core_model::UiLanguage,
+    ) -> bool {
         #[cfg(target_os = "windows")]
         {
-            self.win.ensure_icon(ctx)
+            self.win.ensure_icon(ctx, lang)
         }
         #[cfg(not(target_os = "windows"))]
         {
-            let _ = ctx;
+            let _ = (ctx, lang);
             false
         }
     }
@@ -76,7 +80,7 @@ impl Drop for TrayHandle {
 #[allow(non_snake_case)]
 mod win {
     use core::ffi::c_void;
-    use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU8, Ordering};
     use std::sync::{Arc, OnceLock, mpsc};
     use std::thread::JoinHandle;
     use std::time::Duration;
@@ -247,6 +251,9 @@ mod win {
         quit_flag: Arc<AtomicBool>,
         ctx: egui::Context,
         tx_evt: mpsc::Sender<()>,
+        /// Bahasa UI aktif (0 = Indonesia, 1 = Inggris) agar menu baki ikut berbahasa
+        /// pengguna (audit `U-P3-05`).
+        lang: AtomicU8,
     }
 
     static SHARED: OnceLock<TrayShared> = OnceLock::new();
@@ -270,14 +277,26 @@ mod win {
             }
         }
 
-        pub(super) fn ensure_icon(&mut self, ctx: &egui::Context) -> bool {
+        pub(super) fn ensure_icon(
+            &mut self,
+            ctx: &egui::Context,
+            lang: sitasirs_core_model::UiLanguage,
+        ) -> bool {
             let shared = SHARED.get_or_init(|| TrayShared {
                 hwnd: AtomicIsize::new(0),
                 icon_added: AtomicBool::new(false),
                 quit_flag: Arc::clone(&self.quit_flag),
                 ctx: ctx.clone(),
                 tx_evt: self.evt_tx.clone(),
+                lang: AtomicU8::new(0),
             });
+            shared.lang.store(
+                match lang {
+                    sitasirs_core_model::UiLanguage::Indonesian => 0,
+                    sitasirs_core_model::UiLanguage::English => 1,
+                },
+                Ordering::SeqCst,
+            );
 
             if shared.hwnd.load(Ordering::SeqCst) == 0 && !self.start_thread(shared) {
                 return false;
@@ -481,8 +500,13 @@ mod win {
             if menu.is_null() {
                 return;
             }
-            let lbl_open = to_wide("Buka SitasiRS");
-            let lbl_quit = to_wide("Keluar");
+            let lang = if shared.lang.load(Ordering::SeqCst) == 1 {
+                sitasirs_core_model::UiLanguage::English
+            } else {
+                sitasirs_core_model::UiLanguage::Indonesian
+            };
+            let lbl_open = to_wide(crate::i18n::tr(lang, "Buka SitasiRS"));
+            let lbl_quit = to_wide(crate::i18n::tr(lang, "Keluar"));
             let _ = AppendMenuW(menu, MF_STRING, MENU_OPEN_ID as usize, lbl_open.as_ptr());
             let _ = AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
             let _ = AppendMenuW(menu, MF_STRING, MENU_QUIT_ID as usize, lbl_quit.as_ptr());

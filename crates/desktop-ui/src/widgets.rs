@@ -325,6 +325,26 @@ pub(crate) fn segmented_choice<T: Copy + PartialEq, L: AsRef<str>>(
     chosen
 }
 
+/// Huruf besar untuk label seksi, dipusatkan di satu tempat (audit `U-P3-01`).
+///
+/// `str::to_uppercase()` memakai pemetaan Unicode **default** yang salah untuk bahasa dengan
+/// aturan i/İ (Turki, Azerbaijan: `i` → `İ`). Aplikasi ini hanya menargetkan `id`/`en` (Latin)
+/// sehingga pemetaan default benar; pemakaian tetap dipusatkan di sini agar penggantian ke
+/// pemetaan berbasis-locale (ICU) hanya menyentuh satu titik. Ditambah *tracking* tipografis
+/// (hair space) supaya rangkaian huruf besar tidak menyatu dan tetap terbaca sebagai label.
+pub(crate) fn label_seksi(teks: &str) -> String {
+    let mut out = String::with_capacity(teks.len() * 2);
+    for (i, ch) in teks.chars().enumerate() {
+        if i > 0 {
+            out.push('\u{200A}');
+        }
+        for up in ch.to_uppercase() {
+            out.push(up);
+        }
+    }
+    out
+}
+
 /// Tab dengan garis bawah aksen beranimasi (ala Mendeley/Zotero).
 pub(crate) fn tab_button(ui: &mut Ui, pal: &AppPalette, label: &str, active: bool) -> bool {
     let font = FontId::proportional(13.0);
@@ -383,7 +403,7 @@ pub(crate) fn section_header(
     );
     let font = FontId::proportional(11.5);
     let fg = pal.text_secondary;
-    let upper = label.to_uppercase();
+    let upper = label_seksi(label);
     let txt = ellipsize_text(ui.painter(), &upper, &font, w - 56.0);
     let lg = ui.painter().layout_no_wrap(txt, font, fg);
     ui.painter().galley(
@@ -1076,6 +1096,63 @@ mod pintasan_tests {
             assert_eq!(teks, "Ctrl+Shift+= / Ctrl+0");
         } else {
             assert!(!teks.contains("Ctrl"), "masih ada 'Ctrl' di macOS: {teks}");
+        }
+    }
+
+    #[test]
+    fn label_seksi_uppercase_dan_bertracking() {
+        let hasil = crate::widgets::label_seksi("Koleksi");
+        assert!(hasil.starts_with('K'), "huruf besar: {hasil}");
+        assert!(hasil.contains('\u{200A}'), "harus memakai tracking hair space");
+        assert_eq!(hasil.chars().filter(|c| *c == '\u{200A}').count(), 6);
+        // Karakter non-ASCII tetap dipetakan benar (bukan panik/terpotong).
+        assert!(!crate::widgets::label_seksi("Ñandú").is_empty());
+    }
+
+    /// Aturan tertulis `U-P3-03`: tidak boleh ada satu baris pun yang menulis `pal.text_main`
+    /// bersamaan dengan warna aksen/status pekat (kontras 1,92–2,33:1). Semua teks di atas warna
+    /// pekat wajib lewat `contrast_text_on()`.
+    #[test]
+    fn tidak_ada_teks_utama_di_atas_warna_aksen_atau_status() {
+        let sumber = [
+            ("widgets.rs", include_str!("widgets.rs")),
+            ("views_center.rs", include_str!("views_center.rs")),
+            ("views_right.rs", include_str!("views_right.rs")),
+            ("views_left.rs", include_str!("views_left.rs")),
+            ("views_menu.rs", include_str!("views_menu.rs")),
+            ("views_rail.rs", include_str!("views_rail.rs")),
+            ("views_dialogs.rs", include_str!("views_dialogs.rs")),
+            ("views_extras.rs", include_str!("views_extras.rs")),
+        ];
+        let pekat = [
+            "pal.accent",
+            "pal.verified",
+            "pal.needs_review",
+            "pal.unresolved",
+        ];
+        for (nama, isi) in sumber {
+            for (i, baris) in isi.lines().enumerate() {
+                // Baris komentar tidak digambar, jadi tidak diperiksa.
+                if baris.trim_start().starts_with("//") {
+                    continue;
+                }
+                if !baris.contains("pal.text_main") {
+                    continue;
+                }
+                // Pemilihan warna bersyarat (`if terpilih { accent } else { text_main }`)
+                // menggambar teks DI ATAS latar biasa, bukan di atas warna pekat.
+                if baris.contains("if ") || baris.contains("contrast_text_on") {
+                    continue;
+                }
+                for warna in pekat {
+                    assert!(
+                        !baris.contains(warna),
+                        "{nama}:{} menulis pal.text_main di baris yang sama dengan {warna}; \
+                         gunakan contrast_text_on() (audit U-P3-03)",
+                        i + 1
+                    );
+                }
+            }
         }
     }
 }

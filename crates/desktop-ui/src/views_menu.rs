@@ -1840,6 +1840,20 @@ impl SitasiRsApp {
                     self.show_right_panel = true;
                     self.right_tab = RightTab::Details;
                 }
+                // Pintasan tab panel kanan (audit U-P3-08): Ctrl+1/2/3.
+                for (kunci, tab) in [
+                    (Key::Num1, RightTab::Details),
+                    (Key::Num2, RightTab::Preview),
+                    (Key::Num3, RightTab::Notes),
+                ] {
+                    if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, kunci)) {
+                        self.show_right_panel = true;
+                        self.right_tab = tab;
+                        self.status_message =
+                            crate::i18n::tr(self.cfg.language, "Tab panel kanan:").to_string();
+                        self.status_message_at = std::time::Instant::now();
+                    }
+                }
                 if ctx.input(|i| i.key_pressed(Key::Delete)) {
                     let ids = self.action_ids();
                     if !ids.is_empty() {

@@ -7,6 +7,7 @@ pub mod theme;
 
 mod actions;
 mod app;
+mod autostart;
 mod file_picker;
 mod i18n;
 mod icons;

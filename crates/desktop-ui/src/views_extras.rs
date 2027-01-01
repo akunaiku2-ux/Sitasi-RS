@@ -638,6 +638,7 @@ impl SitasiRsApp {
                                 "Ctrl+Shift+= / Ctrl+Shift+- / Ctrl+Shift+0",
                                 "Perbesar / perkecil / reset ukuran teks antarmuka",
                             ),
+                            ("Ctrl+1 / Ctrl+2 / Ctrl+3", "Tab panel kanan: Detail & Edit / Pratinjau / Catatan"),
                         ];
                         for (keys, desc) in rows {
                             ui.horizontal(|ui| {

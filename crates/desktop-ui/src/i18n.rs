@@ -29,6 +29,11 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Antrean impor dijeda: analisis PDF masih berjalan" => {
                 "Import queue paused: PDF analysis still running"
             }
+            "Draf belum disimpan. Klik Batalkan lagi untuk membuang." => {
+                "Draft not saved. Click Cancel again to discard it."
+            }
+            "Buang draf" => "Discard draft",
+            "Tab panel kanan:" => "Right panel tab:",
             "Gagal memuat koleksi:" => "Failed to load collections:",
             "Gagal memuat Smart Folder:" => "Failed to load Smart Folders:",
             "Gagal memuat tag:" => "Failed to load tags:",
@@ -260,6 +265,18 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Jaringan & Layanan Metadata" => "Network & Metadata Services",
             "Jurnal" => "Journal",
             "Keluar" => "Quit",
+            "Buka SitasiRS" => "Open SitasiRS",
+            "Autostart gagal:" => "Autostart failed:",
+            "Tab panel kanan: Detail & Edit / Pratinjau / Catatan" => {
+                "Right panel tabs: Details & Edit / Preview / Notes"
+            }
+            "Cari gaya di katalog (10.876)" => "Search the style catalog (10,876)",
+            "mis. apa, ieee, nature" => "e.g. apa, ieee, nature",
+            "Tersedia di dalam aplikasi" => "Available inside the app",
+            "Belum diunduh. Sediakan berkas .csl untuk id:" => {
+                "Not downloaded yet. Provide a .csl file for id:"
+            }
+            "Tidak ada gaya yang cocok." => "No matching style.",
             "Keluarkan" => "Remove",
             "Keluarkan Terpilih dari Koleksi Aktif" => "Remove Selected from Active Collection",
             "Keluarkan dari Koleksi Ini" => "Remove from This Collection",

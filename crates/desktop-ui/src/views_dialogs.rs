@@ -15,6 +15,7 @@ use sitasirs_word_protocol::{
 use crate::app::SitasiRsApp;
 use crate::file_picker::{pick_file, save_file, supports_native_dialog};
 use crate::i18n::tr;
+use crate::icons::{IconKind, paint_icon};
 use crate::state::{FieldChoices, PickerMode, ToolsTab};
 use crate::theme::palette_for;
 use crate::views_right::render_edit_form_fields;
@@ -119,12 +120,35 @@ impl SitasiRsApp {
                             save_now = true;
                         }
                         if ui.button(tr(lang, "Batalkan")).clicked() {
-                            self.manual_add_open = false;
+                            if self.manual_form.terisi() {
+                                // Draf berisi: minta konfirmasi sekali lagi (audit U-P3-11).
+                                self.manual_cancel_confirm = true;
+                            } else {
+                                self.manual_add_open = false;
+                            }
+                        }
+                        if self.manual_cancel_confirm {
+                            ui.label(
+                                egui::RichText::new(tr(
+                                    lang,
+                                    "Draf belum disimpan. Klik Batalkan lagi untuk membuang.",
+                                ))
+                                .size(11.5)
+                                .color(pal.text_secondary),
+                            );
+                            if secondary_button(ui, &pal, tr(lang, "Buang draf"), true).clicked()
+                            {
+                                self.manual_cancel_confirm = false;
+                                self.manual_add_open = false;
+                            }
                         }
                     });
                 });
             });
         self.manual_add_open = open && self.manual_add_open;
+        if !self.manual_add_open {
+            self.manual_cancel_confirm = false;
+        }
         if save_now {
             self.save_manual_form();
         }
@@ -1134,11 +1158,16 @@ impl SitasiRsApp {
                                     .striped(true)
                                     .min_col_width(24.0)
                                     .show(ui, |ui| {
-                                        ui.label(
-                                            egui::RichText::new("✓")
-                                                .size(11.5)
-                                                .strong()
-                                                .color(pal.text_secondary),
+                                        // Ikon vektor, bukan glif teks (audit U-P3-02).
+                                        let (ir, _) = ui.allocate_exact_size(
+                                            egui::Vec2::new(12.0, 12.0),
+                                            egui::Sense::hover(),
+                                        );
+                                        paint_icon(
+                                            ui.painter(),
+                                            ir,
+                                            IconKind::Check,
+                                            pal.text_secondary,
                                         );
                                         ui.label(
                                             egui::RichText::new("Bidang")
@@ -2157,24 +2186,29 @@ impl SitasiRsApp {
 
         let mut save_clicked = false;
         let mut cancel_clicked = false;
+        // Lebar dialog mengikuti viewport sehingga tidak menutupi hampir seluruh layar pada
+        // jendela 960 px (audit U-P3-10).
+        let lebar = SETTINGS_INNER_W.min((ctx.viewport_rect().width() - 56.0).max(420.0));
 
         egui::Window::new(tr(lang, "Pengaturan Aplikasi"))
             .id(egui::Id::unique("sitasirs_settings_modal_v2"))
             .title_bar(false)
             .collapsible(false)
-            .resizable(false)
+            .resizable(true)
             .movable(false)
+            .default_width(lebar)
+            .max_width(lebar)
             .pivot(egui::Align2::CENTER_CENTER)
             .default_pos(bounds.center())
             .constrain_to(bounds)
             .frame(frame)
             .show(ctx, |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
-                ui.set_min_width(SETTINGS_INNER_W);
+                ui.set_min_width(lebar);
 
                 // ── Header modal dalam padding 22px: judul kiri, tombol tutup kanan ──
                 let (hdr, _) = ui.allocate_exact_size(
-                    egui::vec2(SETTINGS_INNER_W, 28.0),
+                    egui::vec2(lebar, 28.0),
                     egui::Sense::hover(),
                 );
                 ui.painter().text(
@@ -2206,7 +2240,7 @@ impl SitasiRsApp {
                     cancel_clicked = true;
                 }
 
-                settings_divider_row(ui, &pal, SETTINGS_INNER_W, 24.0);
+                settings_divider_row(ui, &pal, lebar, 24.0);
 
                 // ── Isi pengaturan di area scroll terbatas; footer tetap di bawah scroll ──
                 egui::ScrollArea::vertical()
@@ -2215,7 +2249,7 @@ impl SitasiRsApp {
                     .max_height(scroll_h)
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
-                        ui.set_min_width(SETTINGS_INNER_W - 20.0);
+                        ui.set_min_width(lebar - 20.0);
 
                         // 1. Tampilan & Bahasa
                         settings_section_header(
@@ -2320,6 +2354,60 @@ impl SitasiRsApp {
                                             );
                                         }
                                     });
+                                ui.end_row();
+
+                                // Katalog 10.876 gaya CSL tersambung ke UI (audit A-P3-01).
+                                settings_label_cell(
+                                    ui,
+                                    &pal,
+                                    tr(lang, "Cari gaya di katalog (10.876)"),
+                                );
+                                ui.vertical(|ui| {
+                                    ui.add(
+                                        egui::TextEdit::singleline(&mut self.catalog_query)
+                                            .hint_text(tr(lang, "mis. apa, ieee, nature"))
+                                            .desired_width(SETTINGS_FIELD_W),
+                                    );
+                                    if self.catalog_hits_key != self.catalog_query {
+                                        self.catalog_hits_key = self.catalog_query.clone();
+                                        self.catalog_hits =
+                                            sitasirs_csl_engine::search_catalog(&self.catalog_query, 8);
+                                    }
+                                    if !self.catalog_hits.is_empty() {
+                                        let hits = self.catalog_hits.clone();
+                                        for hit in hits {
+                                            let bawaan =
+                                                sitasirs_csl_engine::is_bundled(&hit.id);
+                                            let label = if bawaan {
+                                                format!("{} ✓", hit.title)
+                                            } else {
+                                                hit.title.clone()
+                                            };
+                                            let resp = ui.selectable_label(
+                                                self.settings_draft.csl_style_id == hit.id,
+                                                label,
+                                            );
+                                            resp.clone().on_hover_text(if bawaan {
+                                                tr(lang, "Tersedia di dalam aplikasi").to_string()
+                                            } else {
+                                                format!(
+                                                    "{} {}",
+                                                    tr(lang, "Belum diunduh. Sediakan berkas .csl untuk id:"),
+                                                    hit.id
+                                                )
+                                            });
+                                            if resp.clicked() && bawaan {
+                                                self.settings_draft.csl_style_id = hit.id.clone();
+                                            }
+                                        }
+                                    } else if !self.catalog_query.trim().is_empty() {
+                                        ui.label(
+                                            egui::RichText::new(tr(lang, "Tidak ada gaya yang cocok."))
+                                                .size(11.0)
+                                                .color(pal.text_secondary),
+                                        );
+                                    }
+                                });
                                 ui.end_row();
 
                                 settings_label_cell(ui, &pal, tr(lang, "Bahasa istilah sitasi"));
@@ -2617,7 +2705,7 @@ impl SitasiRsApp {
                         );
                     });
 
-                settings_divider_row(ui, &pal, SETTINGS_INNER_W, 24.0);
+                settings_divider_row(ui, &pal, lebar, 24.0);
 
                 // ── Footer tombol jelas di luar ScrollArea (selalu terlihat di dalam modal) ──
                 ui.horizontal(|ui| {

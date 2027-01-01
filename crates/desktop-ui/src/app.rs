@@ -68,6 +68,8 @@ pub struct SitasiRsApp {
 
     pub(crate) quick_add_input: String,
     pub(crate) manual_add_open: bool,
+    /// Permintaan konfirmasi sebelum draf formulir manual dibuang (audit `U-P3-11`).
+    pub(crate) manual_cancel_confirm: bool,
     pub(crate) manual_form: EditForm,
     pub(crate) attach_pdf_path_input: String,
 
@@ -118,6 +120,11 @@ pub struct SitasiRsApp {
     pub(crate) trash_count: usize,
     pub(crate) pdf_ref_ids: BTreeSet<String>,
     pub(crate) available_styles: Vec<(String, String)>,
+    /// Kueri pencarian katalog CSL 10.876 gaya (audit `A-P3-01`).
+    pub(crate) catalog_query: String,
+    /// Hasil pencarian terakhir beserta kunci kuerinya agar tidak dihitung tiap frame.
+    pub(crate) catalog_hits: Vec<sitasirs_csl_engine::CatalogEntry>,
+    pub(crate) catalog_hits_key: String,
     pub(crate) sel_anchor: Option<usize>,
     pub(crate) pending_scroll_row: Option<usize>,
     pub(crate) focus_search_requested: bool,
@@ -285,6 +292,7 @@ impl SitasiRsApp {
             note_edit_id: None,
             quick_add_input: String::new(),
             manual_add_open: false,
+            manual_cancel_confirm: false,
             manual_form: EditForm::blank(),
             attach_pdf_path_input: String::new(),
             pdf_reader: PdfReaderState::empty(),
@@ -324,6 +332,9 @@ impl SitasiRsApp {
             trash_count: 0,
             pdf_ref_ids: BTreeSet::new(),
             available_styles: Vec::new(),
+            catalog_query: String::new(),
+            catalog_hits: Vec::new(),
+            catalog_hits_key: String::new(),
             sel_anchor: None,
             pending_scroll_row: None,
             focus_search_requested: false,
@@ -1161,6 +1172,8 @@ impl SitasiRsApp {
 
     pub(crate) fn save_settings_draft(&mut self) {
         let preset_changed = self.cfg.word_hotkey != self.settings_draft.word_hotkey;
+        let autostart_changed =
+            self.cfg.auto_start_with_windows != self.settings_draft.auto_start_with_windows;
         let keep_table = self.cfg.compact_table_view;
         let keep_left = self.cfg.show_left_panel;
         let keep_right = self.cfg.show_right_panel;
@@ -1175,6 +1188,23 @@ impl SitasiRsApp {
                 self.preview_cache_key.clear();
                 if preset_changed {
                     self.rebind_hotkey();
+                }
+                if autostart_changed {
+                    // Preferensi "mulai saat Windows menyala" benar-benar didaftarkan
+                    // (audit A-P3-02), bukan sekadar disimpan di config.
+                    match crate::autostart::terapkan(self.cfg.auto_start_with_windows) {
+                        Ok(()) => {}
+                        Err(e) => {
+                            sitasirs_core_model::append_log(
+                                &self.data_root,
+                                "WARN",
+                                "autostart",
+                                &e,
+                            );
+                            self.status_message =
+                                format!("{} {e}", tr(self.cfg.language, "Autostart gagal:"));
+                        }
+                    }
                 }
                 let lang = self.cfg.language;
                 self.show_toast(crate::i18n::tr(lang, "Pengaturan disimpan").to_string());
@@ -1209,7 +1239,7 @@ impl SitasiRsApp {
     /// Menyembunyikan jendela ke baki sistem Windows (jika ikon baki terpasang), atau jika ikon
     /// baki tidak tersedia maka jendela diminimalkan ke taskbar agar selalu bisa dipulihkan.
     pub(crate) fn hide_to_tray(&mut self, ctx: &egui::Context) {
-        if self.tray.ensure_tray_icon(ctx) {
+        if self.tray.ensure_tray_icon(ctx, self.cfg.language) {
             self.hidden_to_tray = true;
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
             ctx.request_repaint();

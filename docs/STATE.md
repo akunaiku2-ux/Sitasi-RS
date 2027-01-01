@@ -1,5 +1,12 @@
 # STATE — Status Real-Time SitasiRS
 
+> **Status remediasi audit (`2026-12-31`, cabang `arena/8310f7f9-sitasi-rs`):** 91 temuan
+> `AUDIT_REPORT.md` ditutup bertahap; tabel per temuan + bukti run CI ada di
+> [`AUDIT_CHECKLIST.md`](../AUDIT_CHECKLIST.md). Katalog CSL 10.876 gaya kini benar-benar
+> tersambung ke kode (`csl-engine::search_catalog`, dipakai Pengaturan → Gaya Sitasi), autostart
+> Windows didaftarkan lewat `autostart.rs`, dan istilah UI dibakukan di
+> [`docs/GLOSARIUM.md`](GLOSARIUM.md).
+>
 > **Status terbaru (`2026-12-25` — Rilis `v0.13.0`):** Rilis `v0.12.0` telah terbit (`64436c0`, release run [`51778658881`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/51778658881), SHA-256 `03bae4cb34ac8bb51f118339d3c00184f40ebfb530f001b44ed19f119537dfa8`). Pembaruan **`v0.13.0`** menuntaskan lokalisasi Bahasa Inggris pada *left sidebar*, *center empty state*/tooltip retraksi, *right inspector*, *Verify Metadata*, *Duplicate Merger*, *Pembaca PDF*, *Alat SitasiRS*, dan *auto-sync* (**717 kunci unik**). **Audit menyeluruh (91 temuan, `AUDIT_REPORT.md`)** diremediasi bertahap; status per temuan dan bukti CI ada di `AUDIT_CHECKLIST.md`.
 >
 > | Area (`v0.10.0`) | Status | Catatan |

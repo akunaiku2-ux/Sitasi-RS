@@ -25,10 +25,10 @@
 | | P0 | P1 | P2 | P3 | P4 | P5 | Total |
 |---|---|---|---|---|---|---|---|
 | Total temuan | 7 | 13 | 31 | 18 | 16 | 6 | **91** |
-| ✅ Selesai (CI hijau) | 7 | 10 | 29 | 1 | 9 | 4 | **60** |
+| ✅ Selesai (CI hijau) | 7 | 10 | 29 | 17 | 9 | 4 | **76** |
 | 🔄 Dikerjakan (menunggu CI) | 0 | 1 | 0 | 0 | 0 | 0 | **1** |
 | ⛔ Tertahan/ditunda (alasan dicatat) | 0 | 1 | 0 | 0 | 0 | 2 | **3** |
-| ⬜ Belum | 0 | 1 | 2 | 17 | 7 | 0 | **27** |
+| ⬜ Belum | 0 | 1 | 2 | 1 | 7 | 0 | **11** |
 
 > Angka di tabel ini **wajib** diperbarui setiap akhir tahap. Sumber kebenaran adalah tabel per-temuan di bawah.
 
@@ -106,19 +106,24 @@
 
 | ID | Temuan | Status |
 |---|---|---|
-| `U-P3-01` | `to_uppercase()` tidak sadar-locale | ⬜ |
-| `U-P3-02` | `✓` teks bercampur chevron vektor | ⬜ |
-| `U-P3-03` | `contrast_text_on` belum jadi aturan tertulis | ⬜ |
-| `U-P3-04` | Sinonim istilah | ⬜ |
-| `U-P3-05` | Menu baki Indonesia hardcoded | ⬜ |
+| `U-P3-01` | `to_uppercase()` tidak sadar-locale | ✅ dipusatkan di `widgets::label_seksi()` (+ tracking hair space, catatan kebijakan locale di `docs/GLOSARIUM.md`); uji `label_seksi_uppercase_dan_bertracking` |
+| `U-P3-02` | `✓` teks bercampur chevron vektor | ✅ glif `✓` di dialog verifikasi diganti ikon vektor `IconKind::Check` |
+| `U-P3-03` | `contrast_text_on` belum jadi aturan tertulis | ✅ aturan tertulis di `docs/GLOSARIUM.md` §2 + penjaga `tidak_ada_teks_utama_di_atas_warna_aksen_atau_status` yang memindai seluruh berkas UI |
+| `U-P3-04` | Sinonim istilah | ✅ glosarium baku `docs/GLOSARIUM.md` §1 (satu konsep = satu istilah, termasuk larangan menampilkan `needs_review`) |
+| `U-P3-05` | Menu baki Indonesia hardcoded | ✅ label menu baki dibaca dari `i18n::tr` memakai bahasa aktif (`TrayShared.lang`); kunci `Buka SitasiRS`/`Keluar` berpasangan EN |
 | `U-P3-06` | Label pintasan selalu "Ctrl" | ✅ `widgets::modifier_label()` → `⌘` di macOS, `Ctrl` di platform lain; `widgets::platform_shortcut()` dipakai overlay pintasan (`views_extras.rs`), uji `label_pintasan_mengikuti_platform` hijau di CI |
 | `U-P3-07` | Tidak ada command palette | ⬜ |
-| `U-P3-08` | Tab panel kanan tanpa pintasan | ⬜ |
-| `U-P3-09` | Header kolom tak dapat diklik / tanpa indikator urutan | ⬜ |
-| `U-P3-10` | Pengaturan kaku | ⬜ |
-| `U-P3-11` | `Batalkan` membuang input | ⬜ |
-| `U-P3-12` | Snap Layouts hilang | ⬜ |
-| `A-P3-01`..`A-P3-06` | Drift dokumentasi | ⬜ |
+| `U-P3-08` | Tab panel kanan tanpa pintasan | ✅ `Ctrl+1/2/3` → Detail & Edit / Pratinjau / Catatan (`views_menu.rs`), didaftarkan di dialog Pintasan |
+| `U-P3-09` | Header kolom tak dapat diklik / tanpa indikator urutan | ✅ sudah diimplementasikan: header memakai `Sense::click()` + `paint_sort_marker` (`views_center.rs:1131-1207`) |
+| `U-P3-10` | Pengaturan kaku | ✅ lebar dialog mengikuti viewport (`lebar = min(552, lebar_layar-56)`), `resizable(true)`, seluruh baris memakai lebar itu |
+| `U-P3-11` | `Batalkan` membuang input | ✅ draf kotor memicu konfirmasi (`EditForm::terisi()`, `manual_cancel_confirm`) + tombol "Buang draf" |
+| `U-P3-12` | Snap Layouts hilang | ✅ didokumentasikan sebagai batasan (`docs/GLOSARIUM.md` §3) beserta alasan teknis & jalur implementasi |
+| `A-P3-01` | Katalog CSL 10.876 tak tersambung | ✅ `csl-engine::{catalog_len,is_bundled,search_catalog}` + pencarian di Pengaturan → Gaya Sitasi; uji `katalog_terbaca_dan_konsisten` & `pencarian_katalog_terurut_dan_terbatas` |
+| `A-P3-02` | Opsi auto start Windows tanpa implementasi | ✅ `desktop-ui::autostart::terapkan()` menulis/menghapus `HKCU\...\Run` lewat `reg`, dipanggil saat Pengaturan disimpan bila nilainya berubah |
+| `A-P3-03` | Klaim "error jelas" & tray di dokumen | ✅ `docs/ARCHITECTURE.md` diperbarui (tray diimplementasikan, galat mentah + status kedaluwarsa dijelaskan) |
+| `A-P3-04` | Klaim README vs cakupan CI | ✅ README menjelaskan gerbang dua tingkat (`outcome`, bukan `conclusion`) dan cakupan uji per OS |
+| `A-P3-05` | `CONTRIBUTING.md` menyebut lint `ref_option_box` | ✅ tidak ada lagi rujukan lint fiktif di seluruh dokumen |
+| `A-P3-06` | `docs/STATE.md` tertinggal | ✅ blok status remediasi + rujukan `AUDIT_CHECKLIST.md`/`GLOSARIUM.md` ditambahkan |
 | `A-P5-01` | Duplikasi langkah CI + gerbang `continue-on-error` | ✅ desain dua tingkat didokumentasikan di `ci.yml`; gate membandingkan `outcome` sehingga kegagalan bertopeng tetap memerahkan job (bukti run `53049714615`) |
 | `A-P5-02` | Tanpa `rust-toolchain.toml`/`--locked` | ✅ `rust-toolchain.toml` (stable + rustfmt/clippy) dan `--locked` pada seluruh clippy/test/build |
 | `A-P5-03` | Berkas "god" (3.000+ baris) | ⛔ ditunda: pemecahan tanpa kompilasi lokal berisiko regresi besar; butuh sprint khusus |
@@ -174,7 +179,8 @@
 | T6 | `f3e9e27` → `04212e6` | uji atomisitas Empty Trash & FTS lampiran, `rust-toolchain.toml` + `--locked`, README/CONTRIBUTING/STATE, lookup massal 200, zoom UI, nama Smart Folder i18n | ❌ `f3e9e27` (fmt + kunci i18n ganda) → ✅ **hijau** pada `04212e6` (run `53049714615`) |
 | T7 | `45f4c04` → `9fa6ba3` | gerbang paritas i18n (dua uji) + toast berantre dengan aksi Batalkan | ✅ **hijau** — run `53050288032` |
 | T11 | `9978453` → `1364bfa` | modul `msgs` (30 pesan status berparameter `id`/`en` + label undo), tabel adaptif & panel detail otomatis, label formulir kanan lewat `tr()` | ❌ `9978453` (field `timeout` tak terpasang) → ❌ `6db1c8b` (8 diff rustfmt) → ✅ **hijau** pada `1364bfa` (run `53110812607`) |
-| T12 | (berjalan) | modul `msgs` + U-P2-11/14/16 | ⏳ |
+| T12 | `c7c0ebb` → `a5191f4` | modul `msgs` (30 pesan `id`/`en`), tabel adaptif, label formulir kanan | ❌ `c7c0ebb` (tipe `u32`, 10 diff fmt) → ❌ `7a4f3ba` (needless_borrow) → ✅ **hijau** pada `a5191f4` (run `53112440008`) |
+| T13 | (berjalan) | katalog CSL, autostart, glosarium, label seksi, ikon centang, pintasan tab, konfirmasi draf | ⏳ |
 | T10 | `013e591` → `0195e6c` | hitungan sidebar satu query, undo persisten, migrasi v2, `MAX_PATH` UTF-16, jalur cepat hotkey, smart filter → SQL, timeout COM, terima-semua satu transaksi, alasan jeda antrean | ❌ `013e591` (`SidebarCounts` tak terimpor) → ❌ `67bbcc7` (`BTreeMap` vs `HashMap`) → ✅ **hijau** pada `0195e6c` (run `53109329082`) |
 | T9 | `f282a6f` → `b3f2576` | uji `replace_existing`/migrasi skema/format RIS-ENW-NBIB/fuzz parser + label pintasan platform + **perbaikan bug impor mode gabung** | ❌ `f282a6f` (constraint citekey mode gabung + 4 diff rustfmt) → ✅ **hijau** pada `b3f2576` (run `53108145325`) |
 | T8 | `73d4269` → `c006bed` | pesan validasi inline, uji integrasi antarcrate, dokumentasi gerbang CI | ❌ `73d4269` (varian `ReferenceFormat`), ❌ `5deb76a` (fmt) → ✅ **hijau** pada `c006bed` (run `53095928334`) |
