@@ -821,3 +821,78 @@ fn remove_attachment_menyegarkan_indeks_pencarian() {
     );
     fs::remove_dir_all(&root).ok();
 }
+
+// ---------------------------------------------------------------------------
+// Audit A-P4-05 & A-P4-06: impor backup `replace_existing` dan migrasi skema.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn import_backup_menghormati_replace_existing() {
+    let root = temp_root("backup-replace");
+    let mut db = LibraryDb::open(&root).expect("open db");
+    let mut asli = sample_ref("Asli Satu", "10.1000/bk.1", "Sari", 2024);
+    db.save_reference(&mut asli).expect("simpan asli");
+    db.set_reference_tags(&asli.id, &["penting".to_string()])
+        .expect("tag");
+    let backup = db.export_backup_json().expect("ekspor backup");
+
+    // Tambah isi baru setelah backup dibuat.
+    let mut tambahan = sample_ref("Tambahan Dua", "10.1000/bk.2", "Sari", 2025);
+    db.save_reference(&mut tambahan).expect("simpan tambahan");
+    assert_eq!(db.list_references(ListScope::All).expect("awal").len(), 2);
+
+    // replace_existing = true → pustaka kembali persis seperti isi backup.
+    let dipulihkan = db.import_backup_json(&backup, true).expect("restore replace");
+    assert!(dipulihkan >= 1);
+    let sesudah = db.list_references(ListScope::All).expect("sesudah replace");
+    assert_eq!(sesudah.len(), 1, "isi lama harus diganti, bukan digabung");
+    assert_eq!(sesudah[0].title, "Asli Satu");
+    assert_eq!(sesudah[0].tags, vec!["penting".to_string()]);
+
+    // replace_existing = false → digabung tanpa menimpa item yang sudah ada.
+    let mut ketiga = sample_ref("Ketiga", "10.1000/bk.3", "Sari", 2026);
+    db.save_reference(&mut ketiga).expect("simpan ketiga");
+    db.import_backup_json(&backup, false).expect("restore gabung");
+    let gabung = db.list_references(ListScope::All).expect("sesudah gabung");
+    assert_eq!(gabung.len(), 2, "mode gabung tidak boleh menghapus isi baru");
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn migrasi_skema_tercatat_dan_idempoten_saat_dibuka_ulang() {
+    let root = temp_root("migrasi");
+    {
+        let db = LibraryDb::open(&root).expect("open pertama");
+        let versi: i64 = db
+            .conn
+            .query_row(
+                "SELECT COALESCE(MAX(version), 0) FROM schema_migrations",
+                [],
+                |r| r.get(0),
+            )
+            .expect("baca versi");
+        assert!(versi >= 1, "migrasi dasar harus tercatat, dapat {versi}");
+        let jumlah: i64 = db
+            .conn
+            .query_row("SELECT COUNT(*) FROM schema_migrations", [], |r| r.get(0))
+            .expect("hitung baris migrasi");
+        assert!(jumlah >= 1);
+    }
+    // Membuka ulang tidak boleh menerapkan ulang migrasi yang sama.
+    let db2 = LibraryDb::open(&root).expect("open kedua");
+    let sesudah: i64 = db2
+        .conn
+        .query_row("SELECT COUNT(*) FROM schema_migrations", [], |r| r.get(0))
+        .expect("hitung ulang");
+    assert!(sesudah >= 1, "baris migrasi tidak boleh hilang");
+    let duplikat: i64 = db2
+        .conn
+        .query_row(
+            "SELECT COUNT(*) FROM (SELECT version FROM schema_migrations GROUP BY version HAVING COUNT(*) > 1)",
+            [],
+            |r| r.get(0),
+        )
+        .expect("cek duplikat");
+    assert_eq!(duplikat, 0, "versi migrasi tidak boleh diterapkan dua kali");
+    fs::remove_dir_all(&root).ok();
+}

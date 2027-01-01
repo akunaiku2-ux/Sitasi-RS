@@ -619,3 +619,62 @@ fn bibtex_ekspor_impor_ulang_tetap_dapat_diparse_dengan_judul_rusak() {
         ulang[0].title
     );
 }
+
+// ---------------------------------------------------------------------------
+// Audit A-P4-01 & A-P4-07: cakupan parser RIS/ENW/NBIB dan ketahanan input aneh.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn ris_enw_nbib_memetakan_field_utama() {
+    let ris = "TY  - JOUR\nTI  - Judul RIS\nAU  - Sari, Dewi\nPY  - 2021\nDO  - 10.1000/ris.1\nER  - \n";
+    let refs = crate::parse_references(ris, crate::ReferenceFormat::Ris).expect("parse RIS");
+    assert_eq!(refs.len(), 1, "satu rekaman RIS");
+    assert!(refs[0].title.contains("Judul RIS"));
+    assert!(!refs[0].authors.is_empty(), "penulis RIS harus terbaca");
+
+    let enw = "%0 Journal Article\n%T Judul ENW\n%A Sari, Dewi\n%D 2020\n%R 10.1000/enw.1\n";
+    let refs =
+        crate::parse_references(enw, crate::ReferenceFormat::EndNoteTagged).expect("parse ENW");
+    assert_eq!(refs.len(), 1, "satu rekaman ENW");
+    assert!(refs[0].title.contains("Judul ENW"));
+    assert!(!refs[0].authors.is_empty(), "penulis ENW harus terbaca");
+
+    let nbib = "PMID- 12345678\nTI  - Judul NBIB\nAU  - Sari D\nDP  - 2019\n";
+    let refs = crate::parse_references(nbib, crate::ReferenceFormat::Nbib).expect("parse NBIB");
+    assert!(!refs.is_empty());
+    assert!(refs[0].title.contains("Judul NBIB"));
+}
+
+#[test]
+fn semua_parser_tahan_terhadap_input_tidak_wajar() {
+    // A-P4-07: fuzz ringan deterministik — parser boleh menolak, tetapi tidak boleh panic.
+    let mut inputs: Vec<String> = vec![
+        String::new(),
+        "\u{0}\u{1}\u{2}\u{7F}".to_string(),
+        "@article{".to_string(),
+        "@article{a, title={".to_string(),
+        "TY  - \nER  - \n".to_string(),
+        "%0 Journal Article\n%T \n".to_string(),
+        "A".repeat(20_000),
+        "[{\"title\":".to_string(),
+    ];
+    inputs.push("{".repeat(2_000));
+    inputs.push("}".repeat(2_000));
+    for format in [
+        crate::ReferenceFormat::Bibtex,
+        crate::ReferenceFormat::Ris,
+        crate::ReferenceFormat::EndNoteTagged,
+        crate::ReferenceFormat::Nbib,
+        crate::ReferenceFormat::CslJson,
+        crate::ReferenceFormat::HayagrivaYaml,
+    ] {
+        for teks in &inputs {
+            // Hasil boleh Ok maupun Err; yang diuji adalah tidak ada panic/abort.
+            let hasil = crate::parse_references(teks, format);
+            if let Ok(refs) = hasil {
+                assert!(refs.len() <= 10_000, "hasil parser tidak boleh meledak");
+            }
+        }
+        let _ = crate::parse_auto("");
+    }
+}

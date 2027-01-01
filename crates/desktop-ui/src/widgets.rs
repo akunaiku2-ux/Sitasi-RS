@@ -57,6 +57,23 @@ pub(crate) fn ellipsize_text(p: &egui::Painter, text: &str, font: &FontId, max_w
 
 /// Baris menu kustom dengan ikon opsional di kiri, label, dan pintasan di kanan.
 /// Menutup menu induk secara otomatis saat diklik. Mengembalikan `true` saat diklik & aktif.
+/// Label tombol modifier sesuai platform (audit U-P3-06).
+///
+/// Daftar pintasan sebelumnya selalu menulis "Ctrl" walau aplikasi memakai
+/// `Modifiers::COMMAND` yang berarti ⌘ di macOS.
+pub(crate) fn modifier_label() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "⌘"
+    } else {
+        "Ctrl"
+    }
+}
+
+/// Mengganti "Ctrl" pada teks pintasan dengan label platform yang sebenarnya.
+pub(crate) fn platform_shortcut(text: &str) -> String {
+    text.replace("Ctrl", modifier_label())
+}
+
 /// Menampilkan pesan validasi inline di bawah isian yang belum lengkap.
 ///
 /// Sebelumnya tombol aksi hanya "mati" tanpa penjelasan sehingga pengguna tidak tahu
@@ -1039,6 +1056,23 @@ mod tests {
                     "teks kontras AA gagal untuk latar {bg:?} di tema {th:?}"
                 );
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod pintasan_tests {
+    /// Audit U-P3-06: label pintasan mengikuti platform, bukan selalu "Ctrl".
+    #[test]
+    fn label_pintasan_mengikuti_platform() {
+        let label = crate::widgets::modifier_label();
+        assert!(label == "Ctrl" || label == "⌘", "label tak terduga: {label}");
+        let teks = crate::widgets::platform_shortcut("Ctrl+Shift+= / Ctrl+0");
+        assert!(teks.contains(label), "label platform hilang: {teks}");
+        if label == "Ctrl" {
+            assert_eq!(teks, "Ctrl+Shift+= / Ctrl+0");
+        } else {
+            assert!(!teks.contains("Ctrl"), "masih ada 'Ctrl' di macOS: {teks}");
         }
     }
 }

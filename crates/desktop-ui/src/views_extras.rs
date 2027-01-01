@@ -646,7 +646,7 @@ impl SitasiRsApp {
                                 ui.painter().text(
                                     egui::Pos2::new(rect.left(), rect.center().y),
                                     egui::Align2::LEFT_CENTER,
-                                    *keys,
+                                    crate::widgets::platform_shortcut(keys),
                                     FontId::monospace(11.5),
                                     pal.accent,
                                 );
