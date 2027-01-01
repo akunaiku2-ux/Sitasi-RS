@@ -70,3 +70,5 @@
 - Emoji dekoratif, klise marketing, kalke `yang mana` serta `di mana`, dan kontras formulaic `bukan X, melainkan Y` tidak dipakai.
 - Klaim status tetap jujur. Yang hanya lolos mock ditulis `needs-manual-uat`, dan fitur yang belum dikirim ditulis `planned`.
 - Setiap aset SVG beranimasi wajib memakai CSS `@keyframes` di dalam satu blok `<style>`, punya pasangan `-light.svg` dan `-dark.svg`, memuat `prefers-reduced-motion`, dan menyertakan `role="img"` beserta `<title>` dan `<desc>`.
+- Jarak gerak ditulis sebagai angka di dalam `@keyframes`, bukan lewat variabel CSS (`var(--run)`). Semua kelas yang memakai `transform` wajib punya `transform-box: fill-box` dan `transform-origin` eksplisit, paket serta cincin hanya bergerak di ruang kosong antar node, dan ukuran huruf terkecil di dalam SVG `11px` pada kanvas `960px`.
+- Kalau `.github/assets/*.svg` diubah, render pasangan Light dan Dark lalu periksa dengan mata sebelum menutup PR. Langkah dan lima hal yang diperiksa ada di `.agents/skills/repo-readme/SKILL.md`; alat render boleh dipasang di luar pohon repo.
