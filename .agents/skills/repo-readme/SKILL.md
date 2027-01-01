@@ -3,7 +3,7 @@ name: repo-readme
 description: "Wajib dievaluasi setiap agen SELESAI mengerjakan tugas/PR di SitasiRS. Menentukan apakah README.md (dan diagram .github/assets/*.svg bila arsitektur berubah) harus diperbarui pada commit/PR yang sama, atau dilewati dengan alasan README: N/A. Gunakan sebelum menutup tugas apa pun di repo ini."
 license: MIT
 metadata:
-  version: "1.4"
+  version: "1.5"
   repository: "akunaiku2-ux/Sitasi-RS"
 ---
 
@@ -72,7 +72,7 @@ Animasi hanya boleh memakai satu blok `<style>` dengan CSS `@keyframes`. Tidak a
 | --- | --- | --- | --- |
 | Garis folio menggambar diri | `.draw` | `4.2s` `cubic-bezier(.22,.61,.36,1)` | `stroke-dashoffset` dari `1000` ke nol, sekali jalan, lalu diam. Nilai `1000` harus lebih panjang dari garis terpanjang |
 | Manik cahaya menyusur garis | `.bead` / `.bead-b` / `.bead-c` | `7.4s`, `9.1s`, `8.2s` `cubic-bezier(.37,0,.63,1)` | `translateX` dengan jarak tertulis di keyframe (`beadGlide`, `beadGlideB`, `beadGlideC`), periode berbeda supaya sesekali berpapasan |
-| Kurung field bernapas | `.breathe` | `6.2s` `cubic-bezier(.37,0,.63,1)` | opasitas `0.45` sampai `1` |
+| Kurung field bernapas | `.breathe` | `6.2s` `cubic-bezier(.37,0,.63,1)` | opasitas `0.55` sampai `1` plus skala `1.00` ke `1.016`, tetap di bawah ambang memikat mata |
 | Pita pembatas bergeser | `.ribbon` | `6.8s` `cubic-bezier(.37,0,.63,1)` | `translateY` maksimal `5px` dan rotasi `0.8deg` |
 | Pendar pastel di belakang judul | `.hush` | `9s` `cubic-bezier(.37,0,.63,1)` | opasitas `0.5` sampai `0.88`, amplitudonya paling rendah di antara semua gerak |
 | Paket data berjalan | `.pkt` | `5.4s` `cubic-bezier(.4,0,.6,1)` | `translateY` menempuh lajur udara antar kartu, jarak tertulis di keyframe (`laneRun`), dua paket mengejar per lajur dengan jeda berbeda |
@@ -87,6 +87,13 @@ Animasi hanya boleh memakai satu blok `<style>` dengan CSS `@keyframes`. Tidak a
 | Kartu tahap muncul dari bawah | `.rise` | `0.9s` `cubic-bezier(.22,.61,.36,1)` sekali jalan | `translateY(10px)` ke nol dan opasitas `0` ke `1`, jeda `0.12s` per kartu, bingkai diamnya posisi akhir |
 | Lampu menuruni nomor tahap | `.walk` | `8s` `cubic-bezier(.4,0,.2,1)` | garis vertikal `x=48` berjalan dari `y=120` ke `y=664`, melintasi nomor `01` sampai `05` |
 | Wajik pembatas berayun | `.dia` | `9.6s` `cubic-bezier(.37,0,.63,1)` | `rotate(-7deg)` ke `rotate(7deg)` dan `scale(.94)` ke `1.06` |
+| Sudut folio bernapas | `.corner` | `8.5s` `cubic-bezier(.37,0,.63,1)` | dua busur sudut di hero, `opacity` `0.26` sampai `0.85`, jeda `-3.4s` |
+| Pendar kedua di hero | `.aura` | `13s` `cubic-bezier(.37,0,.63,1)` | gradien radial panel di sudut kanan atas, `opacity` `0.34` sampai `0.72`, periode paling lambat di seluruh suite |
+| Pendar pelan di tepi simpul fokus | `.beam` | `5.2s` `cubic-bezier(.37,0,.63,1)` | rect gradien di belakang `desktop-ui` dan `worker`, `opacity` `0.035` sampai `0.1`, niat utamanya menggenapkan `.rim` |
+| Garis putus-putus lajur tahap | `.track` | `3.2s` linear | `stroke-dashoffset` `-24px`, garis `x=75` dari `y=108` ke `y=700`, jatuh di kolom nomor |
+| Lingkar nomor tahap bernapas | `.chip` | `5.2s` `cubic-bezier(.37,0,.63,1)` | `scale(1)` ke `scale(1.07)` dan `opacity` `0.12` ke `0.3`, jeda `-1.3s`, radius `18px` di seputar nomor |
+| Wajik sayap berayun | `.dia-b` | `8.2s` `cubic-bezier(.37,0,.63,1)` | dua wajik kecil di ujung rambut divider, `rotate(6deg)` ke `rotate(-6deg)` dan `scale(.9)` ke `1.05`, jeda `-2.1s` |
+| Kilau pita dividen | `.spark` / `.spark-b` | `6.4s` `cubic-bezier(.4,0,.2,1)` | dash `14 400` menyapu `-270px` menyusuri rambut kiri dan kanan, jeda `-3.2s` |
 
 Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
 
@@ -96,9 +103,16 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
   yang sama dengan transformasi tata letak.
 - Jeda antar elemen tidak boleh seragam. Animasi yang bergerak bersamaan persis terlihat seperti
   template, bukan seperti benda yang hidup.
-- Anggaran gerak per kartu maksimal 30 elemen beranimasi. Hitungan sekarang, hero 17, arch 29
-  (termasuk tujuh belas garis dan sembilan lampu simpul), flow 24, divider 7. Kalau mau menambah,
-  kurangi dulu yang lain supaya tidak jadi hingar.
+- Anggaran gerak per kartu maksimal 34 elemen beranimasi. Hitungan sekarang, hero 20, arch 31
+  (termasuk tujuh belas garis, sembilan lampu simpul, dan dua pendar `.beam`), flow 26, divider 11.
+  Kalau mau menambah, kurangi dulu yang lain supaya tidak jadi hingar.
+- Setiap kelas yang menganimasikan `opacity` atau `scale` wajib menulis nilai dasarnya di aturan
+  kelas itu (`opacity: .06`, `opacity: .5`), bukan hanya di dalam `@keyframes`. Bingkai diam yang
+  dirender tanpa animasi, atau renderer yang mengabaikan keyframes, akan menggambar nilai dasarnya,
+  dan tanpa itu pendar `.beam` tampil sebagai blok pekat.
+- Dekorasi tidak boleh menabrak teks, nomor tahap, atau tepi kartu. Garis berjalan `.walk` di flow
+  tinggal di margin kanan `x=624` di luar kartu, `.track` di kolom nomor `x=75`. Cincin dan lampu
+  tidak pernah diletakkan di atas huruf.
 - Periode looping minimal `2.8s` (kecuali langkah `stroke-dashoffset` pada `.trace`), maksimal
   `11s`. Tidak boleh ada gerak yang lebih cepat dari itu, dan tidak boleh ada dua kelompok yang
   berdetak dengan periode sama di satu wilayah pandang.
