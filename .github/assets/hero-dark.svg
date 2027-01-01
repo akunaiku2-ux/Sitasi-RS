@@ -1,40 +1,41 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="272" viewBox="0 0 960 272" fill="none" role="img" aria-labelledby="judul ringkas">
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" fill="none" role="img" aria-labelledby="judul ringkas">
 <title id="judul">SitasiRS</title>
-<desc id="ringkas">Kartu judul SitasiRS dengan garis folio, kurung field CSL_CITATION yang bernapas, dan pita pembatas buku. Manajer referensi desktop untuk Microsoft Word dengan data SQLite lokal.</desc>
+<desc id="ringkas">Poster SitasiRS, manajer referensi desktop untuk Microsoft Word dengan data SQLite lokal. Kartu folio bergaris dengan kurung field CSL_CITATION yang bernapas dan pita pembatas buku.</desc>
 <style>
 text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.draw { stroke-dasharray: 1000; stroke-dashoffset: 0; animation: draw 4.2s cubic-bezier(.22,.61,.36,1) both; }
-.breathe { transform-box: fill-box; transform-origin: center; animation: breathe 6.2s cubic-bezier(.37,0,.63,1) infinite; }
-.ribbon { transform-box: fill-box; transform-origin: top center; animation: drift 6.8s cubic-bezier(.37,0,.63,1) infinite; }
-.bead { transform-box: fill-box; transform-origin: center; animation: beadA 7.4s cubic-bezier(.37,0,.63,1) infinite; }
-.bead-b { transform-box: fill-box; transform-origin: center; animation: beadA 7.4s cubic-bezier(.37,0,.63,1) infinite; animation-delay: -3.7s; }
-@keyframes draw { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
-@keyframes breathe { 0%,100% { opacity: .42; } 50% { opacity: 1; } }
-@keyframes drift { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(5px) rotate(.6deg); } }
-@keyframes beadA { 0%,100% { transform: translateX(-84px); opacity: .18; } 18% { opacity: .92; } 50% { transform: translateX(84px); opacity: .55; } 82% { opacity: .7; } }
+.draw { stroke-dasharray: 1000; stroke-dashoffset: 0; animation: drawLine 4.2s cubic-bezier(.22,.61,.36,1) both; }
+@keyframes drawLine { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
+.bead { transform-box: fill-box; transform-origin: center; animation: beadGlide 7.4s cubic-bezier(.37,0,.63,1) infinite; }
+.hush { animation: hushSoft 9s cubic-bezier(.37,0,.63,1) infinite; }
+.breathe { transform-box: fill-box; transform-origin: center; animation: breath 6.2s cubic-bezier(.37,0,.63,1) infinite; }
+.ribbon { transform-box: fill-box; transform-origin: top center; animation: ribbonDrift 6.8s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes beadGlide { 0%,100% { transform: translateX(-132px); opacity: .2; } 18% { opacity: .95; } 50% { transform: translateX(132px); opacity: .55; } 82% { opacity: .75; } }
+@keyframes hushSoft { 0%,100% { opacity: .5; } 50% { opacity: .88; } }
+@keyframes breath { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes ribbonDrift { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(5px) rotate(.8deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .draw, .trace, .bead, .bead-b, .breathe, .ribbon, .pkt, .pkt-b, .ring { animation: none; }
+  .draw, .bead, .hush, .breathe, .ribbon { animation: none; }
   .draw { stroke-dashoffset: 0; }
-  .pkt, .ring { opacity: 0; }
-  .bead, .bead-b, .breathe, .ribbon { opacity: 1; }
 }
 </style>
-<rect x="1" y="1" width="958" height="270" rx="12" fill="#171A19" stroke="#2E3432" stroke-width="2"/>
-<g><rect x="572" y="44" width="356" height="176" rx="10" stroke="#2E3432" stroke-width="1.4"/></g>
-<path class="draw" d="M596 60 V204" stroke="#57B59C" stroke-width="1.6" opacity="0.5"/>
-<path class="draw" style="animation-delay:0.00s" d="M616 100 H904" stroke="#2E3432" stroke-width="1.4"/>
-<path class="draw" style="animation-delay:0.18s" d="M616 128 H904" stroke="#2E3432" stroke-width="1.4"/>
-<path class="draw" style="animation-delay:0.36s" d="M616 156 H904" stroke="#2E3432" stroke-width="1.4"/>
-<path class="draw" style="animation-delay:0.54s" d="M616 184 H904" stroke="#2E3432" stroke-width="1.4"/>
-<path class="draw" style="animation-delay:0.72s" d="M616 200 H904" stroke="#2E3432" stroke-width="1.4"/>
-<g class="breathe"><path d="M628 132 h-14 v36 h14" stroke="#57B59C" stroke-width="2.2" stroke-linecap="round"/><path d="M818 132 h14 v36 h-14" stroke="#57B59C" stroke-width="2.2" stroke-linecap="round"/></g>
-<text class="mono" x="644" y="156" font-size="13" fill="#57B59C">ADDIN CSL_CITATION</text>
-<g class="ribbon"><path d="M866 64 h38 v100 l-19 -15 l-19 15 z" fill="#57B59C" opacity="0.9"/><circle cx="885" cy="90" r="4.5" fill="#171A19"/></g>
-<g class="bead"><circle cx="700" cy="100" r="3.6" fill="#57B59C"/><circle cx="700" cy="100" r="9" stroke="#57B59C" stroke-width="1" opacity="0.35"/></g>
-<text x="44" y="118" font-size="58" font-weight="700" fill="#DFE4E1" letter-spacing="-1.6">SitasiRS</text>
-<text x="46" y="156" font-size="17.5" fill="#DFE4E1" opacity="0.82">Manajer referensi untuk draf yang belum selesai</text>
-<path d="M46 174 H132" stroke="#57B59C" stroke-width="2" opacity="0.6"/>
-<text class="mono" x="46" y="204" font-size="12.5" fill="#939F9A">RUST &#183; SQLITE LOKAL &#183; PDFIUM STATIS &#183; WINDOWS X64</text>
-<text class="mono" x="928" y="256" font-size="11.5" fill="#939F9A" text-anchor="end">MIT OR APACHE-2.0</text></svg>
+<rect x="1" y="1" width="638" height="638" rx="26" fill="#1B2023" stroke="#364043" stroke-width="2"/>
+<defs><radialGradient id="hush" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#232B2D" stop-opacity="0.95"/><stop offset="65%" stop-color="#232B2D" stop-opacity="0.55"/><stop offset="100%" stop-color="#232B2D" stop-opacity="0"/></radialGradient></defs>
+<g class="hush"><ellipse cx="320" cy="168" rx="250" ry="118" fill="url(#hush)"/></g>
+<text class="mono" x="320" y="104" font-size="15" letter-spacing="2.4" fill="#E7EDEA" fill-opacity="0.66" text-anchor="middle">MANAJER REFERENSI LOKAL</text>
+<text x="320" y="212" font-size="86" font-weight="700" fill="#E7EDEA" letter-spacing="-2.6" text-anchor="middle">SitasiRS</text>
+<text x="320" y="264" font-size="23" fill="#E7EDEA" fill-opacity="0.8" text-anchor="middle">Manajer referensi untuk draf yang belum selesai</text>
+<path class="draw" d="M262 302 H378" stroke="#9ACFB9" stroke-width="2.6" stroke-linecap="round"/>
+<rect x="64" y="350" width="512" height="226" rx="20" fill="#232B2D" stroke="#364043" stroke-width="1.5"/>
+<path class="draw" style="animation-delay:.20s" d="M94 378 V548" stroke="#9ACFB9" stroke-width="2" opacity="0.45"/>
+<path class="draw" style="animation-delay:0.00s" d="M106 400 H450" stroke="#364043" stroke-width="1.6"/>
+<path class="draw" style="animation-delay:0.16s" d="M106 432 H450" stroke="#364043" stroke-width="1.6"/>
+<path class="draw" style="animation-delay:0.32s" d="M106 464 H450" stroke="#364043" stroke-width="1.6"/>
+<path class="draw" style="animation-delay:0.48s" d="M106 496 H450" stroke="#364043" stroke-width="1.6"/>
+<path class="draw" style="animation-delay:0.64s" d="M106 524 H450" stroke="#364043" stroke-width="1.6"/>
+<g class="breathe"><path d="M164 478 h-14 v36 h14" stroke="#9ACFB9" stroke-width="2.6" stroke-linecap="round"/><path d="M422 478 h14 v36 h-14" stroke="#9ACFB9" stroke-width="2.6" stroke-linecap="round"/></g>
+<text class="mono" x="293" y="504" font-size="19" fill="#9ACFB9" text-anchor="middle">ADDIN CSL_CITATION</text>
+<g class="ribbon"><path d="M472 366 h44 v104 l-22 -16 l-22 16 z" fill="#9ACFB9" opacity="0.9"/><circle cx="494" cy="390" r="5" fill="#232B2D"/></g>
+<g class="bead"><circle cx="300" cy="400" r="5.5" fill="#9ACFB9"/><circle cx="300" cy="400" r="12" stroke="#9ACFB9" stroke-width="1.2" opacity="0.4"/></g>
+<text class="mono" x="320" y="610" font-size="14.5" letter-spacing="1.2" fill="#E7EDEA" fill-opacity="0.66" text-anchor="middle">RUST &#183; SQLITE LOKAL &#183; MIT OR APACHE-2.0</text></svg>

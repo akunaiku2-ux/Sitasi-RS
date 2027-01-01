@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset=".github/assets/hero-light.svg">
-    <img alt="SitasiRS. Manajer referensi untuk draf yang belum selesai." src=".github/assets/hero-light.svg" width="100%">
+    <img alt="Poster SitasiRS. Manajer referensi untuk draf yang belum selesai." src=".github/assets/hero-light.svg" width="640">
   </picture>
 </p>
 
@@ -46,13 +46,13 @@ Skripsi tetap harus kamu tulis sendiri sampai titik terakhir. SitasiRS hanya mer
 
 ## Arsitektur
 
-*Ikuti garis folio itu pulang. Setiap sitasi berangkat dari pintasan kecil di Word, lalu kembali tertera di halaman sebagai bagian dari kalimatmu sendiri.*
+*Ikuti garis folio itu pulang. Setiap sitasi berangkat dari pintasan kecil di Word, lalu kembali tertera di halaman sebagai bagian dari kalimatmu sendiri. Diagram dan kartunya berbentuk poster, jadi tetap terbaca utuh di layar ponsel maupun laptop.*
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/arch-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset=".github/assets/arch-light.svg">
-    <img alt="Diagram dua jalur SitasiRS, jalur sitasi dari Word dan jalur pustaka menuju SQLite lokal" src=".github/assets/arch-light.svg" width="100%">
+    <img alt="Poster diagram dua jalur SitasiRS, jalur sitasi dari Word dan jalur pustaka menuju SQLite lokal" src=".github/assets/arch-light.svg" width="640">
   </picture>
 </p>
 
@@ -80,7 +80,7 @@ Suatu sore kamu membuka kembali dokumen lama dan bertanya diam-diam apakah semua
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/flow-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset=".github/assets/flow-light.svg">
-    <img alt="Diagram lima tahap impor berkas sampai tabel pustaka" src=".github/assets/flow-light.svg" width="100%">
+    <img alt="Poster lima tahap impor berkas sampai tabel pustaka" src=".github/assets/flow-light.svg" width="640">
   </picture>
 </p>
 
