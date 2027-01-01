@@ -143,6 +143,16 @@ impl LibraryDb {
         let mut ref_id_map: std::collections::HashMap<String, String> =
             std::collections::HashMap::new();
         let mut citekey_set = std::collections::HashSet::new();
+        if !replace_existing {
+            // Mode gabung harus memperhitungkan citekey yang **sudah ada** di pustaka, bukan hanya
+            // yang dihasilkan selama impor ini; tanpa itu impor gagal dengan UNIQUE constraint
+            // (audit A-P4-05).
+            let mut stmt = tx.prepare("SELECT citekey FROM \"references\"")?;
+            let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
+            for k in rows {
+                citekey_set.insert(k?.to_ascii_lowercase());
+            }
+        }
         for r in &env.references {
             let mut item = r.clone();
             if !replace_existing {

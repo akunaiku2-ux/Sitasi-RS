@@ -842,7 +842,9 @@ fn import_backup_menghormati_replace_existing() {
     assert_eq!(db.list_references(ListScope::All).expect("awal").len(), 2);
 
     // replace_existing = true → pustaka kembali persis seperti isi backup.
-    let dipulihkan = db.import_backup_json(&backup, true).expect("restore replace");
+    let dipulihkan = db
+        .import_backup_json(&backup, true)
+        .expect("restore replace");
     assert!(dipulihkan >= 1);
     let sesudah = db.list_references(ListScope::All).expect("sesudah replace");
     assert_eq!(sesudah.len(), 1, "isi lama harus diganti, bukan digabung");
@@ -852,9 +854,14 @@ fn import_backup_menghormati_replace_existing() {
     // replace_existing = false → digabung tanpa menimpa item yang sudah ada.
     let mut ketiga = sample_ref("Ketiga", "10.1000/bk.3", "Sari", 2026);
     db.save_reference(&mut ketiga).expect("simpan ketiga");
-    db.import_backup_json(&backup, false).expect("restore gabung");
+    db.import_backup_json(&backup, false)
+        .expect("restore gabung");
     let gabung = db.list_references(ListScope::All).expect("sesudah gabung");
-    assert_eq!(gabung.len(), 2, "mode gabung tidak boleh menghapus isi baru");
+    assert_eq!(
+        gabung.len(),
+        3,
+        "mode gabung menambah item baru tanpa menghapus isi pustaka"
+    );
     fs::remove_dir_all(&root).ok();
 }
 

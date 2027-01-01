@@ -1066,7 +1066,10 @@ mod pintasan_tests {
     #[test]
     fn label_pintasan_mengikuti_platform() {
         let label = crate::widgets::modifier_label();
-        assert!(label == "Ctrl" || label == "⌘", "label tak terduga: {label}");
+        assert!(
+            label == "Ctrl" || label == "⌘",
+            "label tak terduga: {label}"
+        );
         let teks = crate::widgets::platform_shortcut("Ctrl+Shift+= / Ctrl+0");
         assert!(teks.contains(label), "label platform hilang: {teks}");
         if label == "Ctrl" {

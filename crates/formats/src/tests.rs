@@ -626,7 +626,8 @@ fn bibtex_ekspor_impor_ulang_tetap_dapat_diparse_dengan_judul_rusak() {
 
 #[test]
 fn ris_enw_nbib_memetakan_field_utama() {
-    let ris = "TY  - JOUR\nTI  - Judul RIS\nAU  - Sari, Dewi\nPY  - 2021\nDO  - 10.1000/ris.1\nER  - \n";
+    let ris =
+        "TY  - JOUR\nTI  - Judul RIS\nAU  - Sari, Dewi\nPY  - 2021\nDO  - 10.1000/ris.1\nER  - \n";
     let refs = crate::parse_references(ris, crate::ReferenceFormat::Ris).expect("parse RIS");
     assert_eq!(refs.len(), 1, "satu rekaman RIS");
     assert!(refs[0].title.contains("Judul RIS"));
