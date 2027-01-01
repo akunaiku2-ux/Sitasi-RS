@@ -10,6 +10,7 @@
   <a href="https://github.com/akunaiku2-ux/Sitasi-RS/releases">Unduh</a> ·
   <a href="#arsitektur">Arsitektur</a> ·
   <a href="#kemampuan">Kemampuan</a> ·
+  <a href="#spesifikasi-dan-posisi-keamanan">Spesifikasi</a> ·
   <a href="#batas-yang-diakui">Batas</a> ·
   <a href="#mulai-menggunakan">Mulai</a> ·
   <a href="#membangun-dari-sumber">Bangun dari sumber</a> ·
@@ -57,7 +58,7 @@ Skripsi tetap harus kamu tulis sendiri sampai titik terakhir. SitasiRS hanya mer
 
 Pintasan `Alt+M` masuk lewat jembatan COM bertumpuk STA, singgah sebentar di antarmuka desktop, lalu menemukan rumahnya di SQLite. Metadata dari PDF dan layanan daring melengkapi catatan yang semula pincang. Mesin CSL merapikan sitasi menjadi gaya yang kamu pilih, lalu hasilnya kembali ke Word sebagai field `ADDIN CSL_CITATION` dan daftar pustaka `ADDIN CSL_BIBLIOGRAPHY`. Setiap perubahan dokumen dibungkus `UndoRecord`. Ketikan yang keliru selalu punya jalan pulang.
 
-Di lantai bawah, `worker` mengambil alih pekerjaan yang berat. Satu thread latar menyimpan baris demi baris dalam satu transaksi, memperbarui indeks pencariannya di dalam transaksi yang sama, dan tidak pernah menahan jendela saat kamu sedang mengetik. Berkas yang baru diunduh turun lewat `pdf-pipeline` untuk dibaca teksnya, diambil DOI dan metadata XMP-nya, lalu dirapikan namanya sebelum mendarat di `data/`.
+Di lantai bawah, `worker` mengambil alih pekerjaan yang berat. Satu thread latar menyimpan baris demi baris dalam satu transaksi, memperbarui indeks pencariannya di dalam transaksi yang sama, dan tidak pernah menahan jendela saat kamu sedang mengetik. Berkas yang baru diunduh turun lewat `pdf-pipeline` untuk dibaca teksnya, diambil DOI dan metadata XMP-nya, lalu dirapikan namanya sebelum mendarat di `data/`. Keduanya masuk ke mulut yang sama, satu thread yang menyimpan dengan sabar dan tidak pernah mengeluh soal jam berapa sekarang.
 
 ## Kemampuan
 
@@ -92,7 +93,7 @@ Ada pula kabar yang tidak ingin didengar siapa pun. Artikel yang kamu sayangi te
 | Aspek | Nilai terverifikasi |
 | --- | --- |
 | Platform | Windows 10/11 x64 (`x86_64-pc-windows-msvc`). CI juga menjalankan pengujian crate inti di Ubuntu. |
-| Bahasa dan toolchain | Rust, edition 2024, `rust-version = "1.95"` di `Cargo.toml`. |
+| Bahasa dan toolchain | Rust, edition 2024, `rust-version = "1.95"` di `Cargo.toml`, versi workspace `0.13.0`. |
 | Penyimpanan | SQLite (`rusqlite`, bundled, FTS5). Penulisan atomik lewat berkas `.tmp` lalu rename. Path PDF relatif, path traversal ditolak. |
 | Mode data | `--data-dir <PATH>` menang atas semua mode. Jika `PORTABLE_MODE.txt` ada di samping `.exe`, data berada di `<folder exe>/data/`. Tanpa penanda itu, data berada di `%LOCALAPPDATA%/SitasiRS`. Aplikasi tidak menulis Registry Windows secara otomatis. |
 | Jaringan | HTTPS ke API metadata publik dan unduhan PDF akses terbuka. Respons dibatasi ukurannya. Unduhan PDF wajib diawali header `%PDF-`, sehingga halaman login HTML tidak tersimpan sebagai PDF. |
@@ -221,6 +222,9 @@ Biner gratis ini tidak memakai sertifikat code-signing komersial. Verifikasi SHA
 
 **Bolehkah membangun di luar Windows?**
 Crate inti dapat diuji di Linux seperti pada CI. Antarmuka desktop dan jembatan Word menargetkan Windows MSVC.
+
+**Hotkey mana saja yang tersedia?**
+`Alt+M` sebagai bawaan, ditambah `Alt+Shift+M`, `Ctrl+Shift+M`, dan `F9` yang bisa dipilih di Pengaturan. Hotkey hanya menyala saat jendela paling depan adalah `WINWORD.EXE`, selebihnya diteruskan utuh ke aplikasi lain.
 
 </details>
 

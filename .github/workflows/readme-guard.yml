@@ -115,6 +115,23 @@ jobs:
               for tone, other in (("-light.svg", "-dark.svg"), ("-dark.svg", "-light.svg")):
                   if name.endswith(tone) and not (asset_dir / (name[: -len(tone)] + other)).exists():
                       errors.append(f"{svg_path}: missing paired asset {name[: -len(tone)] + other}")
+              # Reused accessibility ids render as an empty image on GitHub.
+              dup_ids = sorted({i for i in re.findall(r'id="([^"]+)"', text)
+                                if len(re.findall(r'id="%s"' % re.escape(i), text)) > 1})
+              if dup_ids:
+                  errors.append(f"{svg_path}: duplicate id(s) {', '.join(dup_ids)}")
+              # A class that animates `transform` must be transform-box safe, and the animation
+              # name it requests must exist in the same file.
+              style = "".join(re.findall(r"<style[^>]*>(.*?)</style>", text, re.S))
+              defined = set(re.findall(r"@keyframes\s+([A-Za-z0-9_-]+)", style))
+              for cls, block in re.findall(r"\.([A-Za-z0-9_-]+)\s*\{([^}]*)\}", style):
+                  m = re.search(r"animation-name:\s*([A-Za-z0-9_-]+)", block) or \
+                      re.search(r"animation:\s*([A-Za-z0-9_-]+)", block)
+                  if m and m.group(1) not in ("none",) and m.group(1) not in defined:
+                      errors.append(f"{svg_path}: .{cls} requests undefined keyframes '{m.group(1)}'")
+                  if "transform-box" not in block and re.search(
+                          r"animation[^;]*\b\w*(drift|run|ring|bead|float|pulse)\w*\b", block):
+                      errors.append(f"{svg_path}: .{cls} animates a transform without transform-box: fill-box")
               # Palette discipline: at most five hex colours per file.
               colours = {c.upper() for c in re.findall(r"#[0-9A-Fa-f]{6}", text)}
               if len(colours) > 5:
@@ -163,6 +180,19 @@ jobs:
                   errors.append(f"README.md: broken relative path '{ref}'")
               if anchor and not path_part and anchor not in headings:
                   errors.append(f"README.md: broken anchor '#{anchor}'")
+
+          # Voice hard ban, deliberately narrow. The repository's own source contains words such as
+          # "pengakuan" (which holds the substring "aku") and Cargo.toml describes what the app does
+          # not read. Only the explicit first-person pronoun, standalone and lower-case, counts, and
+          # only when it is not preceded by a dash inside a compound such as multi-aku.
+          ban = re.compile(r"(?<![\w-])(aku|akulah|akupun|diriku)(?![\w-])")
+          prose = re.sub(r"```.*?```", "", text, flags=re.S)
+          prose = re.sub(r"`[^`]*`", "", prose)
+          prose = re.sub(r"https?://\S+", "", prose)
+          prose = re.sub(r"<[^>]+>", "", prose)
+          hits = ban.findall(prose)
+          if hits:
+              errors.append(f"README.md: banned first-person pronoun in prose: {sorted(set(hits))}")
 
           if errors:
               print("README guard hard validation FAILED:")

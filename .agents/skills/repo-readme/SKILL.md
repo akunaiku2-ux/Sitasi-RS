@@ -3,7 +3,7 @@ name: repo-readme
 description: "Wajib dievaluasi setiap agen SELESAI mengerjakan tugas/PR di SitasiRS. Menentukan apakah README.md (dan diagram .github/assets/*.svg bila arsitektur berubah) harus diperbarui pada commit/PR yang sama, atau dilewati dengan alasan README: N/A. Gunakan sebelum menutup tugas apa pun di repo ini."
 license: MIT
 metadata:
-  version: "1.1"
+  version: "1.2"
   repository: "akunaiku2-ux/Sitasi-RS"
 ---
 
@@ -65,8 +65,8 @@ Animasi hanya boleh memakai satu blok `<style>` dengan CSS `@keyframes`. Tidak a
 | Manik cahaya menyusur garis | `.bead` | `7.4s` `cubic-bezier(.37,0,.63,1)` | `translateX` pelan dengan jeda `-3.7s` untuk manik kedua |
 | Kurung field bernapas | `.breathe` | `6.2s` `cubic-bezier(.37,0,.63,1)` | opasitas `0.42` sampai `1` |
 | Pita pembatas bergeser | `.ribbon` | `6.8s` `cubic-bezier(.37,0,.63,1)` | `translateY` maksimal `5px` dan rotasi `0.6deg` |
-| Paket data berjalan | `.packet` | `5.4s` `cubic-bezier(.4,0,.6,1)` | `translateX` sepanjang `--run`, jeda `-1.8s` dan `-3.6s` |
-| Cincin kedatangan | `.ring` | `3.4s` `cubic-bezier(.22,.61,.36,1)` | `scale(.5)` ke `scale(1.9)` lalu hilang |
+| Paket data berjalan | `.pkt` / `.pkt-b` | `5.4s` `cubic-bezier(.4,0,.6,1)` | `translateX` dengan jarak yang ditulis eksplisit di keyframe (`runA`, `runB`), jeda `-1.8s` untuk paket kedua |
+| Cincin kedatangan | `.ring` | `3.4s` `cubic-bezier(.22,.61,.36,1)` | `scale(.5)` ke `scale(1.9)` lalu hilang, radius maksimal `14px` dan hanya di ruang kosong |
 | Garis putus-putus jalur balik | `.trace` | `2.8s` linear | `stroke-dashoffset` bergerak `-24px` |
 
 Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
@@ -85,6 +85,17 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
   `-light.svg` dan `-dark.svg` yang strukturnya identik dan hanya berbeda nilai warna.
 - `role="img"` dan `aria-labelledby` wajib, begitu pula `<title>` dan `<desc>` yang menjelaskan
   isi gambar dengan kalimat utuh. Keduanya juga prosedur kesetaraan akses, bukan hiasan.
+- Jarak gerak ditulis sebagai angka di dalam `@keyframes` (`runA`, `runB`, `beadA`, `ringSm`).
+  Jangan memakai `var(--run)` atau variabel CSS lain: nilai custom property di dalam animasi tidak
+  konsisten pada setiap renderer. Stagger cukup lewat `animation-delay` eksplisit per elemen.
+- Paket dan cincin bergerak di lajur yang kosong. Jarak tempuhnya harus berhenti sebelum kotak
+  berikutnya, dan cincin hanya ditaruh di tengah ruang kosong antar node. Kalau lajur terlalu
+  sempit untuk cincin, kecilkan cincinnya, jangan geser garis.
+- Keadaan dasar setiap elemen adalah bingkai akhir yang lengkap. `prefers-reduced-motion` boleh
+  mematikan gerak, tetapi tidak boleh mengubah susunan, dan hanya paket serta cincin yang
+  disembunyikan karena bingkai diamnya memang tidak memuat mereka.
+- Ukuran huruf terkecil di dalam SVG `11px` pada kanvas `960px`. Jangan turun ke `10.5px` demi
+  memaksa label masuk ke kotak; perpendek labelnya.
 
 ## Matriks klasifikasi perubahan
 
@@ -132,6 +143,22 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
 7. Lapisan pengingat CI bersifat advisory saja. Keputusan akhir tetap di penulis PR
    lewat catatan `README: Updated (...)` atau `README: N/A (...)`.
 
+## Pemeriksaan gambar sebelum menutup PR
+
+Alat render tidak selalu tersedia di sandbox. Kalau `rsvg-convert`, `inkscape`, dan `cairosvg`
+tidak ada, gambar tetap bisa diperiksa lewat `@resvg/resvg-js` di Node, dipasang di luar repo
+(misalnya `/tmp/svgtool`) supaya tidak menambah berkas ke pohon Git. Render semua pasangan
+`-dark.svg` dan `-light.svg` pada lebar `960px`, lalu periksa dengan mata untuk lima hal ini.
+
+1. Tidak ada teks yang terpotong kotak atau menempel garis.
+2. Tidak ada garis yang menembus node, dan tidak ada dua label yang bertumpuk.
+3. Setiap konektor punya arah yang terbaca dan jarak yang sama di kedua ujungnya.
+4. Cincin dan paket berada di ruang kosong, bukan di atas label atau garis node.
+5. Pasangan Light dan Dark sama-sama enak dibaca, tidak ada teks yang tenggelam ke latar.
+
+Pemeriksaan gerak (frame tengah animasi) hanya bisa dipercaya kalau dirender di peramban asli.
+Kalau itu belum dilakukan, tulis terus terang di ringkasan PR.
+
 ## Perintah pemeriksaan cepat sebelum push
 
 Tiga baris di bawah cukup untuk menangkap hampir semua pelanggaran suara. Jalankan dari akar repo.
@@ -159,6 +186,7 @@ dan kalimat pendek yang jatuh pelan adalah bagian dari suara repo ini dan dilind
 - DO: "Field itu ikut berpindah saat dokumenmu disalin ke laptop lain, karena data sitasi tinggal di dalam fieldnya sendiri."
 - DON'T: "SitasiRS menghadirkan pengalaman sitasi tanpa batas di era digital." (gombal generik, gagal uji tukar nama)
 - DO: "Pukul sebelas lewat, draf masih separuh jalan. Kursor berkedip sendirian, menunggu seseorang yang mulai lupa sumbernya sendiri."
+- DO: "Ia bagian dari dokumen, ikut berpindah saat naskah disalin ke laptop lain, dan masih bisa dibaca Word bertahun kemudian, seperti surat kecil yang tetap terlipat rapi di dalam amplopnya." (simile membumi, tumbuh dari field asli di dalam dokumen)
 - DON'T: "Selanjutnya, perlu dicatat bahwa SitasiRS merupakan sebuah solusi pengelolaan referensi yang mana hal ini memungkinkan kamu untuk..." (kalke birokratis/penerjemah)
 - DO: "Lebih baik mendengarnya dari aplikasi sendiri daripada dari penguji sidang."
 - DON'T: seruan penyemangat yang memakai kata ganti orang pertama ditambah klise dan tiga tanda seru (dua pelanggaran sekaligus)
@@ -173,3 +201,6 @@ dan kalimat pendek yang jatuh pelan adalah bagian dari suara repo ini dan dilind
 4. `Alt+M` bersikap sopan: hanya menyala saat `WINWORD.EXE` di depan, diam untuk aplikasi lain.
 5. Lencana retraksi berkata pelan bahwa artikel yang dipegang sudah ditarik penerbitnya.
 6. Auditor menyusuri `.docx` dan menghitung field sitasi yang masih hidup, tanpa mengubah apa pun.
+7. Dua jalur masuk ke satu mulut `worker` di lantai bawah, satu thread latar yang menyimpan dengan
+   sabar dan tidak pernah mengeluh soal jam berapa sekarang (worker tunggal, satu transaksi per
+   baris, indeks FTS5 diperbarui di transaksi yang sama).
