@@ -71,6 +71,10 @@ impl TrayHandle {
 }
 
 impl Drop for TrayHandle {
+    fn drop(&mut self) {
+        self.shutdown();
+    }
+}
 
 #[cfg(target_os = "windows")]
 // Field pada struktur Win32 mengikuti ejaan resmi Microsoft (`cbSize`, `hWnd`, dll.).
