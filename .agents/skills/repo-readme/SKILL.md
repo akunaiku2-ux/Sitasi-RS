@@ -3,7 +3,7 @@ name: repo-readme
 description: "Wajib dievaluasi setiap agen SELESAI mengerjakan tugas/PR di SitasiRS. Menentukan apakah README.md (dan diagram .github/assets/*.svg bila arsitektur berubah) harus diperbarui pada commit/PR yang sama, atau dilewati dengan alasan README: N/A. Gunakan sebelum menutup tugas apa pun di repo ini."
 license: MIT
 metadata:
-  version: "1.3"
+  version: "1.4"
   repository: "akunaiku2-ux/Sitasi-RS"
 ---
 
@@ -71,13 +71,22 @@ Animasi hanya boleh memakai satu blok `<style>` dengan CSS `@keyframes`. Tidak a
 | Peran | Kelas | Durasi dan easing | Perilaku |
 | --- | --- | --- | --- |
 | Garis folio menggambar diri | `.draw` | `4.2s` `cubic-bezier(.22,.61,.36,1)` | `stroke-dashoffset` dari `1000` ke nol, sekali jalan, lalu diam. Nilai `1000` harus lebih panjang dari garis terpanjang |
-| Manik cahaya menyusur garis | `.bead` / `.bead-b` | `7.4s` `cubic-bezier(.37,0,.63,1)` | `translateX` dengan jarak tertulis di keyframe (`beadGlide`), jeda `-3.7s` untuk manik kedua |
+| Manik cahaya menyusur garis | `.bead` / `.bead-b` / `.bead-c` | `7.4s`, `9.1s`, `8.2s` `cubic-bezier(.37,0,.63,1)` | `translateX` dengan jarak tertulis di keyframe (`beadGlide`, `beadGlideB`, `beadGlideC`), periode berbeda supaya sesekali berpapasan |
 | Kurung field bernapas | `.breathe` | `6.2s` `cubic-bezier(.37,0,.63,1)` | opasitas `0.45` sampai `1` |
 | Pita pembatas bergeser | `.ribbon` | `6.8s` `cubic-bezier(.37,0,.63,1)` | `translateY` maksimal `5px` dan rotasi `0.8deg` |
 | Pendar pastel di belakang judul | `.hush` | `9s` `cubic-bezier(.37,0,.63,1)` | opasitas `0.5` sampai `0.88`, amplitudonya paling rendah di antara semua gerak |
-| Paket data berjalan | `.pkt` | `5.4s` `cubic-bezier(.4,0,.6,1)` | `translateY` menempuh lajur udara antar kartu, jarak tertulis di keyframe (`laneRun`), jeda `-1.8s` dan `-3.6s` |
-| Cincin kedatangan | `.ring` | `3.4s` `cubic-bezier(.22,.61,.36,1)` | `scale(.55)` ke `scale(1.7)` lalu hilang, radius maksimal `9px` dan hanya di lajur udara |
+| Paket data berjalan | `.pkt` | `5.4s` `cubic-bezier(.4,0,.6,1)` | `translateY` menempuh lajur udara antar kartu, jarak tertulis di keyframe (`laneRun`), dua paket mengejar per lajur dengan jeda berbeda |
+| Cincin kedatangan | `.ring` | `3.4s` `cubic-bezier(.22,.61,.36,1)` | `scale(.55)` ke `scale(1.7)` lalu hilang, radius `6px` sampai `9px`, selalu di lajur udara |
 | Garis putus-putus jalur balik | `.trace` | `2.8s` linear | `stroke-dashoffset` bergerak `-28px` |
+| Kilau melintas garis bawah judul | `.gleam` | `11s` `cubic-bezier(.4,0,.2,1)` | dash pendek `20 300` menyapu `-140px` lalu istirahat, opasitas `0` di luar sapuan |
+| Kilau pulang di rel balik | `.glint` | `9s` `cubic-bezier(.4,0,.2,1)` | dash `24 900` menempuh `-880px` menyusuri jalur field kembali ke kalimat |
+| Titik tinta berkedip | `.twinkle` / `.twinkle-b` / `.twinkle-c` | `5.8s`, `7.2s`, `8.6s` | `scale` `0.85` ke `1.18` dan opasitas `0.18` ke `0.95`, jeda `-2.4s` dan `-4.8s` |
+| Cincin gema di pita | `.rip` | `4.6s` hero, `5.4s` divider | `scale(.5)` ke `scale(1.5)` lalu hilang, radius dasar `10px` supaya tetap di dalam kanvas |
+| Lampu simpul berdenyut | `.pulse` | `4.6s` ease-in-out | `scale(.8)` ke `1.25` dan opasitas `0.22` ke `0.95`, jeda turun `-0.38s` per simpul |
+| Tepi simpul fokus bernapas | `.rim` | `5.2s` `cubic-bezier(.37,0,.63,1)` | `stroke-opacity` `0.55` sampai `1` pada `desktop-ui` dan `worker` |
+| Kartu tahap muncul dari bawah | `.rise` | `0.9s` `cubic-bezier(.22,.61,.36,1)` sekali jalan | `translateY(10px)` ke nol dan opasitas `0` ke `1`, jeda `0.12s` per kartu, bingkai diamnya posisi akhir |
+| Lampu menuruni nomor tahap | `.walk` | `8s` `cubic-bezier(.4,0,.2,1)` | garis vertikal `x=48` berjalan dari `y=120` ke `y=664`, melintasi nomor `01` sampai `05` |
+| Wajik pembatas berayun | `.dia` | `9.6s` `cubic-bezier(.37,0,.63,1)` | `rotate(-7deg)` ke `rotate(7deg)` dan `scale(.94)` ke `1.06` |
 
 Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
 
@@ -87,6 +96,16 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
   yang sama dengan transformasi tata letak.
 - Jeda antar elemen tidak boleh seragam. Animasi yang bergerak bersamaan persis terlihat seperti
   template, bukan seperti benda yang hidup.
+- Anggaran gerak per kartu maksimal 30 elemen beranimasi. Hitungan sekarang, hero 17, arch 29
+  (termasuk tujuh belas garis dan sembilan lampu simpul), flow 24, divider 7. Kalau mau menambah,
+  kurangi dulu yang lain supaya tidak jadi hingar.
+- Periode looping minimal `2.8s` (kecuali langkah `stroke-dashoffset` pada `.trace`), maksimal
+  `11s`. Tidak boleh ada gerak yang lebih cepat dari itu, dan tidak boleh ada dua kelompok yang
+  berdetak dengan periode sama di satu wilayah pandang.
+- Kelas yang bergantung pada sapuan dash (`.gleam`, `.glint`, `.walk`) wajib memakai
+  `stroke-dasharray` dan menulis `stroke-dashoffset` di dalam keyframe, bukan lewat `var()`.
+- Kecerahan teks tidak boleh ikut berdenyut. Yang boleh berkedip hanya benda kecil
+  (`r <= 3.5px`), cincin, kilau, dan tepi kartu.
 - Blok `@media (prefers-reduced-motion: reduce)` wajib ada dan mematikan seluruh animasi tanpa
   menghilangkan isi. Gambar diam harus tetap menyampaikan hal yang sama.
 - Bingkai diam harus layak dibaca. Semua teks minimal `11px` pada kanvas `960px`, kontras teks
@@ -172,6 +191,8 @@ tidak ada, gambar tetap bisa diperiksa lewat `@resvg/resvg-js` di Node, dipasang
 3. Setiap konektor punya arah yang terbaca dan jarak yang sama di kedua ujungnya.
 4. Cincin dan paket berada di ruang kosong, bukan di atas label atau garis node.
 5. Pasangan Light dan Dark sama-sama enak dibaca, tidak ada teks yang tenggelam ke latar.
+6. Pada bingkai diam, benda bergerak yang tersembunyi (`pkt`, `ring`, `glint`, `gleam`, `rip`,
+   `walk`) tidak menyisakan bekas, dan lampu `.pulse` masih terbaca sebagai titik redup.
 
 Pemeriksaan gerak (frame tengah animasi) hanya bisa dipercaya kalau dirender di peramban asli.
 Kalau itu belum dilakukan, tulis terus terang di ringkasan PR.
