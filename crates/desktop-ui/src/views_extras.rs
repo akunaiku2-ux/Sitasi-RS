@@ -210,8 +210,7 @@ impl SitasiRsApp {
                 if q.is_empty() {
                     return true;
                 }
-                label.to_lowercase().contains(&q)
-                    || tr(lang, label).to_lowercase().contains(&q)
+                label.to_lowercase().contains(&q) || tr(lang, label).to_lowercase().contains(&q)
             })
             .collect()
     }

@@ -3927,7 +3927,10 @@ fn command_palette_terbuka_dan_menyaring_perintah() {
     // Pintasan membuka palette.
     h.key(&mut app, Key::P, Modifiers::COMMAND | Modifiers::SHIFT);
     let _ = h.idle_frames(&mut app, 2);
-    assert!(app.palette_open, "Ctrl+Shift+P harus membuka command palette");
+    assert!(
+        app.palette_open,
+        "Ctrl+Shift+P harus membuka command palette"
+    );
     let teks = h.frame_texts(&mut app);
     assert!(
         teks.iter().any(|t| t.contains("Pengaturan")),
