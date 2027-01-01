@@ -25,10 +25,10 @@
 | | P0 | P1 | P2 | P3 | P4 | P5 | Total |
 |---|---|---|---|---|---|---|---|
 | Total temuan | 7 | 13 | 31 | 18 | 16 | 6 | **91** |
-| ✅ Selesai (CI hijau) | 7 | 10 | 15 | 3 | 5 | 2 | **42** |
+| ✅ Selesai (CI hijau) | 7 | 10 | 16 | 3 | 5 | 4 | **45** |
 | 🔄 Dikerjakan (menunggu CI) | 0 | 1 | 1 | 0 | 0 | 0 | **2** |
-| ⛔ Tertahan (alasan dicatat) | 0 | 1 | 0 | 0 | 0 | 0 | **1** |
-| ⬜ Belum | 0 | 1 | 15 | 15 | 11 | 4 | **46** |
+| ⛔ Tertahan/ditunda (alasan dicatat) | 0 | 1 | 0 | 0 | 0 | 2 | **3** |
+| ⬜ Belum | 0 | 1 | 14 | 15 | 11 | 0 | **41** |
 
 > Angka di tabel ini **wajib** diperbarui setiap akhir tahap. Sumber kebenaran adalah tabel per-temuan di bawah.
 
@@ -99,7 +99,7 @@
 | `U-P2-12` | Antrean impor macet saat modal verifikasi | ⬜ |
 | `U-P2-13` | Titik busy hanya warna | ✅ status bar menampilkan teks `Memproses…`/`Working…` (kunci i18n baru) sebelum pesan status |
 | `U-P2-14` | Tabel meluap pada ukuran minimum | ⬜ |
-| `U-P2-15` | Validasi tanpa pesan galat | ⬜ |
+| `U-P2-15` | Validasi tanpa pesan galat | ✅ |
 | `U-P2-16` | 25 string berspadanan EN tak lewat `tr()` | 🔄 sebagian besar tertutup `U-P1-05` (label sidebar, pil status, judul, status bar); sisa presets `views_dialogs` + menu baki |
 
 ## T5 — UI P3/P5 (konsistensi & higiene)
@@ -119,7 +119,7 @@
 | `U-P3-11` | `Batalkan` membuang input | ⬜ |
 | `U-P3-12` | Snap Layouts hilang | ⬜ |
 | `A-P3-01`..`A-P3-06` | Drift dokumentasi | ⬜ |
-| `A-P5-01`..`A-P5-06` | Higiene CI/struktur | ⬜ |
+| `A-P5-01`..`A-P5-06` | Higiene CI/struktur | ✅ |
 
 ## T6 — P2 BACKEND & CAKUPAN UJI
 
@@ -167,6 +167,7 @@
 | T4b | `63376d7` | perbaikan uji/redaksi + `search("")` limit + FTS merge + `hydrate` WHERE + `.tmp` unik + deny seluruh pohon | ❌ merah hanya pada `cargo-deny` (2 advisory unmaintained) → di-ignore beralasan |
 | T5 | `7272997` | ellipsize O(log n) + `deny.toml` ignore beralasan | ✅ **hijau** — run `53045878960` |
 | T6 | `f3e9e27` → `04212e6` | uji atomisitas Empty Trash & FTS lampiran, `rust-toolchain.toml` + `--locked`, README/CONTRIBUTING/STATE, lookup massal 200, zoom UI, nama Smart Folder i18n | ❌ `f3e9e27` (fmt + kunci i18n ganda) → ✅ **hijau** pada `04212e6` (run `53049714615`) |
-| T7 | `45f4c04` → `9fa6ba3` | gerbang paritas i18n (dua uji) + toast berantre dengan aksi Batalkan | ✅ **hijau** — run `53050288032` (ketiga job success) |
+| T7 | `45f4c04` → `9fa6ba3` | gerbang paritas i18n (dua uji) + toast berantre dengan aksi Batalkan | ✅ **hijau** — run `53050288032` |
+| T8 | `73d4269` → `c006bed` | pesan validasi inline, uji integrasi antarcrate, dokumentasi gerbang CI | ❌ `73d4269` (varian `ReferenceFormat`), ❌ `5deb76a` (fmt) → ✅ **hijau** pada `c006bed` (run `53095928334`) |
 | T1 | `33d620f` | P0/P1 data + token kontras + i18n tampilan + undo massal | ❌ merah (fmt, `lang` tak terdefinisi, 1 asersi uji) → diperbaiki di bawah |
 | T1b..T3 | `7523a20` → `cba5b12` | perbaikan CI (rustfmt, `lang`), cincin fokus, backdrop modal, badge 11,5 px, target 28×28, status sibuk tekstual, cache daftar baris, pesan status kedaluwarsa, panah `consume_key` | ✅ **hijau** — run `53043002373` (lint-audit-ubuntu, test-core-ubuntu, build-and-test-windows semua success) |
