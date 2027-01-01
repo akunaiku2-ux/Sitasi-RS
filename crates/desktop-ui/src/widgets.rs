@@ -1207,7 +1207,6 @@ mod pintasan_tests {
             "kebijakan internal memakai 28 px, dapat {ambang}"
         );
     }
-}
 
     /// `U-P1-06` — setiap kontrol custom wajib punya cincin fokus **dan** label aksesibilitas.
     ///
