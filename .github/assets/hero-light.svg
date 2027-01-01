@@ -1,102 +1,80 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" fill="none" role="img" aria-labelledby="judul ringkas">
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="560" viewBox="0 0 520 560" fill="none" role="img" aria-labelledby="judul ringkas">
 <title id="judul">SitasiRS</title>
-<desc id="ringkas">Poster SitasiRS, manajer referensi desktop untuk Microsoft Word dengan data SQLite lokal. Kartu folio bergaris berisi kalimat yang sedang ditulis, kurung field CSL_CITATION yang bernapas, pita pembatas buku, dan tiga margin pastel pine, rose, serta ochre.</desc>
+<desc id="ringkas">Poster SitasiRS, manajer referensi untuk Microsoft Word dengan data SQLite lokal. Folio bergaris dengan tiga margin pastel, judul SitasiRS, tiga lambang keluarga warna, dan kartu draf yang memuat kurung field sitasi bernapas.</desc>
 <style>
 text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.draw { stroke-dasharray: 1000; stroke-dashoffset: 0; animation: drawLine 4.2s cubic-bezier(.22,.61,.36,1) both; }
+.draw { stroke-dasharray: 1000; stroke-dashoffset: 0; animation: drawLine 4.4s cubic-bezier(.22,.61,.36,1) both; }
 @keyframes drawLine { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
-.bead { opacity: .55; transform-box: fill-box; transform-origin: center; animation: beadGlide 7.4s cubic-bezier(.37,0,.63,1) infinite; }
-.bead-b { opacity: .5; transform-box: fill-box; transform-origin: center; animation: beadGlideB 9.1s cubic-bezier(.37,0,.63,1) infinite; }
-.hush { opacity: .34; animation: hushSoft 9s cubic-bezier(.37,0,.63,1) infinite; }
-.aura { opacity: .4; animation: auraSoft 13s cubic-bezier(.37,0,.63,1) infinite; }
-.glow { opacity: .3; animation: glowSoft 10.4s cubic-bezier(.37,0,.63,1) infinite; animation-delay: -4.6s; }
+.hush { opacity: .32; animation: hushSoft 9s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes hushSoft { 0%,100% { opacity: .2; } 50% { opacity: .44; } }
 .breathe { opacity: .85; transform-box: fill-box; transform-origin: center; animation: breath 6.2s cubic-bezier(.37,0,.63,1) infinite; }
-.corner { opacity: .5; animation: cornerBreathe 8.5s cubic-bezier(.37,0,.63,1) infinite; }
-.ribbon { opacity: .92; transform-box: fill-box; transform-origin: top center; animation: ribbonDrift 6.8s cubic-bezier(.37,0,.63,1) infinite; }
-.gleam { stroke-dasharray: 20 300; opacity: 0; animation: gleamSweep 11s cubic-bezier(.4,0,.2,1) infinite; }
-.twinkle { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 5.8s ease-in-out infinite; }
-.twinkle-b { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 7.2s ease-in-out infinite; animation-delay: -2.4s; }
-.twinkle-c { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 8.6s ease-in-out infinite; animation-delay: -4.8s; }
-.rip { opacity: 0; transform-box: fill-box; transform-origin: center; animation: ripOut 4.6s cubic-bezier(.22,.61,.36,1) infinite; }
-@keyframes beadGlide { 0%,100% { transform: translateX(-132px); opacity: .2; } 18% { opacity: .95; } 50% { transform: translateX(132px); opacity: .55; } 82% { opacity: .75; } }
-@keyframes beadGlideB { 0%,100% { transform: translateX(-92px); opacity: .16; } 22% { opacity: .9; } 50% { transform: translateX(92px); opacity: .5; } 84% { opacity: .8; } }
-@keyframes hushSoft { 0%,100% { opacity: .22; } 50% { opacity: .5; } }
-@keyframes auraSoft { 0%,100% { opacity: .26; } 50% { opacity: .58; } }
-@keyframes glowSoft { 0%,100% { opacity: .18; } 50% { opacity: .42; } }
-@keyframes breath { 0%,100% { opacity: .55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.016); } }
-@keyframes ribbonDrift { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(6px) rotate(1.6deg); } }
-@keyframes gleamSweep { 0% { stroke-dashoffset: 0; opacity: 0; } 8% { opacity: .95; } 58% { stroke-dashoffset: -140px; opacity: .95; } 66%, 100% { stroke-dashoffset: -140px; opacity: 0; } }
-@keyframes twinkleDot { 0%,100% { opacity: .18; transform: scale(.85); } 50% { opacity: .95; transform: scale(1.18); } }
-@keyframes cornerBreathe { 0%,100% { opacity: .24; } 50% { opacity: .8; } }
-@keyframes ripOut { 0% { transform: scale(.6); opacity: .5; } 70% { transform: scale(1.6); opacity: 0; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes breath { 0%,100% { opacity: .55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.03); } }
+.gleam { stroke-dasharray: 26 240; opacity: 0; animation: gleamSweep 10.5s cubic-bezier(.4,0,.2,1) infinite; }
+@keyframes gleamSweep { 0% { stroke-dashoffset: 0; opacity: 0; } 9% { opacity: .95; } 54% { stroke-dashoffset: -120px; opacity: .95; } 62%, 100% { stroke-dashoffset: -120px; opacity: 0; } }
+.bead { opacity: .5; transform-box: fill-box; transform-origin: center; animation: beadGlide 7.6s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes beadGlide { 0%,100% { transform: translateX(-96px); opacity: .2; } 20% { opacity: .85; } 50% { transform: translateX(96px); opacity: .5; } 80% { opacity: .7; } }
+.twinkle { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 6.2s ease-in-out infinite; }
+.twinkle-b { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 7.8s ease-in-out infinite; animation-delay: -2.6s; }
+.twinkle-c { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 9.4s ease-in-out infinite; animation-delay: -5.1s; }
+@keyframes twinkleDot { 0%,100% { opacity: .2; transform: scale(.86); } 50% { opacity: .95; transform: scale(1.16); } }
 @media (prefers-reduced-motion: reduce) {
-  .draw, .bead, .bead-b, .hush, .aura, .glow, .breathe, .ribbon, .gleam, .twinkle, .twinkle-b, .twinkle-c, .rip, .corner { animation: none; }
+  .draw, .hush, .breathe, .gleam, .bead, .twinkle, .twinkle-b, .twinkle-c { animation: none; }
   .draw { stroke-dashoffset: 0; }
-  .gleam, .rip { opacity: 0; }
-  .twinkle, .twinkle-b, .twinkle-c { opacity: .45; transform: none; }
-  .bead, .bead-b { opacity: .55; transform: none; }
-  .hush { opacity: .34; }
-  .aura { opacity: .4; }
-  .glow { opacity: .3; }
-  .corner { opacity: .5; }
+  .gleam { opacity: 0; }
+  .hush { opacity: .32; }
   .breathe { opacity: .85; transform: none; }
+  .bead { opacity: .5; transform: none; }
+  .twinkle, .twinkle-b, .twinkle-c { opacity: .45; transform: none; }
 }
 </style>
 <defs>
-<linearGradient id="bingkai" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4E7093" stop-opacity="0.5"/><stop offset="52%" stop-color="#3A6C5E" stop-opacity="0.36"/><stop offset="100%" stop-color="#A85563" stop-opacity="0.5"/></linearGradient>
-<radialGradient id="hush" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#A85563" stop-opacity="0.8"/><stop offset="58%" stop-color="#A85563" stop-opacity="0.34"/><stop offset="100%" stop-color="#A85563" stop-opacity="0"/></radialGradient>
-<radialGradient id="aura" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#4E7093" stop-opacity="0.72"/><stop offset="58%" stop-color="#4E7093" stop-opacity="0.3"/><stop offset="100%" stop-color="#4E7093" stop-opacity="0"/></radialGradient>
-<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#8F6326" stop-opacity="0.68"/><stop offset="58%" stop-color="#8F6326" stop-opacity="0.28"/><stop offset="100%" stop-color="#8F6326" stop-opacity="0"/></radialGradient>
+<linearGradient id="bingkai" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4A6B8E" stop-opacity="0.5"/><stop offset="52%" stop-color="#35695B" stop-opacity="0.34"/><stop offset="100%" stop-color="#A05060" stop-opacity="0.5"/></linearGradient>
+<radialGradient id="hush" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#A05060" stop-opacity="0.8"/><stop offset="58%" stop-color="#A05060" stop-opacity="0.32"/><stop offset="100%" stop-color="#A05060" stop-opacity="0"/></radialGradient>
+<radialGradient id="aura" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#4A6B8E" stop-opacity="0.6"/><stop offset="58%" stop-color="#4A6B8E" stop-opacity="0.26"/><stop offset="100%" stop-color="#4A6B8E" stop-opacity="0"/></radialGradient>
+<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#875D21" stop-opacity="0.6"/><stop offset="58%" stop-color="#875D21" stop-opacity="0.26"/><stop offset="100%" stop-color="#875D21" stop-opacity="0"/></radialGradient>
 </defs>
-<rect x="1" y="1" width="638" height="638" rx="26" fill="#FBF7F2" stroke="url(#bingkai)" stroke-width="2"/>
-<g class="hush"><ellipse cx="316" cy="176" rx="252" ry="128" fill="url(#hush)"/></g>
-<g class="aura"><ellipse cx="528" cy="150" rx="150" ry="126" fill="url(#aura)"/></g>
-<g class="glow"><ellipse cx="152" cy="500" rx="154" ry="140" fill="url(#glow)"/></g>
-<path class="draw" d="M44 128 V296" stroke="#4E7093" stroke-width="1.6" stroke-opacity="0.42"/>
-<path class="draw" d="M54 128 V296" stroke="#A85563" stroke-width="1.6" stroke-opacity="0.42"/>
-<path class="draw" d="M64 128 V296" stroke="#8F6326" stroke-width="1.6" stroke-opacity="0.42"/>
-<rect x="74" y="62" width="148" height="34" rx="17" fill="#3A6C5E" opacity="0.14"/>
-<g transform="translate(90 68) scale(0.76)" opacity="0.9" stroke="#3A6C5E" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.4" width="14.8" height="10.6" rx="2.6"/><path d="M8.2 10.4 V7.4 a3.8 3.8 0 0 1 7.6 0 V8.4"/><path d="M12 14.2 V17.2"/></g>
-<text class="mono" x="116" y="85" font-size="14" letter-spacing="1" fill="#3A6C5E">PINE</text>
-<rect x="246" y="62" width="148" height="34" rx="17" fill="#A85563" opacity="0.14"/>
-<g transform="translate(262 68) scale(0.76)" opacity="0.9" stroke="#A85563" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 19.6 C4.4 12.4 9.6 5.6 19.4 4.2 C19 12.4 14.6 18.6 8.2 20"/><path d="M4 20.4 L11.4 13"/></g>
-<text class="mono" x="288" y="85" font-size="14" letter-spacing="1" fill="#A85563">ROSE</text>
-<rect x="418" y="62" width="148" height="34" rx="17" fill="#8F6326" opacity="0.14"/>
-<g transform="translate(434 68) scale(0.76)" opacity="0.9" stroke="#8F6326" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.4" rx="7.4" ry="3"/><path d="M4.6 6.4 V17.4 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3 V6.4"/><path d="M4.6 12 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3"/></g>
-<text class="mono" x="460" y="85" font-size="14" letter-spacing="1" fill="#8F6326">OCHRE</text>
-<text class="mono" x="320" y="146" font-size="15" letter-spacing="2.4" fill="#2F3634" fill-opacity="0.66" text-anchor="middle">MANAJER REFERENSI LOKAL</text>
-<text x="320" y="228" font-size="86" font-weight="700" fill="#2F3634" letter-spacing="-2.6" text-anchor="middle">SitasiRS</text>
-<text x="320" y="270" font-size="23" fill="#2F3634" fill-opacity="0.8" text-anchor="middle">Manajer referensi untuk draf belum selesai</text>
-<path class="draw" d="M258 294 H382" stroke="#3A6C5E" stroke-width="2.6" stroke-linecap="round"/>
-<path class="gleam" d="M258 294 H382" stroke="#A85563" stroke-width="2.6" stroke-linecap="round"/>
-<rect x="40" y="316" width="560" height="236" rx="20" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<text class="mono" x="62" y="340" font-size="14" letter-spacing="1.2" fill="#2F3634" fill-opacity="0.62">DRAF BELUM SELESAI</text>
-<path class="draw" style="animation-delay:0.00s" d="M62 386 H292" stroke="#E4DCD2" stroke-width="1.5"/>
-<text x="62" y="376" font-size="15" fill="#2F3634" fill-opacity="0.82">Draf masih separuh jalan.</text>
-<path class="draw" style="animation-delay:0.16s" d="M62 418 H292" stroke="#E4DCD2" stroke-width="1.5"/>
-<text x="62" y="408" font-size="15" fill="#2F3634" fill-opacity="0.82">Field pindah ke laptop lain.</text>
-<path class="draw" style="animation-delay:0.32s" d="M62 450 H292" stroke="#E4DCD2" stroke-width="1.5"/>
-<text x="62" y="440" font-size="15" fill="#2F3634" fill-opacity="0.82">Terbaca Word bertahun lalu.</text>
-<path class="draw" style="animation-delay:0.48s" d="M62 482 H292" stroke="#E4DCD2" stroke-width="1.5" stroke-dasharray="4 7" stroke-opacity="0.85"/>
-<path class="draw" style="animation-delay:0.64s" d="M62 514 H292" stroke="#E4DCD2" stroke-width="1.5" stroke-dasharray="4 7" stroke-opacity="0.85"/>
-<circle class="twinkle" cx="62" cy="386" r="2.6" fill="#A85563"/>
-<circle class="twinkle-b" cx="62" cy="418" r="2.6" fill="#8F6326"/>
-<circle class="twinkle-c" cx="62" cy="450" r="2.6" fill="#4E7093"/>
-<circle class="twinkle-c" cx="62" cy="482" r="2.6" fill="#3A6C5E"/>
-<circle class="twinkle-c" cx="62" cy="514" r="2.6" fill="#A85563"/>
-<circle cx="344" cy="392" r="14" fill="#3A6C5E" opacity="0.14"/>
-<g transform="translate(334 382) scale(0.84)" opacity="0.95" stroke="#3A6C5E" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.4 H5.8 V19.6 H9"/><path d="M15 4.4 H18.2 V19.6 H15"/><path d="M8 12 H16"/></g>
-<text class="mono" x="366" y="398" font-size="17" letter-spacing="0.6" fill="#3A6C5E">01</text>
-<text x="330" y="432" font-size="17" fill="#2F3634">Satu sitasi masuk</text>
-<text x="330" y="454" font-size="14.5" fill="#2F3634" fill-opacity="0.72">tanpa merusak kalimat</text>
-<g class="breathe"><path d="M330 486 h-12 v34 h12" stroke="#3A6C5E" stroke-width="2.6" stroke-linecap="round"/><path d="M574 486 h12 v34 h-12" stroke="#3A6C5E" stroke-width="2.6" stroke-linecap="round"/></g>
-<text class="mono" x="452" y="509" font-size="17" fill="#3A6C5E" text-anchor="middle">ADDIN CSL_CITATION</text>
-<g class="rip"><circle cx="566" cy="372" r="14" stroke="#A85563" stroke-width="1.2" opacity="0.4"/></g>
-<g class="ribbon"><path d="M552 352 h28 v72 l-14 -12 l-14 12 z" fill="#3A6C5E"/><circle cx="566" cy="372" r="4" fill="#EDF3EE"/></g>
-<g class="bead"><circle cx="180" cy="482" r="5" fill="#A85563"/><circle cx="180" cy="482" r="11" stroke="#A85563" stroke-width="1.2" opacity="0.4"/></g>
-<g class="bead-b"><circle cx="240" cy="514" r="4.4" fill="#4E7093"/><circle cx="240" cy="514" r="9" stroke="#4E7093" stroke-width="1.2" opacity="0.35"/></g>
-<path class="corner" d="M44 88 A44 44 0 0 1 88 44" stroke="#4E7093" stroke-width="1.6" stroke-linecap="round"/>
-<path class="corner" style="animation-delay:-3.4s" d="M596 560 A44 44 0 0 1 552 604" stroke="#A85563" stroke-width="1.6" stroke-linecap="round"/>
-<text class="mono" x="320" y="612" font-size="14.5" letter-spacing="1.2" fill="#2F3634" fill-opacity="0.66" text-anchor="middle">RUST &#183; SQLITE LOKAL &#183; MIT OR APACHE-2.0</text></svg>
+<rect x="1" y="1" width="518" height="558" rx="24" fill="#FBF7F2" stroke="url(#bingkai)" stroke-width="2"/>
+<g class="hush"><ellipse cx="250" cy="150" rx="212" ry="112" fill="url(#hush)"/></g>
+<ellipse cx="420" cy="110" rx="120" ry="96" fill="url(#aura)"/>
+<ellipse cx="110" cy="470" rx="130" ry="96" fill="url(#glow)"/>
+<path class="draw" d="M12 40 V520" stroke="#4A6B8E" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.55" style="animation-delay:0s"/>
+<path class="draw" d="M17 40 V520" stroke="#A05060" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.55" style="animation-delay:0.12s"/>
+<path class="draw" d="M22 40 V520" stroke="#875D21" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.55" style="animation-delay:0.24s"/>
+<text class="mono" x="28" y="54" font-size="14.5" fill="#2F3634" fill-opacity="0.62" letter-spacing="1.4">MANAJER REFERENSI LOKAL</text>
+<text class="mono" x="492" y="54" font-size="14.5" fill="#4A6B8E" fill-opacity="0.85" letter-spacing="1.2" text-anchor="end">01</text>
+<text x="89.8272" y="142" font-size="76" font-weight="700" fill="#2F3634" letter-spacing="-1.8">SitasiRS</text>
+<text x="33.9532" y="180" font-size="21" fill="#2F3634" fill-opacity="0.8">Manajer referensi untuk draf belum selesai</text>
+<path class="draw" d="M210 200 H310" stroke="#35695B" stroke-width="2.6" stroke-linecap="round" style="animation-delay:0.3s"/>
+<path class="gleam" d="M210 200 H310" stroke="#A05060" stroke-width="2.6" stroke-linecap="round"/>
+<rect x="28" y="220" width="144" height="34" rx="17" fill="#35695B" opacity="0.15"/>
+<g transform="translate(42 226) scale(0.78)" opacity="0.95" stroke="#35695B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.4" width="14.8" height="10.6" rx="2.6"/><path d="M8.2 10.4 V7.4 a3.8 3.8 0 0 1 7.6 0 V8.4"/><path d="M12 14.2 V17.2"/></g>
+<text class="mono" x="70" y="243" font-size="14" fill="#35695B" letter-spacing="0.8">PINE</text>
+<rect x="188" y="220" width="144" height="34" rx="17" fill="#A05060" opacity="0.15"/>
+<g transform="translate(202 226) scale(0.78)" opacity="0.95" stroke="#A05060" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 19.6 C4.4 12.4 9.6 5.6 19.4 4.2 C19 12.4 14.6 18.6 8.2 20"/><path d="M4 20.4 L11.4 13"/></g>
+<text class="mono" x="230" y="243" font-size="14" fill="#A05060" letter-spacing="0.8">ROSE</text>
+<rect x="348" y="220" width="144" height="34" rx="17" fill="#875D21" opacity="0.15"/>
+<g transform="translate(362 226) scale(0.78)" opacity="0.95" stroke="#875D21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.4" rx="7.4" ry="3"/><path d="M4.6 6.4 V17.4 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3 V6.4"/><path d="M4.6 12 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3"/></g>
+<text class="mono" x="390" y="243" font-size="14" fill="#875D21" letter-spacing="0.8">OCHRE</text>
+<rect x="28" y="286" width="464" height="210" rx="20" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
+<text class="mono" x="48" y="312" font-size="14" fill="#2F3634" fill-opacity="0.6" letter-spacing="1.2">DRAF BELUM SELESAI</text>
+<path class="draw" d="M56 348 H276" stroke="#E4DCD2" stroke-width="1.5" stroke-linecap="round" style="animation-delay:0.1s"/>
+<text x="56" y="338" font-size="15" fill="#2F3634" fill-opacity="0.82">Draf masih separuh jalan.</text>
+<path class="draw" d="M56 378 H276" stroke="#E4DCD2" stroke-width="1.5" stroke-linecap="round" style="animation-delay:0.24s"/>
+<text x="56" y="368" font-size="15" fill="#2F3634" fill-opacity="0.82">Field pindah ke laptop lain.</text>
+<path class="draw" d="M56 408 H276" stroke="#E4DCD2" stroke-width="1.5" stroke-linecap="round" style="animation-delay:0.38s"/>
+<text x="56" y="398" font-size="15" fill="#2F3634" fill-opacity="0.82">Terbaca Word bertahun lalu.</text>
+<path class="draw" d="M56 432 H276" stroke="#E4DCD2" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.9" stroke-dasharray="4 7" style="animation-delay:0.52s"/>
+<circle class="twinkle" cx="42" cy="348" r="2.6" fill="#A05060"/>
+<circle class="twinkle-b" cx="42" cy="378" r="2.6" fill="#875D21"/>
+<circle class="twinkle-c" cx="42" cy="408" r="2.6" fill="#4A6B8E"/>
+<circle cx="306" cy="342" r="15" fill="#35695B" opacity="0.16"/>
+<g transform="translate(295 331) scale(0.92)" opacity="0.95" stroke="#35695B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.4 H5.8 V19.6 H9"/><path d="M15 4.4 H18.2 V19.6 H15"/><path d="M8 12 H16"/></g>
+<text class="mono" x="328" y="348" font-size="17" fill="#35695B" letter-spacing="0.6">01</text>
+<text x="292" y="382" font-size="17" fill="#2F3634">Satu sitasi masuk</text>
+<text x="292" y="404" font-size="14.5" fill="#2F3634" fill-opacity="0.72">tanpa merusak kalimat</text>
+<g class="breathe"><path d="M52 444 h-12 v32 h12" stroke="#35695B" stroke-width="2.6" stroke-linecap="round"/><path d="M468 444 h12 v32 h-12" stroke="#35695B" stroke-width="2.6" stroke-linecap="round"/></g>
+<text class="mono" x="167.886" y="466" font-size="17" fill="#35695B">ADDIN CSL_CITATION</text>
+<g class="bead"><circle cx="148" cy="432" r="4.6" fill="#A05060"/><circle cx="148" cy="432" r="10" stroke="#A05060" stroke-width="1.2" opacity="0.4"/></g>
+<text class="mono" x="29.4969" y="530" font-size="14" fill="#2F3634" fill-opacity="0.62" letter-spacing="1">RUST &#183; SQLITE LOKAL &#183; MIT OR APACHE-2.0</text></svg>

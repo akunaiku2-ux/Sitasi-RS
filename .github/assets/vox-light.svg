@@ -1,110 +1,114 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="760" viewBox="0 0 640 760" fill="none" role="img" aria-labelledby="judul ringkas">
-<title id="judul">Pilihan gaya sitasi</title>
-<desc id="ringkas">Empat gaya sitasi, APA, IEEE, Vancouver, dan Chicago, masuk ke mesin csl-engine lalu keluar sebagai field sitasi dan daftar pustaka di dalam dokumen.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="764" viewBox="0 0 520 764" fill="none" role="img" aria-labelledby="judul ringkas">
+<title id="judul">Empat gaya sitasi masuk mesin CSL</title>
+<desc id="ringkas">Poster empat gaya sitasi, APA, IEEE, Vancouver, dan Chicago, yang dipilih sekali lalu dijaga mesin CSL. Keluarannya dua field asli di dokumen Word, yaitu ADDIN CSL_CITATION dan daftar pustaka ADDIN CSL_BIBLIOGRAPHY.</desc>
 <style>
 text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.draw { stroke-dasharray: 1000; stroke-dashoffset: 0; animation: drawLine 4.2s cubic-bezier(.22,.61,.36,1) both; }
-@keyframes drawLine { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
-.pkt { opacity: 0; transform-box: fill-box; transform-origin: center; animation: laneRun 5.4s cubic-bezier(.4,0,.6,1) infinite; }
-.ring { opacity: 0; transform-box: fill-box; transform-origin: center; animation: arrival 3.4s cubic-bezier(.22,.61,.36,1) infinite; }
-.bead { opacity: .55; transform-box: fill-box; transform-origin: center; animation: beadGlide 8.2s cubic-bezier(.37,0,.63,1) infinite; }
-.twinkle { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 6.4s ease-in-out infinite; }
-.twinkle-b { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 8.2s ease-in-out infinite; animation-delay: -3.1s; }
-.rim { stroke-opacity: .78; animation: rimBreath 5.2s cubic-bezier(.37,0,.63,1) infinite; }
-.hush { opacity: .3; animation: hushSoft 9.8s cubic-bezier(.37,0,.63,1) infinite; }
-.hush-b { opacity: .26; animation: hushSoft 11s cubic-bezier(.37,0,.63,1) infinite; animation-delay: -4.6s; }
-@keyframes laneRun { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 86% { opacity: 1; } 100% { transform: translateY(20px); opacity: 0; } }
-@keyframes arrival { 0% { transform: scale(.55); opacity: .8; } 70% { transform: scale(1.7); opacity: 0; } 100% { transform: scale(1.7); opacity: 0; } }
-@keyframes beadGlide { 0%,100% { transform: translateX(-132px); opacity: .2; } 18% { opacity: .9; } 50% { transform: translateX(132px); opacity: .55; } 82% { opacity: .75; } }
-@keyframes twinkleDot { 0%,100% { opacity: .18; transform: scale(.85); } 50% { opacity: .95; transform: scale(1.18); } }
-@keyframes rimBreath { 0%,100% { stroke-opacity: .55; } 50% { stroke-opacity: 1; } }
-@keyframes hushSoft { 0%,100% { opacity: .2; } 50% { opacity: .46; } }
+.kind { opacity: .4; animation: kindIn 7.6s cubic-bezier(.24,.72,.3,1) both; }
+.kind-b { opacity: .4; animation: kindIn 7.6s cubic-bezier(.24,.72,.3,1) both; animation-delay: .3s; }
+.kind-c { opacity: .4; animation: kindIn 7.6s cubic-bezier(.24,.72,.3,1) both; animation-delay: .6s; }
+.kind-d { opacity: .4; animation: kindIn 7.6s cubic-bezier(.24,.72,.3,1) both; animation-delay: .9s; }
+@keyframes kindIn { from { opacity: .16; } to { opacity: 1; } }
+.loom { opacity: .5; animation: loomGlow 9.8s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes loomGlow { 0%,100% { opacity: .16; } 50% { opacity: .62; } }
+.sway { opacity: .5; transform-box: fill-box; transform-origin: center; animation: swayTip 11.6s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes swayTip { 0%,100% { transform: translateX(0); opacity: .2; } 30% { transform: translateX(26px); opacity: .9; } 62% { transform: translateX(26px); opacity: .55; } 74% { transform: translateX(0); opacity: .12; } }
+.seesaw { opacity: .5; transform-box: fill-box; transform-origin: center; animation: seesawArc 12.4s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes seesawArc { 0%,100% { transform: translateX(-22px); opacity: .2; } 50% { transform: translateX(22px); opacity: .88; } }
+.tick { opacity: .45; animation: tickBlink 8.8s steps(1, end) infinite; }
+.tick-b { opacity: .45; animation: tickBlink 8.8s steps(1, end) infinite; animation-delay: -2.2s; }
+@keyframes tickBlink { 0%,38% { opacity: .2; } 40%,76% { opacity: .95; } 78%,100% { opacity: .2; } }
+.sweep { opacity: .55; stroke-dasharray: 34 266; animation: sweepBand 11s cubic-bezier(.4,0,.2,1) infinite; }
+@keyframes sweepBand { 0% { stroke-dashoffset: 0; opacity: 0; } 8% { opacity: .95; } 52% { stroke-dashoffset: -266px; opacity: .95; } 60%,100% { stroke-dashoffset: -266px; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .draw, .pkt, .ring, .bead, .twinkle, .twinkle-b, .rim, .hush, .hush-b { animation: none; }
-  .draw { stroke-dashoffset: 0; }
-  .pkt, .ring { opacity: 0; }
-  .bead { opacity: .55; transform: none; }
-  .twinkle, .twinkle-b { opacity: .45; transform: none; }
-  .rim { stroke-opacity: 1; }
-  .hush { opacity: .3; }
-  .hush-b { opacity: .26; }
+  .kind, .kind-b, .kind-c, .kind-d, .loom, .sway, .seesaw, .tick, .tick-b, .sweep { animation: none; }
+  .kind, .kind-b, .kind-c, .kind-d { opacity: 1; }
+  .loom { opacity: .5; }
+  .sway, .seesaw { opacity: .5; transform: none; }
+  .tick, .tick-b { opacity: .45; }
+  .sweep { opacity: 0; }
 }
 </style>
 <defs>
-<marker id="pm" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#4E7093"/></marker>
-<marker id="pp" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#3A6C5E"/></marker>
-<marker id="po" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#8F6326"/></marker>
-<marker id="pr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#A85563"/></marker>
-<radialGradient id="hush" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#4E7093" stop-opacity="0.68"/><stop offset="58%" stop-color="#4E7093" stop-opacity="0.26"/><stop offset="100%" stop-color="#4E7093" stop-opacity="0"/></radialGradient>
-<radialGradient id="hushb" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#A85563" stop-opacity="0.66"/><stop offset="58%" stop-color="#A85563" stop-opacity="0.26"/><stop offset="100%" stop-color="#A85563" stop-opacity="0"/></radialGradient>
+<linearGradient id="frame" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#A05060" stop-opacity="0.46"/><stop offset="52%" stop-color="#6E5591" stop-opacity="0.32"/><stop offset="100%" stop-color="#35695B" stop-opacity="0.46"/></linearGradient>
+<radialGradient id="vxA" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#6E5591" stop-opacity="0.42"/><stop offset="58%" stop-color="#6E5591" stop-opacity="0.18"/><stop offset="100%" stop-color="#6E5591" stop-opacity="0"/></radialGradient>
+<radialGradient id="vxB" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#A05060" stop-opacity="0.42"/><stop offset="58%" stop-color="#A05060" stop-opacity="0.18"/><stop offset="100%" stop-color="#A05060" stop-opacity="0"/></radialGradient>
+<radialGradient id="vxC" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#875D21" stop-opacity="0.4"/><stop offset="58%" stop-color="#875D21" stop-opacity="0.16"/><stop offset="100%" stop-color="#875D21" stop-opacity="0"/></radialGradient>
+<marker id="vx-plum" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#6E5591"/></marker>
+<marker id="vx-pine" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#35695B"/></marker>
 </defs>
-<rect x="1" y="1" width="638" height="758" rx="26" fill="#FBF7F2" stroke="#E4DCD2" stroke-width="2"/>
-<g class="hush"><ellipse cx="536" cy="64" rx="168" ry="76" fill="url(#hush)"/></g>
-<g class="hush-b"><ellipse cx="112" cy="700" rx="164" ry="72" fill="url(#hushb)"/></g>
-<g transform="translate(30 30) scale(0.78)" opacity="0.8" stroke="#4E7093" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 19.6 C4.4 12.4 9.6 5.6 19.4 4.2 C19 12.4 14.6 18.6 8.2 20"/><path d="M4 20.4 L11.4 13"/></g>
-<text class="mono" x="58" y="50" font-size="14" letter-spacing="1.4" fill="#2F3634" fill-opacity="0.66">PILIHAN GAYA SITASI</text>
-<text x="44" y="106" font-size="32" font-weight="700" fill="#2F3634">Satu sitasi, empat gaya</text>
-<text x="44" y="134" font-size="16" fill="#2F3634" fill-opacity="0.78">Mesin CSL memilih bentuknya, dokumenmu menyimpannya.</text>
-<circle class="twinkle" cx="556" cy="86" r="2.8" fill="#A85563"/>
-<circle class="twinkle-b" cx="584" cy="112" r="2.4" fill="#8F6326"/>
-<rect x="44" y="164" width="264" height="60" rx="14" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="44" y="164" width="264" height="60" rx="14" fill="#3A6C5E" opacity="0.14"/>
-<g transform="translate(58 181) scale(0.86)" opacity="0.9" stroke="#3A6C5E" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 19.6 C4.4 12.4 9.6 5.6 19.4 4.2 C19 12.4 14.6 18.6 8.2 20"/><path d="M4 20.4 L11.4 13"/></g>
-<text class="mono" x="90" y="191" font-size="17" fill="#3A6C5E">APA</text>
-<text x="90" y="212" font-size="14.5" fill="#2F3634" fill-opacity="0.72">Penulis. (2024).</text>
-<rect x="332" y="164" width="264" height="60" rx="14" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="332" y="164" width="264" height="60" rx="14" fill="#4E7093" opacity="0.14"/>
-<g transform="translate(346 181) scale(0.86)" opacity="0.9" stroke="#4E7093" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 19.6 C4.4 12.4 9.6 5.6 19.4 4.2 C19 12.4 14.6 18.6 8.2 20"/><path d="M4 20.4 L11.4 13"/></g>
-<text class="mono" x="378" y="191" font-size="17" fill="#4E7093">IEEE</text>
-<text x="378" y="212" font-size="14.5" fill="#2F3634" fill-opacity="0.72">[1] Penulis, 2024.</text>
-<rect x="44" y="232" width="264" height="60" rx="14" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="44" y="232" width="264" height="60" rx="14" fill="#8F6326" opacity="0.14"/>
-<g transform="translate(58 249) scale(0.86)" opacity="0.9" stroke="#8F6326" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 19.6 C4.4 12.4 9.6 5.6 19.4 4.2 C19 12.4 14.6 18.6 8.2 20"/><path d="M4 20.4 L11.4 13"/></g>
-<text class="mono" x="90" y="259" font-size="17" fill="#8F6326">Vancouver</text>
-<text x="90" y="280" font-size="14.5" fill="#2F3634" fill-opacity="0.72">1. Penulis. 2024.</text>
-<rect x="332" y="232" width="264" height="60" rx="14" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="332" y="232" width="264" height="60" rx="14" fill="#A85563" opacity="0.14"/>
-<g transform="translate(346 249) scale(0.86)" opacity="0.9" stroke="#A85563" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 19.6 C4.4 12.4 9.6 5.6 19.4 4.2 C19 12.4 14.6 18.6 8.2 20"/><path d="M4 20.4 L11.4 13"/></g>
-<text class="mono" x="378" y="259" font-size="17" fill="#A85563">Chicago</text>
-<text x="378" y="280" font-size="14.5" fill="#2F3634" fill-opacity="0.72">Penulis, 2024.</text>
-<path class="draw" style="animation-delay:.30s" d="M176 298 V328" stroke="#4E7093" stroke-width="1.8" marker-end="url(#pm)"/>
-<g class="pkt" style="animation-delay:-1.2s"><circle cx="176" cy="302" r="4.2" fill="#4E7093"/></g>
-<g class="ring" style="animation-delay:-0.6s"><circle cx="176" cy="326" r="7" stroke="#4E7093" stroke-width="1.3" opacity="0.45"/></g>
-<path class="draw" style="animation-delay:.30s" d="M464 298 V328" stroke="#4E7093" stroke-width="1.8" marker-end="url(#pm)"/>
-<g class="pkt" style="animation-delay:-1.2s"><circle cx="464" cy="302" r="4.2" fill="#4E7093"/></g>
-<g class="ring" style="animation-delay:-0.6s"><circle cx="464" cy="326" r="7" stroke="#4E7093" stroke-width="1.3" opacity="0.45"/></g>
-<rect x="44" y="334" width="552" height="80" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="44" y="334" width="552" height="80" rx="16" fill="#3A6C5E" opacity="0.14"/>
-<g transform="translate(62 360) scale(1.05)" opacity="0.9" stroke="#3A6C5E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 19.6 C4.4 12.4 9.6 5.6 19.4 4.2 C19 12.4 14.6 18.6 8.2 20"/><path d="M4 20.4 L11.4 13"/></g>
-<text class="mono" x="104" y="371" font-size="19" fill="#3A6C5E">csl-engine</text>
-<text x="104" y="396" font-size="14.5" fill="#2F3634" fill-opacity="0.74">menyusun sitasi dan daftar pustaka</text>
-<circle class="twinkle" cx="566" cy="362" r="2.6" fill="#A85563"/>
-<path class="draw" style="animation-delay:.52s" d="M176 418 V446" stroke="#A85563" stroke-width="1.8" marker-end="url(#pr)"/>
-<g class="pkt" style="animation-delay:-2.4s"><circle cx="176" cy="422" r="4.2" fill="#A85563"/></g>
-<g class="ring" style="animation-delay:-1.4s"><circle cx="176" cy="444" r="7" stroke="#A85563" stroke-width="1.3" opacity="0.45"/></g>
-<path class="draw" style="animation-delay:.52s" d="M464 418 V446" stroke="#8F6326" stroke-width="1.8" marker-end="url(#po)"/>
-<g class="pkt" style="animation-delay:-2.4s"><circle cx="464" cy="422" r="4.2" fill="#8F6326"/></g>
-<g class="ring" style="animation-delay:-1.4s"><circle cx="464" cy="444" r="7" stroke="#8F6326" stroke-width="1.3" opacity="0.45"/></g>
-<rect x="44" y="452" width="264" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="44" y="452" width="264" height="76" rx="16" fill="#A85563" opacity="0.14"/>
-<g transform="translate(252 468)" opacity="0.86" stroke="#A85563" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.4 H5.8 V19.6 H9"/><path d="M15 4.4 H18.2 V19.6 H15"/><path d="M8 12 H16"/></g>
-<text class="mono" x="62" y="486" font-size="19" fill="#A85563">field sitasi</text>
-<text class="mono" x="62" y="512" font-size="14.5" fill="#2F3634" fill-opacity="0.72">ADDIN CSL_CITATION</text>
-<rect x="332" y="452" width="264" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="332" y="452" width="264" height="76" rx="16" fill="#8F6326" opacity="0.14"/>
-<g transform="translate(540 468)" opacity="0.86" stroke="#8F6326" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.6 C9.4 4.6 5.6 4.4 3.2 5.4 V19 C5.6 18 9.4 18.2 12 20.2"/><path d="M12 6.6 C14.6 4.6 18.4 4.4 20.8 5.4 V19 C18.4 18 14.6 18.2 12 20.2"/><path d="M12 6.6 V20.2"/></g>
-<text class="mono" x="350" y="486" font-size="19" fill="#8F6326">daftar pustaka</text>
-<text class="mono" x="350" y="512" font-size="14.5" fill="#2F3634" fill-opacity="0.72">ADDIN CSL_BIBLIOGRAPHY</text>
-<path class="draw" style="animation-delay:.74s" d="M176 530 V560" stroke="#4E7093" stroke-width="1.8" marker-end="url(#pm)"/>
-<g class="pkt" style="animation-delay:-3.2s"><circle cx="176" cy="534" r="4.2" fill="#4E7093"/></g>
-<path class="draw" style="animation-delay:.74s" d="M464 530 V560" stroke="#4E7093" stroke-width="1.8" marker-end="url(#pm)"/>
-<g class="pkt" style="animation-delay:-3.2s"><circle cx="464" cy="534" r="4.2" fill="#4E7093"/></g>
-<rect class="rim" x="44" y="566" width="552" height="80" rx="16" fill="#EDF3EE" stroke="#3A6C5E" stroke-width="2"/>
-<g transform="translate(62 592) scale(1.05)" opacity="0.9" stroke="#3A6C5E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5 h7 l5 5 V21.5 H6 z"/><path d="M13 2.5 V7.5 H18"/><path d="M9 12 H16"/><path d="M9 15.5 H16"/><path d="M9 19 H13"/></g>
-<text class="mono" x="104" y="603" font-size="19" fill="#3A6C5E">kalimatmu kembali utuh</text>
-<text x="104" y="628" font-size="14.5" fill="#2F3634" fill-opacity="0.74">setiap perubahan dibungkus UndoRecord</text>
-<path class="draw" style="animation-delay:.96s" d="M64 690 H576" stroke="#4E7093" stroke-width="1.5" stroke-opacity="0.5" stroke-linecap="round"/>
-<g class="bead"><circle cx="320" cy="690" r="4.2" fill="#3A6C5E"/><circle cx="320" cy="690" r="9" stroke="#3A6C5E" stroke-width="1.2" opacity="0.35"/></g>
-<text class="mono" x="320" y="736" font-size="14" letter-spacing="1" fill="#2F3634" fill-opacity="0.66" text-anchor="middle">APA &#183; IEEE &#183; VANCOUVER &#183; CHICAGO</text></svg>
+<rect x="1" y="1" width="518" height="762" rx="24" fill="#FBF7F2" stroke="url(#frame)" stroke-width="2"/>
+<ellipse cx="110" cy="110" rx="150" ry="104" fill="url(#vxA)"/>
+<ellipse cx="420" cy="330" rx="140" ry="110" fill="url(#vxB)"/>
+<ellipse cx="120" cy="760" rx="150" ry="96" fill="url(#vxC)"/>
+<text class="mono" x="28" y="52" font-size="14.5" fill="#2F3634" fill-opacity="0.62" letter-spacing="1.4">PILIHAN GAYA SITASI</text>
+<text class="mono" x="492" y="52" font-size="14.5" fill="#35695B" fill-opacity="0.9" letter-spacing="1.2" text-anchor="end">04</text>
+<text x="28" y="90" font-size="30" font-weight="700" fill="#2F3634" letter-spacing="-0.8">Satu gaya, seragam</text>
+<text x="28" y="118" font-size="16.5" fill="#2F3634" fill-opacity="0.76">Gaya dipilih sekali. Setelah itu mesin CSL menjaga</text>
+<text x="28" y="142" font-size="16.5" fill="#2F3634" fill-opacity="0.76">bentuknya sama di setiap kalimat.</text>
+<rect x="28" y="176" width="224" height="84" rx="16" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
+<g class="kind">
+<rect x="29.5" y="177.5" width="221" height="81" rx="15" fill="#35695B" opacity="0.1"/>
+</g>
+<rect x="42" y="192" width="30" height="30" rx="10" fill="#35695B" opacity="0.16"/>
+<g transform="translate(48 198) scale(0.76)" opacity="0.95" stroke="#35695B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 19.6 C4.4 12.4 9.6 5.6 19.4 4.2 C19 12.4 14.6 18.6 8.2 20"/><path d="M4 20.4 L11.4 13"/></g>
+<text x="82" y="210" font-size="18" font-weight="700" fill="#2F3634">APA</text>
+<text class="mono" x="44" y="242" font-size="15.5" fill="#35695B">(Sitasi, 2024)</text>
+<rect x="268" y="176" width="224" height="84" rx="16" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
+<g class="kind-b">
+<rect x="269.5" y="177.5" width="221" height="81" rx="15" fill="#6E5591" opacity="0.1"/>
+</g>
+<rect x="282" y="192" width="30" height="30" rx="10" fill="#6E5591" opacity="0.16"/>
+<g transform="translate(288 198) scale(0.76)" opacity="0.95" stroke="#6E5591" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.4 H5.8 V19.6 H9"/><path d="M15 4.4 H18.2 V19.6 H15"/><path d="M8 12 H16"/></g>
+<text x="322" y="210" font-size="18" font-weight="700" fill="#2F3634">IEEE</text>
+<text class="mono" x="284" y="242" font-size="15.5" fill="#6E5591">[1]</text>
+<rect x="28" y="274" width="224" height="84" rx="16" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
+<g class="kind-c">
+<rect x="29.5" y="275.5" width="221" height="81" rx="15" fill="#A05060" opacity="0.1"/>
+</g>
+<rect x="42" y="290" width="30" height="30" rx="10" fill="#A05060" opacity="0.16"/>
+<g transform="translate(48 296) scale(0.76)" opacity="0.95" stroke="#A05060" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.4 H16 V20.6 L12 17 L8 20.6 z"/><path d="M8 8.4 H16"/></g>
+<text x="82" y="308" font-size="18" font-weight="700" fill="#2F3634">Vancouver</text>
+<text class="mono" x="44" y="340" font-size="15.5" fill="#A05060">(1)</text>
+<rect x="268" y="274" width="224" height="84" rx="16" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
+<g class="kind-d">
+<rect x="269.5" y="275.5" width="221" height="81" rx="15" fill="#875D21" opacity="0.1"/>
+</g>
+<rect x="282" y="290" width="30" height="30" rx="10" fill="#875D21" opacity="0.16"/>
+<g transform="translate(288 296) scale(0.76)" opacity="0.95" stroke="#875D21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.6 C9.4 4.6 5.6 4.4 3.2 5.4 V19 C5.6 18 9.4 18.2 12 20.2"/><path d="M12 6.6 C14.6 4.6 18.4 4.4 20.8 5.4 V19 C18.4 18 14.6 18.2 12 20.2"/><path d="M12 6.6 V20.2"/></g>
+<text x="322" y="308" font-size="18" font-weight="700" fill="#2F3634">Chicago</text>
+<text class="mono" x="284" y="340" font-size="15.5" fill="#875D21">(Sitasi 2024)</text>
+<path d="M48 368 H472" stroke="#E4DCD2" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.9" stroke-dasharray="4 7"/>
+<g class="loom" style="animation-delay:-0s"><circle cx="44" cy="368" r="4" fill="#35695B"/></g>
+<g class="loom" style="animation-delay:-1.7s"><circle cx="188" cy="368" r="4" fill="#6E5591"/></g>
+<g class="loom" style="animation-delay:-3.4s"><circle cx="332" cy="368" r="4" fill="#A05060"/></g>
+<g class="loom" style="animation-delay:-5.1s"><circle cx="476" cy="368" r="4" fill="#875D21"/></g>
+<rect class="rim" x="28" y="382" width="464" height="86" rx="18" fill="#FFFFFF" stroke="#35695B" stroke-width="2"/>
+<g class="loom">
+<rect x="32" y="386" width="456" height="78" rx="14" fill="#35695B" opacity="0.07"/>
+</g>
+<circle cx="70" cy="425" r="19" fill="#35695B" opacity="0.16"/>
+<g transform="translate(58 413)" opacity="0.95" stroke="#35695B" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.6" cy="14" r="3.6"/><circle cx="17.4" cy="14" r="3.6"/><path d="M10.2 13.4 C11.2 12.4 12.8 12.4 13.8 13.4"/><path d="M3 13.4 L4.4 8.6"/><path d="M21 13.4 L19.6 8.6"/></g>
+<text x="106" y="422" font-size="19" font-weight="700" fill="#2F3634">csl-engine</text>
+<text x="106" y="446" font-size="15.5" fill="#2F3634" fill-opacity="0.74">Urutan dan tanda baca disusun ulang</text>
+<path d="M106 454 H406" stroke="#35695B" stroke-width="2" stroke-linecap="round" stroke-opacity="0.2"/>
+<g class="sweep">
+<path d="M106 454 H406" stroke="#35695B" stroke-width="3" stroke-linecap="round" stroke-opacity="0.9"/>
+</g>
+<text class="mono" x="28" y="506" font-size="14" fill="#A05060" letter-spacing="1.2">KELUAR DI KEDUA TEMPAT</text>
+<rect x="28" y="516" width="464" height="78" rx="16" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
+<g class="sway"><rect x="44" y="532" width="26" height="8" rx="4" fill="#A05060" opacity="0.8"/></g>
+<g transform="translate(450 534) scale(0.86)" opacity="0.95" stroke="#A05060" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.4 H5.8 V19.6 H9"/><path d="M15 4.4 H18.2 V19.6 H15"/><path d="M8 12 H16"/></g>
+<text class="mono" x="84" y="543" font-size="16" fill="#A05060">ADDIN CSL_CITATION</text>
+<text x="44" y="574" font-size="15.5" fill="#2F3634" fill-opacity="0.74">Menempel di kalimatmu, bukan di luar dokumen</text>
+<rect x="28" y="608" width="464" height="78" rx="16" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
+<g class="seesaw"><rect x="44" y="624" width="26" height="8" rx="4" fill="#6E5591" opacity="0.8"/></g>
+<g transform="translate(450 626) scale(0.86)" opacity="0.95" stroke="#6E5591" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4.6" rx="1.6"/><path d="M5 8.6 V19 a2 2 0 0 0 2 2 H17 a2 2 0 0 0 2 -2 V8.6"/><path d="M10 12.4 H14"/></g>
+<text class="mono" x="84" y="635" font-size="16" fill="#6E5591">ADDIN CSL_BIBLIOGRAPHY</text>
+<text x="44" y="666" font-size="15.5" fill="#2F3634" fill-opacity="0.74">Daftar pustaka mengikuti gaya yang sama</text>
+<circle class="tick" cx="34" cy="720" r="3.4" fill="@#35695B"/>
+<circle class="tick-b" cx="50" cy="720" r="3.4" fill="@#6E5591"/>
+<circle class="tick" cx="66" cy="720" r="3.4" fill="@#A05060"/>
+<circle class="tick-b" cx="82" cy="720" r="3.4" fill="@#875D21"/>
+<text x="106" y="725" font-size="15.5" fill="#2F3634" fill-opacity="0.76">Empat gaya, satu bentuk yang konsisten</text></svg>

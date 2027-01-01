@@ -1,48 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="32" viewBox="0 0 640 32" fill="none" role="img" aria-labelledby="judul ringkas">
-<title id="judul">Garis pembatas</title>
-<desc id="ringkas">Garis rambut dua sisi dengan satu wajik kecil di tengah sebagai penanda folio.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="32" viewBox="0 0 520 32" fill="none" role="img" aria-labelledby="judul ringkas">
+<title id="judul">Garis pembatas SitasiRS</title>
+<desc id="ringkas">Pita tipis berwarna empat keluarga keluarga pastel yang memisahkan bagian README, dengan satu simpul folio di tengah dan satu manik yang berjalan pelan.</desc>
 <style>
-.draw { stroke-dasharray: 1000; stroke-dashoffset: 0; animation: drawLine 4.2s cubic-bezier(.22,.61,.36,1) both; }
-@keyframes drawLine { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
-.dia { opacity: .8; transform-box: fill-box; transform-origin: center; animation: diaSway 9.6s cubic-bezier(.37,0,.63,1) infinite; }
-.dia-b { opacity: .72; transform-box: fill-box; transform-origin: center; animation: diaSwayB 8.2s cubic-bezier(.37,0,.63,1) infinite; animation-delay: -2.1s; }
-.spark { stroke-dasharray: 14 400; opacity: 0; animation: sparkRun 6.4s cubic-bezier(.4,0,.2,1) infinite; }
-.spark-b { stroke-dasharray: 14 400; opacity: 0; animation: sparkRun 6.4s cubic-bezier(.4,0,.2,1) infinite; animation-delay: -3.2s; }
-.rip { opacity: 0; transform-box: fill-box; transform-origin: center; animation: ripOut 5.4s cubic-bezier(.22,.61,.36,1) infinite; }
-.bead { opacity: .5; transform-box: fill-box; transform-origin: center; animation: beadGlide 7.4s cubic-bezier(.37,0,.63,1) infinite; }
-.bead-b { opacity: .5; transform-box: fill-box; transform-origin: center; animation: beadGlideB 9.1s cubic-bezier(.37,0,.63,1) infinite; }
-.bead-c { opacity: .5; transform-box: fill-box; transform-origin: center; animation: beadGlideC 8.2s cubic-bezier(.37,0,.63,1) infinite; }
-.twinkle { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 5.8s ease-in-out infinite; }
-.twinkle-b { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 7.2s ease-in-out infinite; animation-delay: -2.4s; }
-@keyframes diaSway { 0%,100% { transform: rotate(-7deg) scale(.94); opacity: .62; } 50% { transform: rotate(7deg) scale(1.06); opacity: 1; } }
-@keyframes diaSwayB { 0%,100% { transform: rotate(6deg) scale(.9); opacity: .5; } 50% { transform: rotate(-6deg) scale(1.05); opacity: .95; } }
-@keyframes sparkRun { 0% { stroke-dashoffset: 0; opacity: 0; } 10% { opacity: .9; } 62% { stroke-dashoffset: -270px; opacity: .9; } 70%, 100% { stroke-dashoffset: -270px; opacity: 0; } }
-@keyframes ripOut { 0% { transform: scale(.5); opacity: .45; } 70% { transform: scale(1.5); opacity: 0; } 100% { transform: scale(1.5); opacity: 0; } }
-@keyframes beadGlide { 0%,100% { transform: translateX(-72px); opacity: .18; } 18% { opacity: .9; } 50% { transform: translateX(72px); opacity: .5; } 82% { opacity: .78; } }
-@keyframes beadGlideB { 0%,100% { transform: translateX(64px); opacity: .16; } 22% { opacity: .88; } 50% { transform: translateX(-64px); opacity: .45; } 84% { opacity: .8; } }
-@keyframes beadGlideC { 0%,100% { transform: translateX(-56px); opacity: .2; } 26% { opacity: .92; } 50% { transform: translateX(56px); opacity: .52; } 80% { opacity: .7; } }
-@keyframes twinkleDot { 0%,100% { opacity: .18; transform: scale(.85); } 50% { opacity: .95; transform: scale(1.18); } }
+.ribbon { opacity: .55; animation: ribbonIn 3.6s cubic-bezier(.24,.72,.3,1) both; }
+@keyframes ribbonIn { from { opacity: .1; } to { opacity: 1; } }
+.drift { opacity: .5; transform-box: fill-box; transform-origin: center; animation: driftDot 9.6s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes driftDot { 0%,100% { transform: translateX(0); opacity: .22; } 26% { opacity: .92; } 50% { transform: translateX(116px); opacity: .78; } 76% { opacity: .52; } }
+.glint { opacity: .5; transform-box: fill-box; transform-origin: center; animation: glintSpin 14s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes glintSpin { 0%,100% { transform: scale(.86) rotate(0deg); opacity: .3; } 50% { transform: scale(1.14) rotate(45deg); opacity: .95; } }
+.knot { opacity: .6; animation: knotPulse 8.4s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes knotPulse { 0%,100% { opacity: .34; } 50% { opacity: .95; } }
 @media (prefers-reduced-motion: reduce) {
-  .draw, .dia, .dia-b, .rip, .spark, .spark-b, .bead, .bead-b, .bead-c, .twinkle, .twinkle-b { animation: none; }
-  .draw { stroke-dashoffset: 0; }
-  .rip, .spark, .spark-b { opacity: 0; }
-  .bead, .bead-b, .bead-c { opacity: .5; transform: none; }
-  .dia { opacity: .8; transform: none; }
-  .dia-b { opacity: .72; transform: none; }
-  .twinkle, .twinkle-b { opacity: .45; transform: none; }
+  .ribbon, .drift, .glint, .knot { animation: none; }
+  .ribbon { opacity: 1; }
+  .drift { opacity: .5; transform: none; }
+  .glint { opacity: .5; transform: none; }
+  .knot { opacity: .6; }
 }
 </style>
-<path class="draw" d="M24 16 H270" stroke="#4E7093" stroke-width="1.6" stroke-opacity="0.55"/>
-<path class="draw" d="M370 16 H616" stroke="#8F6326" stroke-width="1.6" stroke-opacity="0.55"/>
-<g class="rip"><circle cx="320" cy="16" r="10" stroke="#A85563" stroke-width="1.2" opacity="0.35"/></g>
-<g class="dia"><path d="M320 6 l10 10 l-10 10 l-10 -10 z" fill="#3A6C5E"/></g>
-<g class="dia-b"><path d="M34 11 l5 5 l-5 5 l-5 -5 z" fill="#A85563"/></g>
-<g class="dia-b" style="animation-delay:-5.9s"><path d="M606 11 l5 5 l-5 5 l-5 -5 z" fill="#8F6326"/></g>
-<circle class="twinkle" cx="286" cy="16" r="2.4" fill="#2F3634"/>
-<circle class="twinkle-b" cx="354" cy="16" r="2.4" fill="#2F3634"/>
-<path class="spark" d="M24 16 H270" stroke="#A85563" stroke-width="2.2" stroke-linecap="round"/>
-<path class="spark-b" d="M370 16 H616" stroke="#4E7093" stroke-width="2.2" stroke-linecap="round"/>
-<g class="bead"><circle cx="200" cy="16" r="3.4" fill="#4E7093"/></g>
-<g class="bead-b"><circle cx="440" cy="16" r="3.4" fill="#8F6326"/></g>
-<g class="bead-c"><circle cx="500" cy="16" r="3.2" fill="#A85563"/></g></svg>
+<defs>
+<linearGradient id="divL" x1="46" y1="0" x2="236" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35695B" stop-opacity="0.0"/><stop offset="30%" stop-color="#35695B" stop-opacity="0.8"/><stop offset="100%" stop-color="#35695B" stop-opacity="0.8"/></linearGradient>
+<linearGradient id="divR" x1="284" y1="0" x2="474" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#6E5591" stop-opacity="0.8"/><stop offset="70%" stop-color="#6E5591" stop-opacity="0.8"/><stop offset="100%" stop-color="#6E5591" stop-opacity="0.0"/></linearGradient>
+<linearGradient id="divM" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#4A6B8E" stop-opacity="0.0"/><stop offset="100%" stop-color="#4A6B8E" stop-opacity="0.0"/></linearGradient>
+</defs>
+<rect x="0" y="0" width="520" height="32" rx="0" fill="#FBF7F2"/>
+<g class="ribbon">
+<path d="M46 16 H226.0" stroke="url(#divL)" stroke-width="2" stroke-linecap="round"/>
+<path d="M294.0 16 H474" stroke="url(#divR)" stroke-width="2" stroke-linecap="round"/>
+</g>
+<g class="knot"><circle cx="260.0" cy="16" r="9" fill="#A05060" opacity="0.14"/><circle cx="260.0" cy="16" r="9" stroke="#A05060" stroke-width="1.4" fill="none"/></g>
+<g class="glint"><rect x="255.8" y="11.8" width="8.4" height="8.4" rx="1.6" fill="#875D21"/></g>
+<circle cx="26" cy="16" r="2.6" fill="#35695B" opacity="0.8"/>
+<circle cx="494" cy="16" r="2.6" fill="#35695B" opacity="0.8"/>
+<circle cx="38" cy="16" r="2.6" fill="#4A6B8E" opacity="0.8"/>
+<circle cx="482" cy="16" r="2.6" fill="#4A6B8E" opacity="0.8"/>
+<circle cx="50" cy="16" r="2.6" fill="#6E5591" opacity="0.8"/>
+<circle cx="470" cy="16" r="2.6" fill="#6E5591" opacity="0.8"/>
+<g class="drift"><circle cx="110" cy="16" r="3.2" fill="#35695B"/></g></svg>

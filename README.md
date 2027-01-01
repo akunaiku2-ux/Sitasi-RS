@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset=".github/assets/hero-light.svg">
-    <img alt="Poster SitasiRS. Manajer referensi untuk draf yang belum selesai." src=".github/assets/hero-light.svg" width="640">
+    <img alt="Poster SitasiRS. Manajer referensi untuk draf yang belum selesai." src=".github/assets/hero-light.svg" width="520">
   </picture>
 </p>
 
@@ -52,7 +52,7 @@ Skripsi tetap harus kamu tulis sendiri sampai titik terakhir. SitasiRS hanya mer
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/arch-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset=".github/assets/arch-light.svg">
-    <img alt="Poster diagram dua jalur SitasiRS, jalur sitasi dari Word dan jalur pustaka menuju SQLite lokal" src=".github/assets/arch-light.svg" width="640">
+    <img alt="Poster diagram dua jalur SitasiRS, jalur ketikan dari Microsoft Word dan jalur berkas impor bertemu di library.sqlite, lalu kembali ke Word sebagai field sitasi" src=".github/assets/arch-light.svg" width="520">
   </picture>
 </p>
 
@@ -80,7 +80,7 @@ Suatu sore kamu membuka kembali dokumen lama dan bertanya diam-diam apakah semua
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/flow-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset=".github/assets/flow-light.svg">
-    <img alt="Poster lima tahap impor berkas sampai tabel pustaka" src=".github/assets/flow-light.svg" width="640">
+    <img alt="Poster lima tahap impor berkas sampai tabel pustaka, dengan cabang lencana retraksi" src=".github/assets/flow-light.svg" width="520">
   </picture>
 </p>
 
@@ -92,7 +92,7 @@ Ada pula kabar yang tidak ingin didengar siapa pun. Artikel yang kamu sayangi te
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/vox-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset=".github/assets/vox-light.svg">
-    <img alt="Poster empat gaya sitasi, APA, IEEE, Vancouver, dan Chicago, yang masuk ke mesin CSL lalu keluar sebagai field sitasi dan daftar pustaka di dalam dokumen" src=".github/assets/vox-light.svg" width="640">
+    <img alt="Poster empat gaya sitasi, APA, IEEE, Vancouver, dan Chicago, masuk ke csl-engine lalu keluar sebagai field ADDIN CSL_CITATION dan ADDIN CSL_BIBLIOGRAPHY" src=".github/assets/vox-light.svg" width="520">
   </picture>
 </p>
 
@@ -119,7 +119,7 @@ Ada pula kabar yang tidak ingin didengar siapa pun. Artikel yang kamu sayangi te
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/vault-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset=".github/assets/vault-light.svg">
-    <img alt="Poster isi folder data di samping SitasiRS.exe, yaitu library.sqlite, pdfs, config.toml, instance.lock, csl_styles, retraction_watch, exports, dan logs, ditambah penanda PORTABLE_MODE.txt" src=".github/assets/vault-light.svg" width="640">
+    <img alt="Poster isi folder data di samping SitasiRS.exe, yaitu library.sqlite, pdfs, csl_styles, retraction_watch, exports, cache, config.toml, logs, dan instance.lock, dengan penanda PORTABLE_MODE.txt" src=".github/assets/vault-light.svg" width="520">
   </picture>
 </p>
 

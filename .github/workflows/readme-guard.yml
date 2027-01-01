@@ -132,24 +132,25 @@ jobs:
                   if "transform-box" not in block and re.search(
                           r"animation[^;]*\b\w*(drift|run|ring|bead|float|pulse)\w*\b", block):
                       errors.append(f"{svg_path}: .{cls} animates a transform without transform-box: fill-box")
-              # Poster shape: every card is drawn for a phone column, so the canvas stays
-              # narrow and the type stays large enough to read at ~340px.
+              # Poster shape: every card is drawn for a phone column, so the canvas stays narrow
+              # at 520px wide. Body copy is 15-18px on that canvas, which lands around 10px on a
+              # 340px column: large enough to read without pinching the screen.
               vb = re.search(r'viewBox="\s*0\s+0\s+([0-9.]+)\s+([0-9.]+)\s*"', text)
               if not vb:
                   errors.append(f"{svg_path}: missing numeric viewBox")
               else:
                   cw, ch = float(vb.group(1)), float(vb.group(2))
-                  if cw > 720:
-                      errors.append(f"{svg_path}: canvas {cw:.0f}px too wide for a phone, keep it <= 720")
-                  if name_check := re.match(r"(hero|arch|flow)", svg_path.name):
-                      if cw < 560:
-                          errors.append(f"{svg_path}: canvas {cw:.0f}px is too narrow, use 640")
+                  if cw > 560:
+                      errors.append(f"{svg_path}: canvas {cw:.0f}px too wide for a phone, keep it <= 560")
+                  elif cw < 520:
+                      errors.append(f"{svg_path}: canvas {cw:.0f}px is too narrow, use the 520 canvas")
               sizes = [float(v) for v in re.findall(r'font-size="([0-9.]+)"', text)]
               if sizes and min(sizes) < 14:
-                  errors.append(f"{svg_path}: smallest font-size {min(sizes):g}px, keep >= 14px on a 640 canvas")
-              # Palette discipline: at most eight hex colours per file. The locked palette (v1.7)
-              # spends three on neutrals, one on ink, and four on the pastel families pine, rose,
-              # ochre and mist. Every tint still has to be born from stacked shapes, never a ninth hex.
+                  errors.append(f"{svg_path}: smallest font-size {min(sizes):g}px, keep >= 14px on the 520 canvas")
+              # Palette discipline: at most eight hex colours per file. The locked palette (v2.0)
+              # spends three on neutrals, one on ink, and up to four of the five pastel families
+              # pine, rose, ochre, mist and plum. Every tint still has to be born from stacked
+              # shapes, never a ninth hex.
               colours = {c.upper() for c in re.findall(r"#[0-9A-Fa-f]{6}", text)}
               if len(colours) > 8:
                   errors.append(f"{svg_path}: {len(colours)} colours (max 8)")

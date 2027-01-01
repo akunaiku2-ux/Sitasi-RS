@@ -1,99 +1,131 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" fill="none" role="img" aria-labelledby="judul ringkas">
-<title id="judul">Isi folder data dan mode portabel</title>
-<desc id="ringkas">Folder data/ di samping biner SitasiRS berisi library.sqlite, pdfs, config.toml, instance.lock, csl_styles, retraction_watch, exports, dan logs. Berkas PORTABLE_MODE.txt menjaga folder itu tetap ikut pindah bersama binernya.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="862" viewBox="0 0 520 862" fill="none" role="img" aria-labelledby="judul ringkas">
+<title id="judul">Isi folder data SitasiRS</title>
+<desc id="ringkas">Poster isi folder data di samping SitasiRS.exe. Berisi library.sqlite, pdfs, Penanda PORTABLE_MODE.txt di samping biner memindahkan seluruh folder ikut pindah bersama aplikasinya.</desc>
 <style>
 text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.draw { stroke-dasharray: 1000; stroke-dashoffset: 0; animation: drawLine 4.2s cubic-bezier(.22,.61,.36,1) both; }
-@keyframes drawLine { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
-.pkt { opacity: 0; transform-box: fill-box; transform-origin: center; animation: laneRun 5.4s cubic-bezier(.4,0,.6,1) infinite; }
-.ring { opacity: 0; transform-box: fill-box; transform-origin: center; animation: arrival 3.4s cubic-bezier(.22,.61,.36,1) infinite; }
-.twinkle { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 7.2s ease-in-out infinite; }
-.twinkle-b { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 9.2s ease-in-out infinite; animation-delay: -3.6s; }
-.rim { stroke-opacity: .78; animation: rimBreath 5.2s cubic-bezier(.37,0,.63,1) infinite; }
-.hush { opacity: .3; animation: hushSoft 9.4s cubic-bezier(.37,0,.63,1) infinite; }
-.hush-b { opacity: .26; animation: hushSoft 11s cubic-bezier(.37,0,.63,1) infinite; animation-delay: -4.1s; }
-@keyframes laneRun { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 86% { opacity: 1; } 100% { transform: translateY(22px); opacity: 0; } }
-@keyframes arrival { 0% { transform: scale(.55); opacity: .8; } 70% { transform: scale(1.7); opacity: 0; } 100% { transform: scale(1.7); opacity: 0; } }
-@keyframes twinkleDot { 0%,100% { opacity: .18; transform: scale(.85); } 50% { opacity: .95; transform: scale(1.18); } }
-@keyframes rimBreath { 0%,100% { stroke-opacity: .55; } 50% { stroke-opacity: 1; } }
-@keyframes hushSoft { 0%,100% { opacity: .2; } 50% { opacity: .46; } }
+.shelf { opacity: .45; animation: shelfIn 9.4s cubic-bezier(.24,.72,.3,1) both; }
+@keyframes shelfIn { from { opacity: .2; transform: translateX(9px); } to { opacity: 1; transform: translateX(0); } }
+.tabglow { opacity: .4; animation: tabGlow 10.6s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes tabGlow { 0%,100% { opacity: .22; } 50% { opacity: .82; } }
+.lockpulse { opacity: .55; transform-box: fill-box; transform-origin: center; animation: lockPulse 8.2s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes lockPulse { 0%,100% { transform: scale(.94); opacity: .4; } 50% { transform: scale(1.08); opacity: .96; } }
+.routebeat { opacity: .6; animation: routeBeat 12s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes routeBeat { 0%,100% { opacity: .28; } 34% { opacity: .95; } 66% { opacity: .5; } }
+.slidewin { opacity: .5; transform-box: fill-box; transform-origin: center; animation: slideWin 11.4s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes slideWin { 0% { transform: translateX(0); opacity: .1; } 14% { opacity: .9; } 50% { transform: translateX(46px); opacity: .9; } 60%,100% { transform: translateX(46px); opacity: .1; } }
+.glow { opacity: .32; animation: glowSoft 13s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes glowSoft { 0%,100% { opacity: .16; } 50% { opacity: .5; } }
 @media (prefers-reduced-motion: reduce) {
-  .draw, .pkt, .ring, .twinkle, .twinkle-b, .rim, .hush, .hush-b { animation: none; }
-  .draw { stroke-dashoffset: 0; }
-  .pkt, .ring { opacity: 0; }
-  .twinkle, .twinkle-b { opacity: .45; transform: none; }
-  .rim { stroke-opacity: 1; }
-  .hush { opacity: .3; }
-  .hush-b { opacity: .26; }
+  .shelf, .tabglow, .lockpulse, .routebeat, .slidewin, .glow { animation: none; }
+  .shelf { opacity: 1; transform: none; }
+  .tabglow { opacity: .4; }
+  .lockpulse { opacity: .55; transform: none; }
+  .routebeat { opacity: .6; }
+  .slidewin { opacity: .5; transform: none; }
+  .glow { opacity: .32; }
 }
 </style>
 <defs>
-<marker id="p1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#3A6C5E"/></marker>
-<radialGradient id="hush" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#4E7093" stop-opacity="0.68"/><stop offset="58%" stop-color="#4E7093" stop-opacity="0.26"/><stop offset="100%" stop-color="#4E7093" stop-opacity="0"/></radialGradient>
-<radialGradient id="hushb" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#8F6326" stop-opacity="0.66"/><stop offset="58%" stop-color="#8F6326" stop-opacity="0.26"/><stop offset="100%" stop-color="#8F6326" stop-opacity="0"/></radialGradient>
+<linearGradient id="frame" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#875D21" stop-opacity="0.44"/><stop offset="52%" stop-color="#35695B" stop-opacity="0.3"/><stop offset="100%" stop-color="#4A6B8E" stop-opacity="0.44"/></linearGradient>
+<radialGradient id="vtA" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#875D21" stop-opacity="0.44"/><stop offset="58%" stop-color="#875D21" stop-opacity="0.18"/><stop offset="100%" stop-color="#875D21" stop-opacity="0"/></radialGradient>
+<radialGradient id="vtB" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#4A6B8E" stop-opacity="0.42"/><stop offset="58%" stop-color="#4A6B8E" stop-opacity="0.18"/><stop offset="100%" stop-color="#4A6B8E" stop-opacity="0"/></radialGradient>
+<radialGradient id="vtC" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#6E5591" stop-opacity="0.4"/><stop offset="58%" stop-color="#6E5591" stop-opacity="0.16"/><stop offset="100%" stop-color="#6E5591" stop-opacity="0"/></radialGradient>
 </defs>
-<rect x="1" y="1" width="638" height="638" rx="26" fill="#FBF7F2" stroke="#E4DCD2" stroke-width="2"/>
-<g class="hush"><ellipse cx="538" cy="62" rx="166" ry="76" fill="url(#hush)"/></g>
-<g class="hush-b"><ellipse cx="106" cy="592" rx="156" ry="66" fill="url(#hushb)"/></g>
-<g transform="translate(30 30) scale(0.78)" opacity="0.8" stroke="#4E7093" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 7.2 a2 2 0 0 1 2 -2 H9.4 l2 2.4 H19 a2 2 0 0 1 2 2 V17.6 a2 2 0 0 1 -2 2 H5.2 a2 2 0 0 1 -2 -2 z"/><path d="M8 13 H16"/></g>
-<text class="mono" x="58" y="50" font-size="14" letter-spacing="1.4" fill="#2F3634" fill-opacity="0.66">FOLDER DATA DAN MODE PORTABEL</text>
-<text x="44" y="106" font-size="32" font-weight="700" fill="#2F3634">Kunci tinggal di satu folder</text>
-<text x="44" y="136" font-size="16" fill="#2F3634" fill-opacity="0.78">Semua ingatan tinggal di folder data/ di samping binermu.</text>
-<circle class="twinkle" cx="556" cy="86" r="2.8" fill="#A85563"/>
-<circle class="twinkle-b" cx="586" cy="112" r="2.4" fill="#8F6326"/>
-<rect x="56" y="160" width="528" height="68" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="56" y="160" width="528" height="68" rx="16" fill="#4E7093" opacity="0.14"/>
-<g transform="translate(74 180) scale(1.1)" opacity="0.9" stroke="#4E7093" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.2 L12 3.8 L20 8.2 V16.4 L12 20.6 L4 16.4 z"/><path d="M4 8.2 L12 12.6 L20 8.2"/><path d="M12 12.6 V20.6"/></g>
-<text class="mono" x="118" y="190" font-size="19" fill="#4E7093">SitasiRS.exe</text>
-<text x="118" y="212" font-size="14.5" fill="#2F3634" fill-opacity="0.74">satu biner, tanpa installer dan tanpa layanan latar</text>
-<path class="draw" style="animation-delay:.16s" d="M320 234 V266" stroke="#3A6C5E" stroke-width="1.8" marker-end="url(#p1)"/>
-<g class="pkt" style="animation-delay:-1.4s"><circle cx="320" cy="238" r="4.2" fill="#3A6C5E"/></g>
-<g class="ring" style="animation-delay:-0.7s"><circle cx="320" cy="262" r="7" stroke="#3A6C5E" stroke-width="1.3" opacity="0.45"/></g>
-<rect class="rim" x="40" y="278" width="560" height="272" rx="20" fill="#EDF3EE" stroke="#3A6C5E" stroke-width="2"/>
-<rect x="56" y="302" width="252" height="52" rx="14" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="56" y="302" width="252" height="52" rx="14" fill="#A85563" opacity="0.14"/>
-<g transform="translate(70 314) scale(0.92)" opacity="0.92" stroke="#A85563" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.4" rx="7.4" ry="3"/><path d="M4.6 6.4 V17.4 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3 V6.4"/><path d="M4.6 12 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3"/></g>
-<text class="mono" x="104" y="326" font-size="16" fill="#A85563">library.sqlite</text>
-<text x="104" y="345" font-size="14" fill="#2F3634" fill-opacity="0.72">pustaka dan riwayat undo</text>
-<rect x="332" y="302" width="252" height="52" rx="14" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="332" y="302" width="252" height="52" rx="14" fill="#4E7093" opacity="0.14"/>
-<g transform="translate(346 314) scale(0.92)" opacity="0.92" stroke="#4E7093" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 7.2 a2 2 0 0 1 2 -2 H9.4 l2 2.4 H19 a2 2 0 0 1 2 2 V17.6 a2 2 0 0 1 -2 2 H5.2 a2 2 0 0 1 -2 -2 z"/><path d="M8 13 H16"/></g>
-<text class="mono" x="380" y="326" font-size="16" fill="#4E7093">pdfs/</text>
-<text x="380" y="345" font-size="14" fill="#2F3634" fill-opacity="0.72">subfolder per tahun</text>
-<rect x="56" y="358" width="252" height="52" rx="14" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="56" y="358" width="252" height="52" rx="14" fill="#8F6326" opacity="0.14"/>
-<g transform="translate(70 370) scale(0.92)" opacity="0.92" stroke="#8F6326" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.4" width="14.8" height="10.6" rx="2.6"/><path d="M8.2 10.4 V7.4 a3.8 3.8 0 0 1 7.6 0 V8.4"/><path d="M12 14.2 V17.2"/></g>
-<text class="mono" x="104" y="382" font-size="16" fill="#8F6326">config.toml</text>
-<text x="104" y="401" font-size="14" fill="#2F3634" fill-opacity="0.72">kunci API terenkripsi</text>
-<rect x="332" y="358" width="252" height="52" rx="14" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="332" y="358" width="252" height="52" rx="14" fill="#4E7093" opacity="0.14"/>
-<g transform="translate(346 370) scale(0.92)" opacity="0.92" stroke="#4E7093" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.4" width="14.8" height="10.6" rx="2.6"/><path d="M8.2 10.4 V7.4 a3.8 3.8 0 0 1 7.6 0 V8.4"/><path d="M12 14.2 V17.2"/></g>
-<text class="mono" x="380" y="382" font-size="16" fill="#4E7093">instance.lock</text>
-<text x="380" y="401" font-size="14" fill="#2F3634" fill-opacity="0.72">penjaga satu instans</text>
-<rect x="56" y="414" width="252" height="52" rx="14" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="56" y="414" width="252" height="52" rx="14" fill="#3A6C5E" opacity="0.14"/>
-<g transform="translate(70 426) scale(0.92)" opacity="0.92" stroke="#3A6C5E" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 19.6 C4.4 12.4 9.6 5.6 19.4 4.2 C19 12.4 14.6 18.6 8.2 20"/><path d="M4 20.4 L11.4 13"/></g>
-<text class="mono" x="104" y="438" font-size="16" fill="#3A6C5E">csl_styles/</text>
-<text x="104" y="457" font-size="14" fill="#2F3634" fill-opacity="0.72">gaya sitasi pilihanmu</text>
-<rect x="332" y="414" width="252" height="52" rx="14" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="332" y="414" width="252" height="52" rx="14" fill="#A85563" opacity="0.14"/>
-<g transform="translate(346 426) scale(0.92)" opacity="0.92" stroke="#A85563" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M12 6.8 V13.2"/><path d="M12 16.6 V16.9"/></g>
-<text class="mono" x="380" y="438" font-size="16" fill="#A85563">retraction_watch/</text>
-<text x="380" y="457" font-size="14" fill="#2F3634" fill-opacity="0.72">data retraksi</text>
-<rect x="56" y="470" width="252" height="52" rx="14" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="56" y="470" width="252" height="52" rx="14" fill="#8F6326" opacity="0.14"/>
-<g transform="translate(70 482) scale(0.92)" opacity="0.92" stroke="#8F6326" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4.6" rx="1.6"/><path d="M5 8.6 V19 a2 2 0 0 0 2 2 H17 a2 2 0 0 0 2 -2 V8.6"/><path d="M10 12.4 H14"/></g>
-<text class="mono" x="104" y="494" font-size="16" fill="#8F6326">exports/</text>
-<text x="104" y="513" font-size="14" fill="#2F3634" fill-opacity="0.72">hasil ekspor</text>
-<rect x="332" y="470" width="252" height="52" rx="14" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="332" y="470" width="252" height="52" rx="14" fill="#3A6C5E" opacity="0.14"/>
-<g transform="translate(346 482) scale(0.92)" opacity="0.92" stroke="#3A6C5E" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5 h7 l5 5 V21.5 H6 z"/><path d="M13 2.5 V7.5 H18"/><path d="M9 12 H16"/><path d="M9 15.5 H16"/><path d="M9 19 H13"/></g>
-<text class="mono" x="380" y="494" font-size="16" fill="#3A6C5E">logs/</text>
-<text x="380" y="513" font-size="14" fill="#2F3634" fill-opacity="0.72">catatan aplikasi</text>
-<rect x="56" y="556" width="528" height="46" rx="12" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<rect x="56" y="556" width="528" height="46" rx="12" fill="#3A6C5E" opacity="0.12"/>
-<g transform="translate(72 568) scale(0.88)" opacity="0.92" stroke="#3A6C5E" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.4" width="14.8" height="10.6" rx="2.6"/><path d="M8.2 10.4 V7.4 a3.8 3.8 0 0 1 7.6 0 V8.4"/><path d="M12 14.2 V17.2"/></g>
-<text class="mono" x="106" y="584" font-size="15" fill="#3A6C5E">PORTABLE_MODE.txt</text>
-<text x="284" y="583" font-size="14" fill="#2F3634" fill-opacity="0.74">penanda folder ikut pindah</text></svg>
+<rect x="1" y="1" width="518" height="860" rx="24" fill="#FBF7F2" stroke="url(#frame)" stroke-width="2"/>
+<ellipse cx="420" cy="110" rx="150" ry="104" fill="url(#vtA)"/>
+<ellipse cx="90" cy="470" rx="140" ry="130" fill="url(#vtB)"/>
+<ellipse cx="430" cy="740" rx="150" ry="96" fill="url(#vtC)"/>
+<text class="mono" x="28" y="52" font-size="14.5" fill="#2F3634" fill-opacity="0.62" letter-spacing="1.4">ISI FOLDER DATA</text>
+<text class="mono" x="492" y="52" font-size="14.5" fill="#4A6B8E" fill-opacity="0.9" letter-spacing="1.2" text-anchor="end">05</text>
+<text x="28" y="90" font-size="30" font-weight="700" fill="#2F3634" letter-spacing="-0.8">Satu folder ikut pindah</text>
+<text x="28" y="118" font-size="16.5" fill="#2F3634" fill-opacity="0.76">Pustaka, PDF, pengaturan, dan catatan pemeriksaan</text>
+<text x="28" y="142" font-size="16.5" fill="#2F3634" fill-opacity="0.76">tinggal serumah dengan binernya.</text>
+<rect x="28" y="172" width="464" height="46" rx="14" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
+<g class="tabglow" style="animation-delay:-0s">
+<rect x="29.5" y="173.5" width="461" height="43" rx="13" fill="#35695B" opacity="0.1"/>
+</g>
+<rect x="40" y="182" width="26" height="26" rx="9" fill="#35695B" opacity="0.16"/>
+<g transform="translate(46 188) scale(0.58)" opacity="0.95" stroke="#35695B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.2 L12 3.8 L20 8.2 V16.4 L12 20.6 L4 16.4 z"/><path d="M4 8.2 L12 12.6 L20 8.2"/><path d="M12 12.6 V20.6"/></g>
+<text class="mono" x="76" y="201" font-size="15" fill="#35695B">PORTABLE_MODE.txt</text>
+<text x="254" y="201" font-size="15" fill="#2F3634" fill-opacity="0.74">data/ di samping .exe</text>
+<rect x="28" y="226" width="464" height="46" rx="14" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
+<g class="routebeat" style="animation-delay:-2.1s">
+<rect x="29.5" y="227.5" width="461" height="43" rx="13" fill="#4A6B8E" opacity="0.1"/>
+</g>
+<rect x="40" y="236" width="26" height="26" rx="9" fill="#4A6B8E" opacity="0.16"/>
+<g transform="translate(46 242) scale(0.58)" opacity="0.95" stroke="#4A6B8E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 7.2 a2 2 0 0 1 2 -2 H9.4 l2 2.4 H19 a2 2 0 0 1 2 2 V17.6 a2 2 0 0 1 -2 2 H5.2 a2 2 0 0 1 -2 -2 z"/><path d="M8 13 H16"/></g>
+<text class="mono" x="76" y="255" font-size="15" fill="#4A6B8E">mode bawaan</text>
+<text x="254" y="255" font-size="15" fill="#2F3634" fill-opacity="0.74">%LOCALAPPDATA%/SitasiRS</text>
+<rect x="28" y="280" width="464" height="46" rx="14" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
+<g class="tabglow" style="animation-delay:-4.2s">
+<rect x="29.5" y="281.5" width="461" height="43" rx="13" fill="#875D21" opacity="0.1"/>
+</g>
+<rect x="40" y="290" width="26" height="26" rx="9" fill="#875D21" opacity="0.16"/>
+<g transform="translate(46 296) scale(0.58)" opacity="0.95" stroke="#875D21" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 2.6 L5.6 13.4 H10.8 L9.8 21.4 L18.4 10.4 H12.8 z"/></g>
+<text class="mono" x="76" y="309" font-size="15" fill="#875D21">--data-dir</text>
+<text x="254" y="309" font-size="15" fill="#2F3634" fill-opacity="0.74">menang atas semua mode</text>
+<path d="M28 374 a12 12 0 0 1 12 -12 H176 l14 12 H476 a16 16 0 0 1 16 16 V735 a16 16 0 0 1 -16 16 H44 a16 16 0 0 1 -16 -16 z" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.6"/>
+<g class="tabglow">
+<path d="M30 396 V375 a11 11 0 0 1 11 -11 H176 l14 12 H196" stroke="#875D21" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.7"/>
+</g>
+<text class="mono" x="44" y="388" font-size="14" fill="#875D21" letter-spacing="1.2">FOLDER DATA</text>
+<g class="shelf" style="animation-delay:-0s">
+<rect x="39" y="406" width="215" height="60" rx="12" fill="#35695B" opacity="0.08"/>
+</g>
+<g transform="translate(49 420) scale(0.74)" opacity="0.95" stroke="#35695B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.4" rx="7.4" ry="3"/><path d="M4.6 6.4 V17.4 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3 V6.4"/><path d="M4.6 12 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3"/></g>
+<text class="mono" x="79" y="429" font-size="15" fill="#2F3634" fill-opacity="0.92">library.sqlite</text>
+<text x="51" y="454" font-size="14" fill="#2F3634" fill-opacity="0.68">pustaka dan indeks FTS5</text>
+<g class="shelf" style="animation-delay:-1.05s">
+<rect x="266" y="406" width="215" height="60" rx="12" fill="#4A6B8E" opacity="0.08"/>
+</g>
+<g transform="translate(276 420) scale(0.74)" opacity="0.95" stroke="#4A6B8E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 7.2 a2 2 0 0 1 2 -2 H9.4 l2 2.4 H19 a2 2 0 0 1 2 2 V17.6 a2 2 0 0 1 -2 2 H5.2 a2 2 0 0 1 -2 -2 z"/><path d="M8 13 H16"/></g>
+<text class="mono" x="306" y="429" font-size="15" fill="#2F3634" fill-opacity="0.92">pdfs/</text>
+<text x="278" y="454" font-size="14" fill="#2F3634" fill-opacity="0.68">per tahun, relatif</text>
+<g class="shelf" style="animation-delay:-2.1s">
+<rect x="39" y="475" width="215" height="60" rx="12" fill="#6E5591" opacity="0.08"/>
+</g>
+<g transform="translate(49 489) scale(0.74)" opacity="0.95" stroke="#6E5591" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 19.6 C4.4 12.4 9.6 5.6 19.4 4.2 C19 12.4 14.6 18.6 8.2 20"/><path d="M4 20.4 L11.4 13"/></g>
+<text class="mono" x="79" y="498" font-size="15" fill="#2F3634" fill-opacity="0.92">csl_styles/</text>
+<text x="51" y="523" font-size="14" fill="#2F3634" fill-opacity="0.68">berkas gaya .csl</text>
+<g class="shelf" style="animation-delay:-3.15s">
+<rect x="266" y="475" width="215" height="60" rx="12" fill="#875D21" opacity="0.08"/>
+</g>
+<g transform="translate(276 489) scale(0.74)" opacity="0.95" stroke="#875D21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M12 6.8 V13.2"/><path d="M12 16.6 V16.9"/></g>
+<text class="mono" x="306" y="498" font-size="15" fill="#2F3634" fill-opacity="0.92">retraction_watch/</text>
+<text x="278" y="523" font-size="14" fill="#2F3634" fill-opacity="0.68">sumber data retraksi</text>
+<g class="shelf" style="animation-delay:-4.2s">
+<rect x="39" y="544" width="215" height="60" rx="12" fill="#35695B" opacity="0.08"/>
+</g>
+<g transform="translate(49 558) scale(0.74)" opacity="0.95" stroke="#35695B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4 V15.4"/><path d="M7.4 11 L12 15.6 L16.6 11"/><path d="M4.6 19.4 H19.4"/></g>
+<text class="mono" x="79" y="567" font-size="15" fill="#2F3634" fill-opacity="0.92">exports/</text>
+<text x="51" y="592" font-size="14" fill="#2F3634" fill-opacity="0.68">BibTeX, RIS, JSON</text>
+<g class="shelf" style="animation-delay:-5.25s">
+<rect x="266" y="544" width="215" height="60" rx="12" fill="#4A6B8E" opacity="0.08"/>
+</g>
+<g transform="translate(276 558) scale(0.74)" opacity="0.95" stroke="#4A6B8E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6 L20.4 8 L12 12.4 L3.6 8 z"/><path d="M3.6 12.8 L12 17.2 L20.4 12.8"/><path d="M3.6 16.6 L12 21 L20.4 16.6"/></g>
+<text class="mono" x="306" y="567" font-size="15" fill="#2F3634" fill-opacity="0.92">cache/</text>
+<text x="278" y="592" font-size="14" fill="#2F3634" fill-opacity="0.68">metadata daring</text>
+<g class="shelf" style="animation-delay:-6.3s">
+<rect x="39" y="613" width="215" height="60" rx="12" fill="#875D21" opacity="0.08"/>
+</g>
+<g transform="translate(49 627) scale(0.74)" opacity="0.95" stroke="#875D21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.4" width="14.8" height="10.6" rx="2.6"/><path d="M8.2 10.4 V7.4 a3.8 3.8 0 0 1 7.6 0 V8.4"/><path d="M12 14.2 V17.2"/></g>
+<text class="mono" x="79" y="636" font-size="15" fill="#2F3634" fill-opacity="0.92">config.toml</text>
+<text x="51" y="661" font-size="14" fill="#2F3634" fill-opacity="0.68">0600, kunci DPAPI</text>
+<g class="shelf" style="animation-delay:-7.35s">
+<rect x="266" y="613" width="215" height="60" rx="12" fill="#6E5591" opacity="0.08"/>
+</g>
+<g transform="translate(276 627) scale(0.74)" opacity="0.95" stroke="#6E5591" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17.5" rx="2.5"/><path d="M9 4 V2.8 h6 V4"/><path d="M8.6 10.4 l1.5 1.5 l2.6 -2.9"/><path d="M8.6 15.8 l1.5 1.5 l2.6 -2.9"/><path d="M15 11.2 H16.6"/><path d="M15 16.6 H16.6"/></g>
+<text class="mono" x="306" y="636" font-size="15" fill="#2F3634" fill-opacity="0.92">logs/</text>
+<text x="278" y="661" font-size="14" fill="#2F3634" fill-opacity="0.68">catatan pemeriksaan</text>
+<rect x="39" y="687" width="442" height="46" rx="12" fill="#4A6B8E" opacity="0.08"/>
+<g class="slidewin"><circle cx="60" cy="710" r="4.6" fill="#4A6B8E"/></g>
+<g class="lockpulse"><circle cx="458" cy="710" r="9" fill="#875D21" opacity="0.16"/></g>
+<g transform="translate(448 700) scale(0.76)" opacity="0.95" stroke="#875D21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.4" width="14.8" height="10.6" rx="2.6"/><path d="M8.2 10.4 V7.4 a3.8 3.8 0 0 1 7.6 0 V8.4"/><path d="M12 14.2 V17.2"/></g>
+<text x="76" y="715" font-size="15" fill="#2F3634" fill-opacity="0.82">instance.lock menjaga satu instans</text>
+<g class="glow">
+<rect x="28" y="777" width="464" height="60" rx="14" fill="#35695B" opacity="0.06"/>
+</g>
+<text x="46" y="801" font-size="15.5" fill="#2F3634" fill-opacity="0.78">Di Unix, config.toml dan lock dibuat 0600.</text>
+<text x="46" y="823" font-size="15.5" fill="#2F3634" fill-opacity="0.78">Kunci API disimpan sebagai dpapi: lalu hex.</text></svg>
