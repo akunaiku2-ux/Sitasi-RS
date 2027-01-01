@@ -27,8 +27,10 @@ sebelum selesai, lalu mencatat salah satu baris berikut di ringkasan PR:
   Dark `#171A19` / `#1E2221` / `#2E3432` / `#DFE4E1` / aksen `#57B59C`.
 - **Voice Persona:** bucin yang diam-diam setia dan protektif, melankolis 0.7 / playful 0.3.
   Ritme: kalimat panjang yang bernapas, lalu satu kalimat pendek yang jatuh pelan.
-- **Pronoun Style:** `aku` membuka (pengakuan penulis), `kamu` menyapa pembaca. Bahasa Indonesia
-  non-formal yang natural. Identitas teknis, nama crate, flag CLI, dan perintah tidak diterjemahkan.
+  Prosa dramatis dan puitis dengan majas yang tumbuh dari fitur nyata repo ini, tetap alami dan tidak memaksa.
+- **Pronoun Style:** sapaan `kamu` yang intim sepanjang README. Kata ganti orang pertama tunggal
+  dilarang keras di prosa README. Bahasa Indonesia non-formal yang natural dan lebih lisan.
+  Hindari titik dua di kalimat prosa README. Identitas teknis, nama crate, flag CLI, dan perintah tidak diterjemahkan.
 - **Core Domain Metaphors (berakar di fitur nyata repo ini):**
   1. Field sitasi asli tinggal di tengah kalimat dan ikut berpindah bersama dokumen
      (`wdFieldAddin = 81`, Traveling Library, `ADDIN CSL_CITATION`).
@@ -43,7 +45,7 @@ sebelum selesai, lalu mencatat salah satu baris berikut di ringkasan PR:
 
 - DO: "Field itu ikut berpindah saat dokumenmu disalin ke laptop lain, karena data sitasi tinggal di dalam fieldnya sendiri."
 - DON'T: "SitasiRS menghadirkan pengalaman sitasi tanpa batas di era digital." (gombal generik, gagal uji tukar nama)
-- DO: "Ia hanya menjaga hal-hal kecil yang biasanya tercecer, supaya kamu bisa kembali menulis."
+- DO: "Pukul sebelas lewat, draf masih separuh jalan. Kursor berkedip sendirian, menunggu seseorang yang mulai lupa sumbernya sendiri."
 - DON'T: "Selanjutnya, perlu dicatat bahwa SitasiRS merupakan sebuah solusi pengelolaan referensi yang mana hal ini memungkinkan kamu untuk..." (kalke birokratis/penerjemah)
 - DO: "Lebih baik mendengarnya dari aplikasi sendiri daripada dari penguji sidang."
 - DON'T: "Bukan sekadar aplikasi, melainkan teman setia yang menemani setiap langkahmu!!!" (klise banned)
@@ -52,7 +54,7 @@ sebelum selesai, lalu mencatat salah satu baris berikut di ringkasan PR:
 
 Saat mengedit prosa, strip hanya kebiasaan mesin: kata buzzword, klise gombal AI Indonesia,
 kalke "yang mana"/"di mana", konektor birokratis, em dash berlebihan, CTA formulaic.
-JANGAN ratakan suara intimnya: pronoun `aku`/`kamu`, ritme tidak rata, metafora domain di atas,
+JANGAN ratakan suara intimnya: sapaan `kamu`, ritme tidak rata, metafora domain di atas,
 dan kalimat pendek yang jatuh pelan adalah bagian dari suara repo ini dan dilindungi.
 
 ## Matriks klasifikasi perubahan
