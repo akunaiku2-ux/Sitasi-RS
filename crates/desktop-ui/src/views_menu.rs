@@ -1737,6 +1737,39 @@ impl SitasiRsApp {
         });
     }
 
+    /// Strip progres kerja panjang di bawah toolbar (audit `U-P1-04`).
+    ///
+    /// Antrean impor PDF ditampilkan sebagai bilah "n/total" yang dapat dibatalkan; pekerjaan
+    /// tak terukur (lookup/verifikasi massal, sinkronisasi Word) memakai indikator putar.
+    pub(crate) fn ui_progress_strip(&mut self, ui: &mut egui::Ui) {
+        let lang = self.cfg.language;
+        let pal = palette_for(self.cfg.theme);
+        let total_pdf = self.pdf_import_done
+            + self.pdf_import_queue.len()
+            + usize::from(self.pdf_analyze_in_flight);
+        if total_pdf > 0 {
+            let batal = tr(lang, "Batalkan antrean").to_string();
+            let diklik = crate::widgets::progress_row(
+                ui,
+                &pal,
+                self.pdf_import_done,
+                Some(total_pdf),
+                tr(lang, "Impor PDF"),
+                Some(&batal),
+            );
+            if diklik {
+                self.pdf_import_queue.clear();
+                self.pdf_import_done = 0;
+                self.status_message = tr(lang, "Antrean impor PDF dibatalkan.").to_string();
+            }
+        } else if self.worker.pending > 0 {
+            let label = format!("{} ({})", tr(lang, "Mencari metadata…"), self.worker.pending);
+            crate::widgets::progress_row(ui, &pal, 0, None, &label, None);
+        } else {
+            crate::widgets::progress_row(ui, &pal, 0, None, tr(lang, "Sinkronisasi Word…"), None);
+        }
+    }
+
     pub(crate) fn ui_status_bar(&mut self, ui: &mut egui::Ui) {
         let lang = self.cfg.language;
         let pal = palette_for(self.cfg.theme);

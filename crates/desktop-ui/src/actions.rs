@@ -580,6 +580,10 @@ impl SitasiRsApp {
     }
 
     pub(crate) fn enqueue_pdf_paths(&mut self, paths: &[PathBuf]) {
+        // Batch baru: hitungan progres dimulai dari nol (audit U-P1-04).
+        if self.pdf_import_queue.is_empty() && !self.pdf_analyze_in_flight {
+            self.pdf_import_done = 0;
+        }
         let mut added = 0_usize;
         for p in paths {
             if !is_pdf_path(p) {

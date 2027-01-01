@@ -25,10 +25,10 @@
 | | P0 | P1 | P2 | P3 | P4 | P5 | Total |
 |---|---|---|---|---|---|---|---|
 | Total temuan | 7 | 13 | 31 | 18 | 16 | 6 | **91** |
-| ✅ Selesai (CI hijau) | 7 | 10 | 30 | 17 | 16 | 4 | **84** |
+| ✅ Selesai (CI hijau) | 7 | 11 | 30 | 17 | 16 | 4 | **85** |
 | 🔄 Dikerjakan (menunggu CI) | 0 | 1 | 0 | 0 | 0 | 0 | **1** |
 | ⛔ Tertahan/ditunda (alasan dicatat) | 0 | 1 | 0 | 0 | 0 | 2 | **3** |
-| ⬜ Belum | 0 | 1 | 1 | 1 | 0 | 0 | **3** |
+| ⬜ Belum | 0 | 0 | 1 | 1 | 0 | 0 | **2** |
 
 > Angka di tabel ini **wajib** diperbarui setiap akhir tahap. Sumber kebenaran adalah tabel per-temuan di bawah.
 
@@ -75,9 +75,9 @@
 | `U-P1-01` | Kontras teks status gagal AA di baris hover | ✅ | T1 | Token `needs_review` Light `0x9C5D08→0x925707` (5,56/4,65), Sepia `0x915400→0x8C5100` (5,75/4,68); uji matriks `pasangan_token_teks_dan_latar_memenuhi_wcag_aa` |
 | `U-P1-02` | `build_rows_data()` membangun seluruh baris tiap frame | ✅ | T3 | `ensure_rows_cache()` + `RowsCacheKey` (revisi data, bahasa, tema, `compact_rows`) + `Arc<Vec<RowData>>`: daftar baris dibangun **hanya saat data berubah**, bukan tiap frame |
 | `U-P1-03` | Undo massal hanya memulihkan 1 item | ✅ | T1 | `trash_references()` / `restore_references()` = satu entri undo; `actions.rs` memakai API batch; uji `trash_references_massal_dipulihkan_dengan_satu_undo`, `restore_references_massal_juga_satu_entri_undo`, `undo_depth()` |
-| `U-P1-04` | Nol indikator progres/spinner | ⬜ | T3 | Rencana: `progress_row()` + pasang pada impor PDF, lookup massal, sync Word, backup |
+| `U-P1-04` | Nol indikator progres/spinner | 🔄 | T18 | `widgets::progress_row()` (bilah 4 px + teks "n/total" + tombol batal, atau indikator putar bila tak terukur) dipasang sebagai **strip progres** di bawah toolbar: antrean impor PDF menampilkan `n/total` yang dapat dibatalkan (`pdf_import_done`), lookup/verifikasi massal dan sinkronisasi Word memakai indikator putar. Uji `strip_progres_tampil_saat_ada_pekerjaan_panjang` |
 | `U-P1-05` | Pil status/judul/sidebar tetap Indonesia di mode EN | ✅ | T1 | `views_center` (pil status, chip filter, judul panel), `views_menu` (title bar, status bar), `views_left` (4 header seksi, 5 baris nav, footer), `views_right` (Retraksi) kini lewat `tr()`; kunci baru `Pustaka`, `Retraksi` |
-| `U-P1-06` | Tanpa cincin fokus & pohon aksesibilitas | 🔄 | T3/T17 | `paint_focus_ring()` (2 px `pal.accent`) kini dipasang di **seluruh** kontrol custom: `icon_tool_button`, `label_tool_button`, `tab_button`, `segmented_choice`, `section_header`, `tree_row`, `menu_item_tip`, `dialog_header`, `rail_button`, serta 3 tombol kendali jendela. Setiap kontrol itu juga memanggil `Response::widget_info` (`WidgetInfo::labeled`/`::selected`) sehingga pohon aksesibilitas berisi label — bukan kanvas kosong. Dikunci penjaga `setiap_kontrol_custom_punya_cincin_fokus_dan_label_aksesibilitas` + uji jangkauan `Tab` |
+| `U-P1-06` | Tanpa cincin fokus & pohon aksesibilitas | ✅ | T3/T17 | `paint_focus_ring()` (2 px `pal.accent`) kini dipasang di **seluruh** kontrol custom: `icon_tool_button`, `label_tool_button`, `tab_button`, `segmented_choice`, `section_header`, `tree_row`, `menu_item_tip`, `dialog_header`, `rail_button`, serta 3 tombol kendali jendela. Setiap kontrol itu juga memanggil `Response::widget_info` (`WidgetInfo::labeled`/`::selected`) sehingga pohon aksesibilitas berisi label — bukan kanvas kosong. Dikunci penjaga `setiap_kontrol_custom_punya_cincin_fokus_dan_label_aksesibilitas` + uji jangkauan `Tab`. Hijau di CI (`03380ab`, run `53122138227`) |
 | `U-P1-07` | Dialog tidak memblokir input latar | ✅ | T3 | `Area` `sitasi_modal_backdrop` (Order::Middle, `from_black_alpha(48)`) menutup seluruh viewport dengan rect penangkap klik saat `any_modal_open()`, sehingga klik di luar dialog tidak mengenai tabel di belakangnya |
 | `U-P1-08` | Badge status 10,3 px + kontras rendah | ✅ | T3 | Badge kartu & label tabel naik ke 11,5 px; warna teks status memakai token `needs_review` yang kini lolos AA (uji matriks `theme.rs`) |
 
@@ -182,7 +182,8 @@
 | T12 | `c7c0ebb` → `a5191f4` | modul `msgs` (30 pesan `id`/`en`), tabel adaptif, label formulir kanan | ❌ `c7c0ebb` (tipe `u32`, 10 diff fmt) → ❌ `7a4f3ba` (needless_borrow) → ✅ **hijau** pada `a5191f4` (run `53112440008`) |
 | T13 | `8343203` | katalog CSL, autostart, glosarium, label seksi, ikon centang, pintasan tab, konfirmasi draf | ✅ **hijau** pada `8343203` (run `53114163422`) |
 | T15 | `5f6678b` → `8e2bc27` | `U-P2-01` (Quick Add tetap terbuka, status proses & galat inline) + `A-P4-10` (desktop-ui build & test di Linux, advisory terverifikasi check run) | ❌ `5f6678b` (4 rustfmt + uji butuh 2 frame) → ✅ `8e2bc27`: `build-and-test-windows` **hijau**, advisory build/test desktop-ui Linux **hijau**, tetapi gate `test-core-ubuntu` merah karena uji `tolok_ukur_10k_referensi` pada runner sibuk (dilonggarkan di T16) |
-| T17 | (berjalan) | `U-P1-06`: label aksesibilitas (`widget_info`) + cincin fokus di seluruh kontrol custom, termasuk title bar & rail | ⏳ |
+| T18 | (berjalan) | `U-P1-04`: `progress_row()` + strip progres (antrean PDF `n/total` + batal, spinner lookup/sync) | ⏳ |
+| T17 | `6da7c68` → `03380ab` | `U-P1-06`: label aksesibilitas (`widget_info`) + cincin fokus di seluruh kontrol custom, termasuk title bar & rail | ❌ `6da7c68` (kurung kurawal modul tes) → ❌ `0d83cdb` (fmt + `WidgetType` deprecated) → ❌ `431ea89` (fmt ×3 + pemindai generik) → ✅ **hijau** pada `03380ab` (run `53122138227`) |
 | T16 | `249c310` | anggaran tolok ukur 10k dilonggarkan ke orde besaran + durasi dicetak; nama check run diagnostik dibuat unik per run | ✅ **hijau** pada `249c310` (run `53120129743`) |
 | T14 | `7e989f4` → `34362c9` | uji penjaga P4: target ketuk (`MIN_HIT`), mode EN berasersi, blokir modal dua fase, jangkauan Tab, anggaran frame, Empty Trash + PDF bersama, tolok ukur 10k (+ perbaikan O(N²) FTS), desktop-ui advisory di Ubuntu | ❌ `7e989f4` (2 uji storage + rustfmt) → ❌ `885cc14` (E0425/E0308) → ❌ `d25f76d` (2 lint clippy + posisi label) → ✅ **hijau** pada `34362c9` (run `53116802370`) |
 | T10 | `013e591` → `0195e6c` | hitungan sidebar satu query, undo persisten, migrasi v2, `MAX_PATH` UTF-16, jalur cepat hotkey, smart filter → SQL, timeout COM, terima-semua satu transaksi, alasan jeda antrean | ❌ `013e591` (`SidebarCounts` tak terimpor) → ❌ `67bbcc7` (`BTreeMap` vs `HashMap`) → ✅ **hijau** pada `0195e6c` (run `53109329082`) |

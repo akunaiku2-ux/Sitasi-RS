@@ -152,6 +152,9 @@ pub struct SitasiRsApp {
     pub(crate) quick_add_error: Option<String>,
     pub(crate) pdf_import_queue: VecDeque<PathBuf>,
     pub(crate) pdf_analyze_in_flight: bool,
+    /// Berapa berkas dari antrean impor PDF yang sudah selesai dianalisis pada batch ini
+    /// (audit `U-P1-04`: progres harus terlihat sebagai angka, bukan hanya titik berwarna).
+    pub(crate) pdf_import_done: usize,
     /// Apakah alasan jeda antrean impor sudah dilaporkan (audit `U-P2-12`).
     pub(crate) pdf_queue_pause_reported: bool,
     pub(crate) preview_layout_note: String,
@@ -364,6 +367,7 @@ impl SitasiRsApp {
             quick_add_error: None,
             pdf_import_queue: VecDeque::new(),
             pdf_analyze_in_flight: false,
+            pdf_import_done: 0,
             pdf_queue_pause_reported: false,
             preview_layout_note: String::new(),
             confirm_perm_delete_ids: Vec::new(),
@@ -562,6 +566,14 @@ impl SitasiRsApp {
         if self.selected_id != next_primary {
             self.select_reference(next_primary);
         }
+    }
+
+    /// Apakah ada pekerjaan panjang yang perlu indikator progres (audit `U-P1-04`).
+    pub(crate) fn ada_pekerjaan_panjang(&self) -> bool {
+        let total_pdf = self.pdf_import_done
+            + self.pdf_import_queue.len()
+            + usize::from(self.pdf_analyze_in_flight);
+        total_pdf > 0 || self.worker.pending > 0 || self.sync_in_flight
     }
 
     pub(crate) fn refresh_library_view(&mut self) {
@@ -1503,6 +1515,12 @@ impl SitasiRsApp {
                     note,
                 } => {
                     self.pdf_analyze_in_flight = false;
+                    // Progres antrean impor PDF (audit U-P1-04); batch baru dimulai lagi saat
+                    // antrean kosong sehingga strip progres tidak menggantung.
+                    self.pdf_import_done += 1;
+                    if self.pdf_import_queue.is_empty() {
+                        self.pdf_import_done = 0;
+                    }
                     self.verify.left_local = local_ref.clone();
                     self.verify.right_cand =
                         online_ref.clone().unwrap_or_else(|| local_ref.clone());
@@ -2212,6 +2230,23 @@ impl SitasiRsApp {
             .show(ui, |ui| {
                 self.ui_main_toolbar(ui);
             });
+
+        // Strip progres hanya muncul saat ada pekerjaan panjang, sehingga tidak memakan ruang
+        // ketika idle (audit U-P1-04).
+        if self.ada_pekerjaan_panjang() {
+            egui::Panel::top("sitasi_progress_strip")
+                .resizable(false)
+                .exact_size(26.0)
+                .frame(
+                    egui::Frame::NONE
+                        .fill(pal.bg_main)
+                        .stroke(egui::Stroke::new(1.0, pal.border))
+                        .inner_margin(egui::Margin::symmetric(12, 3)),
+                )
+                .show(ui, |ui| {
+                    self.ui_progress_strip(ui);
+                });
+        }
 
         let mut left_open = self.show_left_panel;
         let _ = egui::Panel::left("sitasi_left_nav")

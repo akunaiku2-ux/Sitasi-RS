@@ -3870,3 +3870,47 @@ fn quick_add_tetap_terbuka_selama_mencari_dan_saat_galat() {
     );
     assert!(app.quick_add_dialog_open, "galat tidak menutup dialog");
 }
+
+/// `U-P1-04` — pekerjaan panjang harus punya indikator progres yang terlihat (angka, bukan titik).
+#[test]
+fn strip_progres_tampil_saat_ada_pekerjaan_panjang() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("progress-strip");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+
+    // Idle: tidak ada strip progres, layar tetap bersih.
+    assert!(!app.ada_pekerjaan_panjang());
+    let _ = h.idle_frames(&mut app, 2);
+    let teks = h.frame_texts(&mut app);
+    assert!(
+        !teks.iter().any(|t| t.contains("Batalkan antrean")),
+        "strip progres tidak boleh muncul saat idle"
+    );
+
+    // Sedang mengimpor 1 dari 2 PDF: strip menampilkan pekerjaan, angka, dan tombol batal.
+    app.pdf_import_done = 1;
+    app.pdf_analyze_in_flight = true;
+    assert!(app.ada_pekerjaan_panjang());
+    let _ = h.idle_frames(&mut app, 2);
+    let teks = h.frame_texts(&mut app);
+    assert!(
+        teks.iter().any(|t| t.contains("1/2")),
+        "strip progres harus menampilkan angka n/total: {teks:?}"
+    );
+    assert!(
+        teks.iter().any(|t| t.contains("Batalkan antrean")),
+        "pekerjaan berjalan harus dapat dibatalkan dari strip: {teks:?}"
+    );
+
+    // Selesai: strip hilang lagi.
+    app.pdf_import_done = 0;
+    app.pdf_analyze_in_flight = false;
+    assert!(!app.ada_pekerjaan_panjang());
+    let _ = h.idle_frames(&mut app, 2);
+    let teks = h.frame_texts(&mut app);
+    assert!(
+        !teks.iter().any(|t| t.contains("Batalkan antrean")),
+        "strip progres harus hilang setelah pekerjaan selesai"
+    );
+}

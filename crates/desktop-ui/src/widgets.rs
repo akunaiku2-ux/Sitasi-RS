@@ -338,6 +338,63 @@ pub(crate) fn segmented_choice<T: Copy + PartialEq, L: AsRef<str>>(
     chosen
 }
 
+/// Bilah progres kerja panjang: teks "n/total", bilah 4 px, dan tombol batal opsional.
+///
+/// `total = None` dipakai untuk pekerjaan yang tidak terukur (lookup massal, sinkronisasi Word):
+/// bilah diganti indikator putar yang beranimasi sehingga terlihat aplikasi masih bekerja
+/// (audit `U-P1-04`).
+pub(crate) fn progress_row(
+    ui: &mut Ui,
+    pal: &AppPalette,
+    done: usize,
+    total: Option<usize>,
+    label: &str,
+    cancel: Option<&str>,
+) -> bool {
+    let mut dibatalkan = false;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
+        match total {
+            Some(t) => {
+                let lebar = (ui.available_width() - 190.0).max(120.0);
+                let (rect, resp) = ui.allocate_exact_size(Vec2::new(lebar, 18.0), Sense::hover());
+                let bar = Rect::from_min_size(
+                    Pos2::new(rect.left(), rect.center().y - 2.0),
+                    Vec2::new(rect.width(), 4.0),
+                );
+                ui.painter().rect_filled(bar, 2.0, pal.bg_sidebar);
+                let fraksi = if t == 0 {
+                    0.0
+                } else {
+                    (done as f32 / t as f32).clamp(0.0, 1.0)
+                };
+                if fraksi > 0.0 {
+                    let isi = Rect::from_min_size(bar.min, Vec2::new(bar.width() * fraksi, 4.0));
+                    ui.painter().rect_filled(isi, 2.0, pal.accent);
+                }
+                resp.on_hover_text(format!("{label}: {done}/{t}"));
+            }
+            None => {
+                ui.add(egui::Spinner::new().size(14.0));
+            }
+        }
+        ui.label(egui::RichText::new(label).size(11.5).color(pal.text_secondary));
+        if let Some(t) = total {
+            ui.label(
+                egui::RichText::new(format!("{done}/{t}"))
+                    .size(11.5)
+                    .color(pal.text_main),
+            );
+        }
+        if let Some(txt) = cancel
+            && ui.button(txt).clicked()
+        {
+            dibatalkan = true;
+        }
+    });
+    dibatalkan
+}
+
 /// Huruf besar untuk label seksi, dipusatkan di satu tempat (audit `U-P3-01`).
 ///
 /// `str::to_uppercase()` memakai pemetaan Unicode **default** yang salah untuk bahasa dengan
