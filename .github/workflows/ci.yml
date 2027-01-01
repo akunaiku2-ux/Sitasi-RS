@@ -9,6 +9,14 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# DESAIN DUA TINGKAT (audit A-P5-01) — bukan duplikasi yang bisa lolos diam-diam:
+#   1. Langkah "gate" (mis. `clippy ... -- -D warnings`, `cargo test --workspace`) menentukan hasil
+#      resmi; langkah ini memakai `continue-on-error: true` HANYA agar langkah diagnostik sesudahnya
+#      tetap berjalan dan mengunggah log.
+#   2. Langkah "keep-going" + "Enforce job gate" membandingkan `steps.<id>.outcome` (bukan
+#      `conclusion`) sehingga kegagalan bertopeng `continue-on-error` tetap memerahkan job.
+# Bukti empiris: run 53049714615 gagal tepat karena gate membaca outcome `clippy_win` = failure
+# padahal seluruh langkah tampak success — jadi tidak ada jalur lolos diam-diam.
 permissions:
   contents: read
   # Dipakai hanya saat CI gagal oleh langkah diagnostik (`if: failure()`) untuk menerbitkan ringkasan log

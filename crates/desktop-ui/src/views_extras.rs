@@ -179,6 +179,13 @@ impl SitasiRsApp {
                             egui::TextEdit::singleline(&mut self.new_collection_name)
                                 .desired_width(ui.available_width()),
                         );
+                        if self.new_collection_name.trim().is_empty() {
+                            crate::widgets::validation_hint(
+                                ui,
+                                &pal,
+                                tr(lang, "Nama koleksi wajib diisi."),
+                            );
+                        }
                         if ui.input(|i| i.key_pressed(Key::Enter))
                             && !self.new_collection_name.trim().is_empty()
                             && (te.has_focus() || ui.ctx().text_edit_focused())

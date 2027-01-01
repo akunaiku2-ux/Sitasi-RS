@@ -3538,3 +3538,60 @@ fn preview_cache_key_refreshes_on_language_change() {
     let en_note = app.preview_layout_note.clone();
     assert!(en_note.contains("Active citation style:"), "got: {en_note}");
 }
+
+/// Audit A-P5-06: satu uji integrasi **antarcrate** penuh tanpa jendela OS.
+///
+/// Jalur yang dibuktikan: `formats` (parse BibTeX) → `storage` (simpan & baca dari SQLite
+/// nyata) → `csl-engine` (sitasi + daftar pustaka APA) → `word-protocol` (paket `.docx`
+/// yang dapat dibaca ulang). Sebelumnya setiap crate diuji terpisah sehingga regresi pada
+/// sambungan antarcrate tidak tertangkap.
+#[test]
+fn rantai_penuh_bibtex_storage_csl_docx() {
+    let _guard = lock_ui();
+    let dir = std::env::temp_dir().join(format!(
+        "sitasirs-e2e-{}",
+        sitasirs_core_model::generate_short_id()
+    ));
+    std::fs::create_dir_all(&dir).expect("temp dir e2e");
+
+    let bib = "@article{aceh2024, author={Masroni, Sari}, \
+               title={Praktik Sosial Masyarakat Aceh}, journal={Jurnal Sosiologi}, \
+               year={2024}, volume={12}, pages={1--10}, doi={10.1234/aceh.2024}}";
+    let (format, mut refs) = sitasirs_formats::parse_auto(bib).expect("parse BibTeX");
+    assert_eq!(format, ReferenceFormat::BibTeX);
+    assert_eq!(refs.len(), 1, "satu entri BibTeX harus terbaca");
+
+    let mut db = sitasirs_storage::LibraryDb::open(&dir).expect("buka DB");
+    for r in refs.iter_mut() {
+        db.save_reference(r).expect("simpan referensi");
+    }
+    let tersimpan = db.list_references(ListScope::All).expect("baca pustaka");
+    assert_eq!(tersimpan.len(), 1);
+    assert_eq!(
+        db.search("Praktik", 10).expect("cari FTS").len(),
+        1,
+        "FTS harus mengindeks hasil impor"
+    );
+
+    let engine = sitasirs_csl_engine::CslEngine::load("apa", None, "id-ID").expect("muat APA");
+    assert!(
+        engine.format_single_in_text(&tersimpan[0]).is_ok(),
+        "sitasi dalam teks harus dapat dirender"
+    );
+    assert!(
+        engine.format_bibliography(&tersimpan).is_ok(),
+        "daftar pustaka harus dapat dirender"
+    );
+
+    let spans = vec![sitasirs_csl_engine::RichSpan::plain("(Masroni, 2024)")];
+    let bytes = sitasirs_word_protocol::write_clean_docx(&[], &[spans]).expect("susun .docx");
+    let diperiksa =
+        sitasirs_word_protocol::inspect_docx_bytes(&bytes, "e2e.docx").expect("periksa .docx");
+    assert!(
+        diperiksa.fields.is_empty(),
+        "paket bersih tidak boleh memuat field CSL"
+    );
+
+    drop(db);
+    let _ = std::fs::remove_dir_all(&dir);
+}

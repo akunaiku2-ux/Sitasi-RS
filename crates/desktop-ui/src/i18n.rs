@@ -21,6 +21,8 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Ditambahkan 7 Hari Terakhir" => "Added in Last 7 Days",
             "melebihi batas, dilewati:" => "over limit, skipped:",
             "Memproses…" => "Working…",
+            "Nama koleksi wajib diisi." => "Collection name is required.",
+            "Nama Smart Folder wajib diisi." => "Smart Folder name is required.",
             "Perbesaran antarmuka:" => "Interface zoom:",
             "Perbesaran antarmuka dikembalikan ke 100%." => "Interface zoom reset to 100%.",
             "berkas PDF dibersihkan." => "PDF files cleaned up.",

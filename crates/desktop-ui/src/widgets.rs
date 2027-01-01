@@ -57,6 +57,21 @@ pub(crate) fn ellipsize_text(p: &egui::Painter, text: &str, font: &FontId, max_w
 
 /// Baris menu kustom dengan ikon opsional di kiri, label, dan pintasan di kanan.
 /// Menutup menu induk secara otomatis saat diklik. Mengembalikan `true` saat diklik & aktif.
+/// Menampilkan pesan validasi inline di bawah isian yang belum lengkap.
+///
+/// Sebelumnya tombol aksi hanya "mati" tanpa penjelasan sehingga pengguna tidak tahu
+/// apa yang kurang (audit U-P2-15). Pesan memakai warna `needs_review` yang sudah lolos WCAG AA.
+pub(crate) fn validation_hint(ui: &mut Ui, pal: &AppPalette, msg: &str) {
+    if msg.trim().is_empty() {
+        return;
+    }
+    ui.label(
+        egui::RichText::new(msg)
+            .size(11.5)
+            .color(pal.needs_review),
+    );
+}
+
 /// Cincin fokus keyboard 2 px untuk widget yang dilukis manual.
 ///
 /// Tanpa ini pengguna keyboard-saja tidak dapat melihat di mana fokus berada

@@ -2978,6 +2978,13 @@ impl SitasiRsApp {
                     if te.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                         create_clicked = true;
                     }
+                    if self.smart_folder_name_input.trim().is_empty() {
+                        crate::widgets::validation_hint(
+                            ui,
+                            &pal,
+                            tr(lang, "Nama Smart Folder wajib diisi."),
+                        );
+                    }
 
                     ui.label(
                         egui::RichText::new(tr(lang, "Aturan Filter"))
