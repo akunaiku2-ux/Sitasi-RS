@@ -302,7 +302,7 @@ impl SitasiRsApp {
                     self.status_message = msgs::sitasi_disalin(
                         self.cfg.language,
                         refs.len(),
-                        &self.preview_kind_label(),
+                        self.preview_kind_label(),
                     );
                 }
                 Err(e) => {
