@@ -187,17 +187,15 @@ mod dpapi {
     }
 
     /// Menyalin `DATA_BLOB` keluaran ke `Vec<u8>` lalu membebaskan memorinya dengan `LocalFree`.
-    fn take_output(mut blob: DataBlob) -> Option<Vec<u8>> {
+    fn take_output(blob: DataBlob) -> Option<Vec<u8>> {
         if blob.pb_data.is_null() || blob.cb_data == 0 {
             return None;
         }
-        let out = unsafe { std::slice::from_raw_parts(blob.pb_data, blob.cb_data as usize) }
-            .to_vec();
+        let out =
+            unsafe { std::slice::from_raw_parts(blob.pb_data, blob.cb_data as usize) }.to_vec();
         unsafe {
             LocalFree(blob.pb_data as *mut c_void);
         }
-        blob.pb_data = ptr::null_mut();
-        blob.cb_data = 0;
         Some(out)
     }
 
@@ -308,7 +306,11 @@ mod tests {
             return;
         }
         let blob = lindungi("rahasia-uji-dpapi").expect("DPAPI harus tersedia di Windows");
-        assert_ne!(blob, b"rahasia-uji-dpapi".to_vec(), "blob harus terenkripsi");
+        assert_ne!(
+            blob,
+            b"rahasia-uji-dpapi".to_vec(),
+            "blob harus terenkripsi"
+        );
         assert_eq!(buka(&blob).as_deref(), Some("rahasia-uji-dpapi"));
         let tersimpan = simpan_secret("rahasia-uji-dpapi");
         assert!(tersimpan.starts_with(PREFIX));

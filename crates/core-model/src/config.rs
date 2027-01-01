@@ -337,7 +337,10 @@ mod tests {
                 !teks.contains("kunci-openalex-rahasia") && !teks.contains("kunci-s2-rahasia"),
                 "API key tidak boleh tertulis sebagai teks biasa: {teks}"
             );
-            assert!(teks.contains(crate::secret::PREFIX), "nilai harus berawalan DPAPI");
+            assert!(
+                teks.contains(crate::secret::PREFIX),
+                "nilai harus berawalan DPAPI"
+            );
         } else {
             // Non-Windows: tidak ada DPAPI tanpa dependensi tambahan; hanya izin berkas `0600`
             // yang melindungi. Perilaku ini sengaja diuji apa adanya, bukan diklaim setara.
