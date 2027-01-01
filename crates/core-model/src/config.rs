@@ -105,8 +105,21 @@ pub struct AppConfig {
     /// Email polite pool opsional dari Pengaturan (kosong = tidak dikirim ke server eksternal).
     pub polite_pool_email: String,
     /// API key opsional OpenAlex dari Pengaturan (kosong = tanpa API key).
+    ///
+    /// Ditulis ke `config.toml` dalam bentuk terenkripsi DPAPI (`dpapi:<hex>`) di Windows; bentuk
+    /// lama tanpa awalan tetap terbaca (lihat `secret`).
+    #[serde(
+        default,
+        serialize_with = "crate::secret::serialize_field",
+        deserialize_with = "crate::secret::deserialize_field"
+    )]
     pub openalex_api_key: String,
-    /// API key opsional Semantic Scholar dari Pengaturan.
+    /// API key opsional Semantic Scholar dari Pengaturan (perlakuan sama dengan `openalex_api_key`).
+    #[serde(
+        default,
+        serialize_with = "crate::secret::serialize_field",
+        deserialize_with = "crate::secret::deserialize_field"
+    )]
     pub semantic_scholar_api_key: String,
     /// Tema aktif (Light default).
     pub theme: Theme,
@@ -218,7 +231,15 @@ pub fn load_config(data_root: &Path) -> (AppConfig, Option<String>) {
     let path = data_root.join("config.toml");
     match fs::read_to_string(&path) {
         Ok(text) => match toml::from_str::<AppConfig>(&text) {
-            Ok(cfg) => (cfg, None),
+            Ok(cfg) => {
+                // `A-P1-04`: berkas lama menyimpan API key sebagai teks biasa. Bila DPAPI tersedia,
+                // tulis ulang sekali di sini sehingga kunci terenkripsi tanpa menunggu pengguna
+                // membuka Pengaturan. Kegagalan tulis diabaikan (mode baca-saja tetap berjalan).
+                if crate::secret::proteksi_tersedia() && crate::secret::ada_kunci_plaintext(&text) {
+                    let _ = save_config(data_root, &cfg);
+                }
+                (cfg, None)
+            }
             Err(err) => {
                 let msg = format!(
                     "Berkas config.toml memiliki format tidak sah ({err}). Pengaturan sementara dikembalikan ke nilai awal yang aman; perbaiki atau hapus {} bila ingin mengulang.",
@@ -293,6 +314,39 @@ mod tests {
             "API key tidak boleh muncul di ringkasan log"
         );
         assert!(!loaded.safe_log_summary().contains("researcher@example.com"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn api_key_tidak_tersimpan_sebagai_teks_biasa_bila_dpapi_tersedia() {
+        let dir = std::env::temp_dir().join(format!(
+            "sitasirs-cfg-secret-{}",
+            crate::generate_short_id()
+        ));
+        let layout = DataLayout::new(&dir);
+        layout.ensure_initialized().expect("init data dir");
+        let cfg = AppConfig {
+            openalex_api_key: "kunci-openalex-rahasia".to_string(),
+            semantic_scholar_api_key: "kunci-s2-rahasia".to_string(),
+            ..AppConfig::default()
+        };
+        save_config(&dir, &cfg).expect("simpan config");
+        let teks = fs::read_to_string(dir.join("config.toml")).expect("baca config.toml");
+        if crate::secret::proteksi_tersedia() {
+            assert!(
+                !teks.contains("kunci-openalex-rahasia") && !teks.contains("kunci-s2-rahasia"),
+                "API key tidak boleh tertulis sebagai teks biasa: {teks}"
+            );
+            assert!(teks.contains(crate::secret::PREFIX), "nilai harus berawalan DPAPI");
+        } else {
+            // Non-Windows: tidak ada DPAPI tanpa dependensi tambahan; hanya izin berkas `0600`
+            // yang melindungi. Perilaku ini sengaja diuji apa adanya, bukan diklaim setara.
+            assert!(teks.contains("kunci-openalex-rahasia"));
+        }
+        let (loaded, warn) = load_config(&dir);
+        assert!(warn.is_none());
+        assert_eq!(loaded.openalex_api_key, "kunci-openalex-rahasia");
+        assert_eq!(loaded.semantic_scholar_api_key, "kunci-s2-rahasia");
         let _ = fs::remove_dir_all(&dir);
     }
 
