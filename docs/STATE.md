@@ -22,6 +22,10 @@
 > dibangun + diuji di Ubuntu sebagai langkah **advisory** (non-gating); gate resmi tetap job
 > Windows — lihat `AUDIT_CHECKLIST.md` `A-P4-10`.
 >
+> **Quick Add (`U-P2-01`):** dialog tidak lagi menutup diri sebelum hasil tiba. Selama worker
+> mencari, dialog menampilkan status "Mencari metadata…" + tombol Batal dan isian tetap utuh;
+> galat jaringan/metadata tampil **di dalam** dialog; dialog hanya ditutup pada jalur sukses.
+>
 > **Status terbaru (`2026-12-25` — Rilis `v0.13.0`):** Rilis `v0.12.0` telah terbit (`64436c0`, release run [`51778658881`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/51778658881), SHA-256 `03bae4cb34ac8bb51f118339d3c00184f40ebfb530f001b44ed19f119537dfa8`). Pembaruan **`v0.13.0`** menuntaskan lokalisasi Bahasa Inggris pada *left sidebar*, *center empty state*/tooltip retraksi, *right inspector*, *Verify Metadata*, *Duplicate Merger*, *Pembaca PDF*, *Alat SitasiRS*, dan *auto-sync* (**717 kunci unik**). **Audit menyeluruh (91 temuan, `AUDIT_REPORT.md`)** diremediasi bertahap; status per temuan dan bukti CI ada di `AUDIT_CHECKLIST.md`.
 >
 > | Area (`v0.10.0`) | Status | Catatan |

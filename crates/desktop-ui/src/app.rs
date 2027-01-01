@@ -143,6 +143,13 @@ pub struct SitasiRsApp {
     pub(crate) about_open: bool,
     pub(crate) shortcuts_open: bool,
     pub(crate) quick_add_target_col: Option<String>,
+    /// Permintaan Quick Add masih berjalan di worker (audit `U-P2-01`).
+    ///
+    /// Selama bernilai `true`, dialog **tetap terbuka**, kolom isian **tidak** dikosongkan, dan
+    /// tombol utama diganti indikator putar + tombol Batal sehingga pengguna melihat prosesnya.
+    pub(crate) quick_add_busy: bool,
+    /// Galat Quick Add terakhir yang ditampilkan **di dalam dialog** (bukan hanya status bar).
+    pub(crate) quick_add_error: Option<String>,
     pub(crate) pdf_import_queue: VecDeque<PathBuf>,
     pub(crate) pdf_analyze_in_flight: bool,
     /// Apakah alasan jeda antrean impor sudah dilaporkan (audit `U-P2-12`).
@@ -353,6 +360,8 @@ impl SitasiRsApp {
             about_open: false,
             shortcuts_open: false,
             quick_add_target_col: None,
+            quick_add_busy: false,
+            quick_add_error: None,
             pdf_import_queue: VecDeque::new(),
             pdf_analyze_in_flight: false,
             pdf_queue_pause_reported: false,
@@ -1115,18 +1124,30 @@ impl SitasiRsApp {
         });
     }
 
+    /// Mengirim permintaan metadata ke worker **tanpa** menutup dialog (audit `U-P2-01`).
+    ///
+    /// Perilaku lama menghapus isian dan menutup dialog segera setelah mengirim job, sehingga
+    /// kegagalan jaringan 2–30 detik kemudian hanya terlihat sebagai toast yang mudah terlewat dan
+    /// pengguna harus mengetik ulang. Sekarang dialog tetap terbuka dengan status "Mencari…" dan
+    /// pesan galat tampil di dalamnya; dialog baru ditutup ketika hasilnya sukses.
     pub(crate) fn submit_quick_add(&mut self) {
         let q = self.quick_add_input.trim().to_string();
         if q.is_empty() {
-            self.status_message = tr(self.cfg.language, "Ketik DOI, PMID, ISBN, arXiv ID, atau judul di kolom 'Tambah DOI/PMID/ISBN/URL' lalu tekan Tambah.")
-                .to_string();
+            let pesan = tr(self.cfg.language, "Isi DOI/PMID/ISBN/URL atau judul dulu.");
+            self.quick_add_error = Some(pesan.to_string());
+            self.status_message =
+                tr(self.cfg.language, "Ketik DOI, PMID, ISBN, arXiv ID, atau judul di kolom 'Tambah DOI/PMID/ISBN/URL' lalu tekan Tambah.")
+                    .to_string();
             return;
         }
-        self.quick_add_input.clear();
+        if self.quick_add_busy {
+            return;
+        }
+        self.quick_add_busy = true;
+        self.quick_add_error = None;
         if self.quick_add_target_col.is_none() {
             self.quick_add_target_col = self.target_collection_for_insert();
         }
-        self.quick_add_dialog_open = false;
         self.status_message = msgs::ambil_metadata(self.cfg.language, &q);
         self.worker.submit(WorkerJob::LookupAdd {
             query: q,
@@ -1356,103 +1377,117 @@ impl SitasiRsApp {
                     result,
                     pdf_file,
                     oa_note,
-                } => match result {
-                    Ok(items) if items.len() == 1 => {
-                        let target_cid = self.quick_add_target_col.take();
-                        let mut r = items[0].clone();
-                        let existing_id = if !r.doi.trim().is_empty() {
-                            self.db
-                                .list_by_exact_doi(&r.doi)
-                                .ok()
-                                .and_then(|v| v.into_iter().next().map(|x| x.id))
-                        } else {
-                            None
-                        };
-                        let final_id = if let Some(eid) = existing_id {
-                            self.status_message = msgs::doi_sudah_ada(self.cfg.language, &query);
-                            eid
-                        } else {
-                            match self.db.save_reference(&mut r) {
-                                Ok(()) => r.id.clone(),
-                                Err(e) => {
-                                    self.status_message = format!(
-                                        "{} {e}",
-                                        tr(self.cfg.language, "Gagal menyimpan metadata:")
-                                    );
-                                    continue;
+                } => {
+                    self.quick_add_busy = false;
+                    match result {
+                        Ok(items) if items.len() == 1 => {
+                            let target_cid = self.quick_add_target_col.take();
+                            let mut r = items[0].clone();
+                            let existing_id = if !r.doi.trim().is_empty() {
+                                self.db
+                                    .list_by_exact_doi(&r.doi)
+                                    .ok()
+                                    .and_then(|v| v.into_iter().next().map(|x| x.id))
+                            } else {
+                                None
+                            };
+                            let final_id = if let Some(eid) = existing_id {
+                                self.status_message = msgs::doi_sudah_ada(self.cfg.language, &query);
+                                eid
+                            } else {
+                                match self.db.save_reference(&mut r) {
+                                    Ok(()) => r.id.clone(),
+                                    Err(e) => {
+                                        self.status_message = format!(
+                                            "{} {e}",
+                                            tr(self.cfg.language, "Gagal menyimpan metadata:")
+                                        );
+                                        continue;
+                                    }
+                                }
+                            };
+                            if let Some(cid) = &target_cid {
+                                if let Err(e) = self.db.add_to_collections(
+                                    std::slice::from_ref(&final_id),
+                                    std::slice::from_ref(cid),
+                                ) {
+                                    self.status_message
+                                        .push_str(&msgs::gagal_masuk_koleksi_akhir(
+                                            self.cfg.language,
+                                            &e.to_string(),
+                                        ));
                                 }
                             }
-                        };
-                        if let Some(cid) = &target_cid {
-                            if let Err(e) = self.db.add_to_collections(
-                                std::slice::from_ref(&final_id),
-                                std::slice::from_ref(cid),
-                            ) {
-                                self.status_message
-                                    .push_str(&msgs::gagal_masuk_koleksi_akhir(
-                                        self.cfg.language,
-                                        &e.to_string(),
-                                    ));
-                            }
-                        }
-                        if let Some(pf) = pdf_file {
-                            if let Ok(att) = self.db.attach_pdf_from_disk(
-                                &final_id,
-                                &pf,
-                                self.cfg.pdf_subfolder_by_year,
-                                None,
-                                false,
-                            ) {
-                                if self.cfg.auto_rename_pdf {
-                                    if let Ok(Some(r_pdf)) = self.db.get_reference(&final_id) {
-                                        if let Err(e) = self.rename_pdf_attachment(&att, &r_pdf) {
-                                            self.status_message.push_str(&msgs::gagal_renama_pdf(
-                                                self.cfg.language,
-                                                &e.to_string(),
-                                            ));
+                            if let Some(pf) = pdf_file {
+                                if let Ok(att) = self.db.attach_pdf_from_disk(
+                                    &final_id,
+                                    &pf,
+                                    self.cfg.pdf_subfolder_by_year,
+                                    None,
+                                    false,
+                                ) {
+                                    if self.cfg.auto_rename_pdf {
+                                        if let Ok(Some(r_pdf)) = self.db.get_reference(&final_id) {
+                                            if let Err(e) = self.rename_pdf_attachment(&att, &r_pdf) {
+                                                self.status_message.push_str(&msgs::gagal_renama_pdf(
+                                                    self.cfg.language,
+                                                    &e.to_string(),
+                                                ));
+                                            }
                                         }
                                     }
                                 }
                             }
+                            if !oa_note.is_empty() {
+                                self.status_message.push(' ');
+                                self.status_message.push_str(&oa_note);
+                            }
+                            self.reveal_added_item(&final_id, target_cid);
+                            // Sukses = satu-satunya jalur yang menutup dialog & membersihkan isian.
+                            self.quick_add_input.clear();
+                            self.quick_add_error = None;
+                            self.quick_add_dialog_open = false;
                         }
-                        if !oa_note.is_empty() {
-                            self.status_message.push(' ');
-                            self.status_message.push_str(&oa_note);
+                        Ok(items) if !items.is_empty() => {
+                            // Kandidat hasil pencarian judul: tampilkan dialog side-by-side agar user memilih.
+                            self.verify.left_local = items[0].clone();
+                            self.verify.right_cand = items[0].clone();
+                            self.verify.candidates = items;
+                            self.verify.cand_index = 0;
+                            self.verify.source_pdf = pdf_file;
+                            self.verify.attach_pdf_after = self.verify.source_pdf.is_some();
+                            self.verify.page_count = 0;
+                            self.verify.is_scanned = false;
+                            self.verify.is_new_item = true;
+                            self.verify.pdf_tex = None;
+                            self.verify.tex_attempted = true;
+                            self.verify.note = format!(
+                                "{oa_note} Hasil pencarian untuk '{query}' — pilih kandidat yang tepat pada bagian kandidat online, lalu simpan."
+                            );
+                            self.verify.choices = crate::state::FieldChoices::all_right();
+                            self.verify.open = true;
+                            self.quick_add_input.clear();
+                            self.quick_add_error = None;
+                            self.quick_add_dialog_open = false;
                         }
-                        self.reveal_added_item(&final_id, target_cid);
-                    }
-                    Ok(items) if !items.is_empty() => {
-                        // Kandidat hasil pencarian judul: tampilkan dialog side-by-side agar user memilih.
-                        self.verify.left_local = items[0].clone();
-                        self.verify.right_cand = items[0].clone();
-                        self.verify.candidates = items;
-                        self.verify.cand_index = 0;
-                        self.verify.source_pdf = pdf_file;
-                        self.verify.attach_pdf_after = self.verify.source_pdf.is_some();
-                        self.verify.page_count = 0;
-                        self.verify.is_scanned = false;
-                        self.verify.is_new_item = true;
-                        self.verify.pdf_tex = None;
-                        self.verify.tex_attempted = true;
-                        self.verify.note = format!(
-                            "{oa_note} Hasil pencarian untuk '{query}' — pilih kandidat yang tepat pada bagian kandidat online, lalu simpan."
-                        );
-                        self.verify.choices = crate::state::FieldChoices::all_right();
-                        self.verify.open = true;
-                    }
-                    Ok(_) => {
-                        self.quick_add_target_col = None;
-                        self.status_message = format!(
-                            "{} '{query}'.",
-                            tr(self.cfg.language, "Tidak ada hasil untuk:")
-                        );
-                    }
-                    Err(msg) => {
-                        self.quick_add_target_col = None;
-                        self.status_message = format!(
-                            "{} '{query}': {msg}",
-                            tr(self.cfg.language, "Pencarian gagal:")
-                        );
+                        Ok(_) => {
+                            self.quick_add_target_col = None;
+                            let pesan = format!(
+                                "{} '{query}'.",
+                                tr(self.cfg.language, "Tidak ada hasil untuk:")
+                            );
+                            self.quick_add_error = Some(pesan.clone());
+                            self.status_message = pesan;
+                        }
+                        Err(msg) => {
+                            self.quick_add_target_col = None;
+                            let pesan = format!(
+                                "{} '{query}': {msg}",
+                                tr(self.cfg.language, "Pencarian gagal:")
+                            );
+                            self.quick_add_error = Some(pesan.clone());
+                            self.status_message = pesan;
+                        }
                     }
                 },
                 WorkerEvent::PdfAnalyzed {

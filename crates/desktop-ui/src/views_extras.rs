@@ -27,7 +27,7 @@ impl SitasiRsApp {
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-            .fixed_size(egui::vec2(490.0, 225.0))
+            .fixed_size(egui::vec2(490.0, 268.0))
             .frame(crate::widgets::modal_window_frame(&pal))
             .show(ctx, |ui| {
                 crate::widgets::dialog_header(
@@ -61,10 +61,33 @@ impl SitasiRsApp {
                         input.request_focus();
                         self.focus_quick_add_requested = false;
                     }
+                    let busy = self.quick_add_busy;
                     let enter_pressed =
                         ui.input(|i| i.key_pressed(Key::Enter)) && input.has_focus();
-                    if enter_pressed && !self.quick_add_input.trim().is_empty() {
+                    if enter_pressed && !busy && !self.quick_add_input.trim().is_empty() {
                         do_submit = true;
+                    }
+
+                    // Status di dalam dialog (audit U-P2-01): proses terlihat di tempat, dan
+                    // pesan galat tetap bersama isian pengguna.
+                    if busy {
+                        ui.add_space(6.0);
+                        ui.horizontal(|ui| {
+                            ui.add(egui::Spinner::new().size(14.0));
+                            ui.label(
+                                RichText::new(tr(lang, "Mencari metadata…"))
+                                    .size(12.0)
+                                    .color(pal.text_secondary),
+                            );
+                        });
+                    } else if let Some(err) = self.quick_add_error.clone() {
+                        ui.add_space(6.0);
+                        ui.label(
+                            RichText::new(err)
+                                .size(11.5)
+                                .color(pal.unresolved)
+                                .strong(),
+                        );
                     }
 
                     ui.add_space(8.0);
@@ -115,7 +138,7 @@ impl SitasiRsApp {
                     ui.add_space(10.0);
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
-                        let can = !self.quick_add_input.trim().is_empty();
+                        let can = !busy && !self.quick_add_input.trim().is_empty();
                         if label_tool_button(
                             ui,
                             &pal,
@@ -137,11 +160,14 @@ impl SitasiRsApp {
 
         if do_cancel_qa {
             is_open = false;
+            // Batal saat menunggu = berhenti menunggu; hasil yang telanjur datang hanya menjadi
+            // pesan status, tidak lagi mengubah dialog.
+            self.quick_add_busy = false;
+            self.quick_add_error = None;
         }
         self.quick_add_dialog_open = is_open;
         if do_submit {
             self.submit_quick_add();
-            self.quick_add_dialog_open = false;
         }
     }
 

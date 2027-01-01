@@ -26,9 +26,9 @@
 |---|---|---|---|---|---|---|---|
 | Total temuan | 7 | 13 | 31 | 18 | 16 | 6 | **91** |
 | ✅ Selesai (CI hijau) | 7 | 10 | 29 | 17 | 15 | 4 | **82** |
-| 🔄 Dikerjakan (menunggu CI) | 0 | 1 | 0 | 0 | 1 | 0 | **2** |
+| 🔄 Dikerjakan (menunggu CI) | 0 | 1 | 1 | 0 | 1 | 0 | **3** |
 | ⛔ Tertahan/ditunda (alasan dicatat) | 0 | 1 | 0 | 0 | 0 | 2 | **3** |
-| ⬜ Belum | 0 | 1 | 2 | 1 | 0 | 0 | **4** |
+| ⬜ Belum | 0 | 1 | 1 | 1 | 0 | 0 | **3** |
 
 > Angka di tabel ini **wajib** diperbarui setiap akhir tahap. Sumber kebenaran adalah tabel per-temuan di bawah.
 
@@ -85,7 +85,7 @@
 
 | ID | Temuan | Status |
 |---|---|---|
-| `U-P2-01` | Quick Add tutup sebelum hasil | ⬜ |
+| `U-P2-01` | Quick Add tutup sebelum hasil | 🔄 | `submit_quick_add` tidak lagi menutup dialog/mengosongkan isian; dialog menampilkan `Spinner` + "Mencari metadata…" dan tombol Batal, galat tampil **di dalam** dialog (`quick_add_error`), dan dialog baru ditutup pada jalur sukses. Uji `quick_add_tetap_terbuka_selama_mencari_dan_saat_galat`. Menunggu CI |
 | `U-P2-02` | Target ketuk `+` 22×22 | ✅ 28×28 (`+` seksi) & 28 px (tutup dialog) |
 | `U-P2-03` | `status_message` tak kedaluwarsa | ✅ `status_message_at` + `status_message_seen`, kosong otomatis setelah 12 s |
 | `U-P2-04` | Toast tanpa aksi & saling menimpa | ✅ |
@@ -181,6 +181,7 @@
 | T11 | `9978453` → `1364bfa` | modul `msgs` (30 pesan status berparameter `id`/`en` + label undo), tabel adaptif & panel detail otomatis, label formulir kanan lewat `tr()` | ❌ `9978453` (field `timeout` tak terpasang) → ❌ `6db1c8b` (8 diff rustfmt) → ✅ **hijau** pada `1364bfa` (run `53110812607`) |
 | T12 | `c7c0ebb` → `a5191f4` | modul `msgs` (30 pesan `id`/`en`), tabel adaptif, label formulir kanan | ❌ `c7c0ebb` (tipe `u32`, 10 diff fmt) → ❌ `7a4f3ba` (needless_borrow) → ✅ **hijau** pada `a5191f4` (run `53112440008`) |
 | T13 | `8343203` | katalog CSL, autostart, glosarium, label seksi, ikon centang, pintasan tab, konfirmasi draf | ✅ **hijau** pada `8343203` (run `53114163422`) |
+| T15 | (berjalan) | `U-P2-01`: Quick Add tetap terbuka, status proses & galat di dalam dialog | ⏳ |
 | T14 | `7e989f4` → `34362c9` | uji penjaga P4: target ketuk (`MIN_HIT`), mode EN berasersi, blokir modal dua fase, jangkauan Tab, anggaran frame, Empty Trash + PDF bersama, tolok ukur 10k (+ perbaikan O(N²) FTS), desktop-ui advisory di Ubuntu | ❌ `7e989f4` (2 uji storage + rustfmt) → ❌ `885cc14` (E0425/E0308) → ❌ `d25f76d` (2 lint clippy + posisi label) → ✅ **hijau** pada `34362c9` (run `53116802370`) |
 | T10 | `013e591` → `0195e6c` | hitungan sidebar satu query, undo persisten, migrasi v2, `MAX_PATH` UTF-16, jalur cepat hotkey, smart filter → SQL, timeout COM, terima-semua satu transaksi, alasan jeda antrean | ❌ `013e591` (`SidebarCounts` tak terimpor) → ❌ `67bbcc7` (`BTreeMap` vs `HashMap`) → ✅ **hijau** pada `0195e6c` (run `53109329082`) |
 | T9 | `f282a6f` → `b3f2576` | uji `replace_existing`/migrasi skema/format RIS-ENW-NBIB/fuzz parser + label pintasan platform + **perbaikan bug impor mode gabung** | ❌ `f282a6f` (constraint citekey mode gabung + 4 diff rustfmt) → ✅ **hijau** pada `b3f2576` (run `53108145325`) |

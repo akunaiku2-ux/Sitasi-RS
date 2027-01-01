@@ -3818,3 +3818,50 @@ fn tab_menjangkau_beberapa_kontrol_berbeda() {
         sasaran.len()
     );
 }
+
+/// `U-P2-01` — dialog Quick Add tidak boleh menutup diri (atau membuang isian) sebelum hasil tiba.
+#[test]
+fn quick_add_tetap_terbuka_selama_mencari_dan_saat_galat() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("quick-add-state");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+
+    // 1) Isian kosong: galat tampil, dialog tetap terbuka, tidak ada job yang dikirim.
+    app.quick_add_dialog_open = true;
+    app.quick_add_input.clear();
+    app.submit_quick_add();
+    assert!(
+        app.quick_add_dialog_open,
+        "dialog tidak boleh tertutup ketika isian kosong"
+    );
+    assert!(
+        app.quick_add_error.is_some(),
+        "isian kosong harus menghasilkan pesan galat, bukan tombol nonaktif tanpa penjelasan"
+    );
+    assert!(!app.quick_add_busy, "tidak ada job yang boleh dikirim");
+
+    // 2) Selama menunggu worker: dialog terbuka, isian utuh, status proses terlihat di dialog.
+    app.quick_add_input = "10.1000/uji".to_string();
+    app.quick_add_busy = true;
+    let teks = h.frame_texts(&mut app);
+    assert!(app.quick_add_dialog_open, "dialog harus tetap terbuka selama proses");
+    assert_eq!(
+        app.quick_add_input, "10.1000/uji",
+        "isian pengguna tidak boleh dibuang sebelum hasil tiba"
+    );
+    assert!(
+        teks.iter().any(|t| t.contains("Mencari metadata")),
+        "dialog harus menampilkan status proses di dalamnya: {teks:?}"
+    );
+
+    // 3) Galat dari worker tampil di dalam dialog, bukan hanya status bar.
+    app.quick_add_busy = false;
+    app.quick_add_error = Some("Pencarian gagal: jaringan tidak tersedia".to_string());
+    let teks = h.frame_texts(&mut app);
+    assert!(
+        teks.iter().any(|t| t.contains("Pencarian gagal")),
+        "galat harus tampil di dalam dialog: {teks:?}"
+    );
+    assert!(app.quick_add_dialog_open, "galat tidak menutup dialog");
+}
