@@ -325,6 +325,27 @@ jobs:
             echo "- Gate resmi tetap di job Windows (\`build-and-test-windows\`)."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Hasil langkah advisory di atas tidak terlihat dari kesimpulan job (karena
+      # `continue-on-error`), jadi hasilnya diterbitkan sebagai check run tersendiri yang bisa
+      # dibaca lewat REST API — dengan begitu klaim `A-P4-10` dapat diverifikasi, bukan diasumsikan.
+      - name: Terbitkan check run advisory desktop-ui Ubuntu
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUT_desktop_ui_linux: ${{ steps.test_desktop_ui_linux.outcome }}
+        run: |
+          set -euo pipefail
+          if [ "${OUT_desktop_ui_linux}" = "success" ]; then
+            KESIMPULAN="success"
+          else
+            KESIMPULAN="failure"
+          fi
+          BODY="$(mktemp)"
+          printf '{"name":"CI Advisory desktop-ui Ubuntu","head_sha":"%s","status":"completed","conclusion":"%s","output":{"title":"desktop-ui di Ubuntu (advisory, audit A-P4-10)","summary":"cargo test -p sitasirs-desktop-ui → outcome=%s. Gate resmi tetap job build-and-test-windows."}}' \
+            "${GITHUB_SHA}" "${KESIMPULAN}" "${OUT_desktop_ui_linux}" > "${BODY}"
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/check-runs" --input "${BODY}" > /dev/null
+
       - name: Enforce job gate (all required CI checks must pass)
         if: ${{ !cancelled() }}
         shell: bash
