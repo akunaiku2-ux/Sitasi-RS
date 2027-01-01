@@ -429,4 +429,5 @@ impl SitasiRsApp {
         if save_clicked {
             self.save_verify_result();
         }
-    }}
+    }
+}

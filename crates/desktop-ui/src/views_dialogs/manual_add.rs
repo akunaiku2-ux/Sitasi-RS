@@ -90,4 +90,5 @@ impl SitasiRsApp {
         if save_now {
             self.save_manual_form();
         }
-    }}
+    }
+}

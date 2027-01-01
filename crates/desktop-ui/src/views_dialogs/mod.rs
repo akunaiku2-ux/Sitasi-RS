@@ -76,4 +76,3 @@ fn choice_at(c: &FieldChoices, idx: usize) -> bool {
         _ => c.abstract_text,
     }
 }
-
