@@ -1392,7 +1392,8 @@ impl SitasiRsApp {
                                 None
                             };
                             let final_id = if let Some(eid) = existing_id {
-                                self.status_message = msgs::doi_sudah_ada(self.cfg.language, &query);
+                                self.status_message =
+                                    msgs::doi_sudah_ada(self.cfg.language, &query);
                                 eid
                             } else {
                                 match self.db.save_reference(&mut r) {
@@ -1428,11 +1429,14 @@ impl SitasiRsApp {
                                 ) {
                                     if self.cfg.auto_rename_pdf {
                                         if let Ok(Some(r_pdf)) = self.db.get_reference(&final_id) {
-                                            if let Err(e) = self.rename_pdf_attachment(&att, &r_pdf) {
-                                                self.status_message.push_str(&msgs::gagal_renama_pdf(
-                                                    self.cfg.language,
-                                                    &e.to_string(),
-                                                ));
+                                            if let Err(e) = self.rename_pdf_attachment(&att, &r_pdf)
+                                            {
+                                                self.status_message.push_str(
+                                                    &msgs::gagal_renama_pdf(
+                                                        self.cfg.language,
+                                                        &e.to_string(),
+                                                    ),
+                                                );
                                             }
                                         }
                                     }
@@ -1489,7 +1493,7 @@ impl SitasiRsApp {
                             self.status_message = pesan;
                         }
                     }
-                },
+                }
                 WorkerEvent::PdfAnalyzed {
                     source_path,
                     local_ref,

@@ -296,11 +296,20 @@ jobs:
             libgl1-mesa-dev libfontconfig1-dev libegl1-mesa-dev
 
       # Audit A-P4-10: `desktop-ui` sebelumnya hanya dibangun/diuji di Windows sehingga galat
-      # lintas platform (`cfg(windows)`) tidak terlihat. Langkah ini menjalankan build + seluruh
-      # uji headless `desktop-ui` di Ubuntu secara **advisory** (tidak menggagalkan gate) selama
-      # belum terbukti stabil; hasilnya dicatat pada ringkasan job agar bisa dipromosikan menjadi
-      # gate pada gelombang berikutnya.
-      - name: Build & uji desktop-ui di Linux (advisory, non-gating)
+      # lintas platform (`cfg(windows)`) tidak terlihat. Di Ubuntu, `desktop-ui` dijalankan sebagai
+      # langkah **advisory** (non-gating) dalam dua tahap terpisah — build dan test — supaya
+      # hasilnya dapat diverifikasi lewat check run tersendiri, bukan diasumsikan.
+      - name: Build desktop-ui di Linux (advisory, non-gating)
+        id: build_desktop_ui_linux
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo build --locked -p sitasirs-desktop-ui --all-targets 2>&1 | tee "${LOG_DIR}/build_desktop_ui_linux.log"
+
+      - name: Uji desktop-ui di Linux (advisory, non-gating)
         id: test_desktop_ui_linux
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -314,15 +323,17 @@ jobs:
         if: ${{ !cancelled() }}
         shell: bash
         env:
-          OUT_desktop_ui_linux: ${{ steps.test_desktop_ui_linux.outcome }}
+          OUT_build_desktop_ui_linux: ${{ steps.build_desktop_ui_linux.outcome }}
+          OUT_test_desktop_ui_linux: ${{ steps.test_desktop_ui_linux.outcome }}
           OUT_desktop_ui_linux_deps: ${{ steps.desktop_ui_linux_deps.outcome }}
         run: |
           {
             echo "### desktop-ui di Ubuntu (advisory, audit A-P4-10)"
             echo ""
             echo "- dependensi GUI: ${OUT_desktop_ui_linux_deps}"
-            echo "- \`cargo test -p sitasirs-desktop-ui\`: ${OUT_desktop_ui_linux}"
-            echo "- Gate resmi tetap di job Windows (\`build-and-test-windows\`)."
+            echo "- \`cargo build -p sitasirs-desktop-ui --all-targets\`: ${OUT_build_desktop_ui_linux}"
+            echo "- \`cargo test -p sitasirs-desktop-ui\`: ${OUT_test_desktop_ui_linux}"
+            echo "- Gate resmi tetap job Windows (\`build-and-test-windows\`)."
           } >> "$GITHUB_STEP_SUMMARY"
 
       # Hasil langkah advisory di atas tidak terlihat dari kesimpulan job (karena
@@ -333,18 +344,22 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          OUT_desktop_ui_linux: ${{ steps.test_desktop_ui_linux.outcome }}
+          OUT_build_desktop_ui_linux: ${{ steps.build_desktop_ui_linux.outcome }}
+          OUT_test_desktop_ui_linux: ${{ steps.test_desktop_ui_linux.outcome }}
         run: |
           set -euo pipefail
-          if [ "${OUT_desktop_ui_linux}" = "success" ]; then
-            KESIMPULAN="success"
-          else
-            KESIMPULAN="failure"
-          fi
-          BODY="$(mktemp)"
-          printf '{"name":"CI Advisory desktop-ui Ubuntu","head_sha":"%s","status":"completed","conclusion":"%s","output":{"title":"desktop-ui di Ubuntu (advisory, audit A-P4-10)","summary":"cargo test -p sitasirs-desktop-ui → outcome=%s. Gate resmi tetap job build-and-test-windows."}}' \
-            "${GITHUB_SHA}" "${KESIMPULAN}" "${OUT_desktop_ui_linux}" > "${BODY}"
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/check-runs" --input "${BODY}" > /dev/null
+          terbit() {
+            local nama="$1" hasil="$2" judul="$3"
+            local kesimpulan
+            if [ "${hasil}" = "success" ]; then kesimpulan="success"; else kesimpulan="failure"; fi
+            local body
+            body="$(mktemp)"
+            printf '{"name":"%s","head_sha":"%s","status":"completed","conclusion":"%s","output":{"title":"%s","summary":"outcome=%s. Gate resmi tetap job build-and-test-windows."}}' \
+              "${nama}" "${GITHUB_SHA}" "${kesimpulan}" "${judul}" "${hasil}" > "${body}"
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/check-runs" --input "${body}" > /dev/null
+          }
+          terbit "CI Advisory desktop-ui Ubuntu (build)" "${OUT_build_desktop_ui_linux}" "desktop-ui build di Ubuntu (advisory, A-P4-10)"
+          terbit "CI Advisory desktop-ui Ubuntu (test)" "${OUT_test_desktop_ui_linux}" "desktop-ui test di Ubuntu (advisory, A-P4-10)"
 
       - name: Enforce job gate (all required CI checks must pass)
         if: ${{ !cancelled() }}

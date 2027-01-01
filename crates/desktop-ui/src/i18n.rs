@@ -22,9 +22,7 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "melebihi batas, dilewati:" => "over limit, skipped:",
             "Memproses…" => "Working…",
             "Mencari metadata…" => "Looking up metadata…",
-            "Isi DOI/PMID/ISBN/URL atau judul dulu." => {
-                "Enter a DOI/PMID/ISBN/URL or title first."
-            }
+            "Isi DOI/PMID/ISBN/URL atau judul dulu." => "Enter a DOI/PMID/ISBN/URL or title first.",
             "Nama koleksi wajib diisi." => "Collection name is required.",
             "Nama Smart Folder wajib diisi." => "Smart Folder name is required.",
             "Antrean impor dijeda: dialog verifikasi terbuka" => {

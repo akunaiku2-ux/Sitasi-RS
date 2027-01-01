@@ -3844,8 +3844,12 @@ fn quick_add_tetap_terbuka_selama_mencari_dan_saat_galat() {
     // 2) Selama menunggu worker: dialog terbuka, isian utuh, status proses terlihat di dialog.
     app.quick_add_input = "10.1000/uji".to_string();
     app.quick_add_busy = true;
+    let _ = h.idle_frames(&mut app, 2);
     let teks = h.frame_texts(&mut app);
-    assert!(app.quick_add_dialog_open, "dialog harus tetap terbuka selama proses");
+    assert!(
+        app.quick_add_dialog_open,
+        "dialog harus tetap terbuka selama proses"
+    );
     assert_eq!(
         app.quick_add_input, "10.1000/uji",
         "isian pengguna tidak boleh dibuang sebelum hasil tiba"
@@ -3858,6 +3862,7 @@ fn quick_add_tetap_terbuka_selama_mencari_dan_saat_galat() {
     // 3) Galat dari worker tampil di dalam dialog, bukan hanya status bar.
     app.quick_add_busy = false;
     app.quick_add_error = Some("Pencarian gagal: jaringan tidak tersedia".to_string());
+    let _ = h.idle_frames(&mut app, 2);
     let teks = h.frame_texts(&mut app);
     assert!(
         teks.iter().any(|t| t.contains("Pencarian gagal")),
