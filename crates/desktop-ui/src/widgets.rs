@@ -1208,15 +1208,42 @@ mod pintasan_tests {
             ("views_left.rs", include_str!("views_left.rs")),
             ("views_menu.rs", include_str!("views_menu.rs")),
             ("views_rail.rs", include_str!("views_rail.rs")),
-            ("views_dialogs/manual_add.rs", include_str!("views_dialogs/manual_add.rs")),
-            ("views_dialogs/merger.rs", include_str!("views_dialogs/merger.rs")),
-            ("views_dialogs/mod.rs", include_str!("views_dialogs/mod.rs")),
-            ("views_dialogs/pdf_reader.rs", include_str!("views_dialogs/pdf_reader.rs")),
-            ("views_dialogs/quick_picker.rs", include_str!("views_dialogs/quick_picker.rs")),
-            ("views_dialogs/settings.rs", include_str!("views_dialogs/settings.rs")),
-            ("views_dialogs/smart_folder.rs", include_str!("views_dialogs/smart_folder.rs")),
-            ("views_dialogs/tools.rs", include_str!("views_dialogs/tools.rs")),
-            ("views_dialogs/verify.rs", include_str!("views_dialogs/verify.rs")),
+            (
+                "views_dialogs/manual_add.rs",
+                include_str!("views_dialogs/manual_add.rs"),
+            ),
+            (
+                "views_dialogs/merger.rs",
+                include_str!("views_dialogs/merger.rs"),
+            ),
+            (
+                "views_dialogs/mod.rs",
+                include_str!("views_dialogs/mod.rs"),
+            ),
+            (
+                "views_dialogs/pdf_reader.rs",
+                include_str!("views_dialogs/pdf_reader.rs"),
+            ),
+            (
+                "views_dialogs/quick_picker.rs",
+                include_str!("views_dialogs/quick_picker.rs"),
+            ),
+            (
+                "views_dialogs/settings.rs",
+                include_str!("views_dialogs/settings.rs"),
+            ),
+            (
+                "views_dialogs/smart_folder.rs",
+                include_str!("views_dialogs/smart_folder.rs"),
+            ),
+            (
+                "views_dialogs/tools.rs",
+                include_str!("views_dialogs/tools.rs"),
+            ),
+            (
+                "views_dialogs/verify.rs",
+                include_str!("views_dialogs/verify.rs"),
+            ),
             ("views_extras.rs", include_str!("views_extras.rs")),
         ];
         let pekat = [
