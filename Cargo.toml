@@ -157,6 +157,7 @@ windows = { version = "=0.101.0", default-features = false, features = [
     "std",
     "Win32_System_Com_StructuredStorage",
     "Win32_System_Console",
+    "Win32_System_LibraryLoader",
 ] }
 
 [profile.release]
