@@ -50,9 +50,23 @@
   - #8 Phase 7 (Hardening & rilis portabel `v0.1.0`)
 - Catatan batas sesi ini: seluruh commit & push pada sesi ini dilakukan pada branch `arena/34026829-sitasi-rs` (tidak membuat/push branch lain atau merge langsung ke `main` dari sesi ini). Pull Request dibuka dari branch sesi menuju `main` dengan ringkasan perubahan, daftar tes otomatis, hasil CI jujur, dan daftar UAT manual Word (`needs-manual-uat`).
 
-## Sinkronisasi README (wajib)
+## Sinkronisasi README dan aset visual (wajib)
 
 - Sebelum menutup tugas/PR apa pun, evaluasi `.agents/skills/repo-readme/SKILL.md`. Bila perubahan memenuhi kriteria MUST UPDATE di sana, perbarui `README.md` (dan `.github/assets/*.svg` bila arsitektur berubah) dalam commit/PR yang sama; bila trivial, lewati README dan jangan buat churn.
 - Ringkasan PR wajib memuat satu baris: `README: Updated (<bagian>)` atau `README: N/A (<alasan>)`.
 - `.github/workflows/readme-guard.yml` hanya pengingat advisory untuk poin ini; validasi kerasnya hanya berlaku untuk aset README/SVG yang genuinely rusak.
 - README repo ini memakai sidik jari Epistolary Letter + motif folio/pita pembatas + sapaan `kamu` yang bucin-melankolis tanpa kata ganti orang pertama tunggal dan tanpa titik dua di prosa (terkunci di `.agents/skills/repo-readme/SKILL.md`). Saat memperbarui README, pertahankan suara itu pada prosa dan pertahankan ketajaman faktual pada tabel/perintah; jangan kembalikan ke prosa formal generik.
+
+### Tiga lapisan yang menjaga identitas ini
+
+1. **Sidik jari terkunci** di `.agents/skills/repo-readme/SKILL.md` berisi arketipe tata letak, motif SVG, palet Naskah, kontrak gerak, dan matriks MUST UPDATE / SKIP.
+2. **Paragraf di berkas ini** memastikan setiap agen membaca aturannya sebelum menutup tugas, bahkan ketika skill tidak dipanggil secara eksplisit.
+3. **`.github/workflows/readme-guard.yml`** memeriksa kerusakan teknis pada setiap PR yang menyentuh README atau aset. Kesalahan aset menghentikan pemeriksaan. Pelanggaran suara hanya memunculkan peringatan.
+
+### Aturan suara yang berlaku di README dan `<text>` SVG
+
+- Pola `\b(aku|akulah|akupun|diriku)\b` harus berjumlah nol. Sapaan yang dipakai hanya `kamu`, dan kata ganti orang pertama jamak tidak dipakai untuk menggantikan suara penulis.
+- Titik dua tidak dipakai di judul, paragraf, butir daftar, alert, caption, maupun teks di dalam SVG. Blok kode, URL, YAML, izin berkas, dan atribut CSS/XML dikecualikan karena itu bagian mesin.
+- Emoji dekoratif, klise marketing, kalke `yang mana` serta `di mana`, dan kontras formulaic `bukan X, melainkan Y` tidak dipakai.
+- Klaim status tetap jujur. Yang hanya lolos mock ditulis `needs-manual-uat`, dan fitur yang belum dikirim ditulis `planned`.
+- Setiap aset SVG beranimasi wajib memakai CSS `@keyframes` di dalam satu blok `<style>`, punya pasangan `-light.svg` dan `-dark.svg`, memuat `prefers-reduced-motion`, dan menyertakan `role="img"` beserta `<title>` dan `<desc>`.
