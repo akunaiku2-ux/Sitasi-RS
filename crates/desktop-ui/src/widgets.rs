@@ -378,7 +378,11 @@ pub(crate) fn progress_row(
                 ui.add(egui::Spinner::new().size(14.0));
             }
         }
-        ui.label(egui::RichText::new(label).size(11.5).color(pal.text_secondary));
+        ui.label(
+            egui::RichText::new(label)
+                .size(11.5)
+                .color(pal.text_secondary),
+        );
         if let Some(t) = total {
             ui.label(
                 egui::RichText::new(format!("{done}/{t}"))

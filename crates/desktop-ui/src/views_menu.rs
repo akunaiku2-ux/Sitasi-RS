@@ -1763,7 +1763,11 @@ impl SitasiRsApp {
                 self.status_message = tr(lang, "Antrean impor PDF dibatalkan.").to_string();
             }
         } else if self.worker.pending > 0 {
-            let label = format!("{} ({})", tr(lang, "Mencari metadata…"), self.worker.pending);
+            let label = format!(
+                "{} ({})",
+                tr(lang, "Mencari metadata…"),
+                self.worker.pending
+            );
             crate::widgets::progress_row(ui, &pal, 0, None, &label, None);
         } else {
             crate::widgets::progress_row(ui, &pal, 0, None, tr(lang, "Sinkronisasi Word…"), None);
