@@ -132,6 +132,21 @@ jobs:
                   if "transform-box" not in block and re.search(
                           r"animation[^;]*\b\w*(drift|run|ring|bead|float|pulse)\w*\b", block):
                       errors.append(f"{svg_path}: .{cls} animates a transform without transform-box: fill-box")
+              # Poster shape: every card is drawn for a phone column, so the canvas stays
+              # narrow and the type stays large enough to read at ~340px.
+              vb = re.search(r'viewBox="\s*0\s+0\s+([0-9.]+)\s+([0-9.]+)\s*"', text)
+              if not vb:
+                  errors.append(f"{svg_path}: missing numeric viewBox")
+              else:
+                  cw, ch = float(vb.group(1)), float(vb.group(2))
+                  if cw > 720:
+                      errors.append(f"{svg_path}: canvas {cw:.0f}px too wide for a phone, keep it <= 720")
+                  if name_check := re.match(r"(hero|arch|flow)", svg_path.name):
+                      if cw < 560:
+                          errors.append(f"{svg_path}: canvas {cw:.0f}px is too narrow, use 640")
+              sizes = [float(v) for v in re.findall(r'font-size="([0-9.]+)"', text)]
+              if sizes and min(sizes) < 14:
+                  errors.append(f"{svg_path}: smallest font-size {min(sizes):g}px, keep >= 14px on a 640 canvas")
               # Palette discipline: at most five hex colours per file.
               colours = {c.upper() for c in re.findall(r"#[0-9A-Fa-f]{6}", text)}
               if len(colours) > 5:

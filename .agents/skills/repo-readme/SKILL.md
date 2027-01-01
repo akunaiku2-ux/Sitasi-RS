@@ -3,7 +3,7 @@ name: repo-readme
 description: "Wajib dievaluasi setiap agen SELESAI mengerjakan tugas/PR di SitasiRS. Menentukan apakah README.md (dan diagram .github/assets/*.svg bila arsitektur berubah) harus diperbarui pada commit/PR yang sama, atau dilewati dengan alasan README: N/A. Gunakan sebelum menutup tugas apa pun di repo ini."
 license: MIT
 metadata:
-  version: "1.2"
+  version: "1.3"
   repository: "akunaiku2-ux/Sitasi-RS"
 ---
 
@@ -29,10 +29,19 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
   yang bergeser pelan, plus kurung field sitasi `ADDIN CSL_CITATION` yang bernapas. Hero, arch,
   flow, dan divider semuanya memakai motif ini. Jangan kembali ke banner kotak generik dengan
   titik-titik dekoratif, gradien pelangi, atau ilustrasi stok.
-- **Palet (dari `crates/desktop-ui/src/theme.rs`, palet Naskah):**
-  Light `#FAF9F6` / `#F1EFEA` / garis rambut `#DEDAD0` / tinta `#1C211F` / sekunder `#545D59` / aksen `#1A6454`;
-  Dark `#171A19` / `#1E2221` / garis rambut `#2E3432` / tinta `#DFE4E1` / sekunder `#939F9A` / aksen `#57B59C`.
-  Maksimal lima warna per berkas SVG, dan kelimanya harus berasal dari daftar ini.
+- **Bentuk poster (v1.3):** semua aset berkanvas `640px` supaya utuh di layar ponsel. Hero
+  `640 x 640`, arch `640 x 880`, flow `640 x 760`, divider `640 x 32`. Jangan kembali ke kanvas
+  lanskap `960px`; pada kolom ponsel selebar ~340px, kartu 960px menyusut ke 0,35x dan labelnya
+  jadi tekstur. Tata letak vertikal, kartu penuh atau dua kolom maksimal, dan rapat ke bawah.
+  Di README, kartu dilampirkan dengan `width="640"` supaya di laptop tidak melar melebihi ukuran
+  aslinya, sementara di ponsel ia mengisi kolom.
+- **Palet aset README (v1.3, pastel lembut):** lima warna hex per berkas, sisanya lahir dari
+  opacity. Light kanvas `#FBF7F2`, panel `#EDF3EE`, garis rambut `#E4DCD2`, tinta `#2F3634`,
+  aksen `#437B6B`. Dark kanvas `#1B2023`, panel `#232B2D`, garis rambut `#364043`, tinta
+  `#E7EDEA`, aksen `#9ACFB9`. Kontras tinta di atas kanvas 11,6:1 (Light) dan 13,9:1 (Dark),
+  aksen Light 4,6:1 supaya tetap nyaman dibaca, bukan pastel yang tenggelam. Palet aplikasi di
+  `crates/desktop-ui/src/theme.rs` tidak diubah oleh keputusan ini; palet pastel hanya berlaku
+  untuk aset `.github/assets/*.svg`. Jangan menyisipkan ungu, neon, atau gradien pelangi.
 - **Voice Persona:** bucin yang diam-diam setia dan protektif, melankolis 0.7 / playful 0.3.
   Ritme: kalimat panjang yang bernapas, lalu satu kalimat pendek yang jatuh pelan.
   Prosa dramatis dan puitis dengan majas yang tumbuh dari fitur nyata repo ini, tetap alami dan tidak memaksa.
@@ -61,13 +70,14 @@ Animasi hanya boleh memakai satu blok `<style>` dengan CSS `@keyframes`. Tidak a
 
 | Peran | Kelas | Durasi dan easing | Perilaku |
 | --- | --- | --- | --- |
-| Garis folio menggambar diri | `.draw` | `4.2s` `cubic-bezier(.22,.61,.36,1)` | `stroke-dashoffset` turun ke nol, sekali jalan, lalu diam |
-| Manik cahaya menyusur garis | `.bead` | `7.4s` `cubic-bezier(.37,0,.63,1)` | `translateX` pelan dengan jeda `-3.7s` untuk manik kedua |
-| Kurung field bernapas | `.breathe` | `6.2s` `cubic-bezier(.37,0,.63,1)` | opasitas `0.42` sampai `1` |
-| Pita pembatas bergeser | `.ribbon` | `6.8s` `cubic-bezier(.37,0,.63,1)` | `translateY` maksimal `5px` dan rotasi `0.6deg` |
-| Paket data berjalan | `.pkt` / `.pkt-b` | `5.4s` `cubic-bezier(.4,0,.6,1)` | `translateX` dengan jarak yang ditulis eksplisit di keyframe (`runA`, `runB`), jeda `-1.8s` untuk paket kedua |
-| Cincin kedatangan | `.ring` | `3.4s` `cubic-bezier(.22,.61,.36,1)` | `scale(.5)` ke `scale(1.9)` lalu hilang, radius maksimal `14px` dan hanya di ruang kosong |
-| Garis putus-putus jalur balik | `.trace` | `2.8s` linear | `stroke-dashoffset` bergerak `-24px` |
+| Garis folio menggambar diri | `.draw` | `4.2s` `cubic-bezier(.22,.61,.36,1)` | `stroke-dashoffset` dari `1000` ke nol, sekali jalan, lalu diam. Nilai `1000` harus lebih panjang dari garis terpanjang |
+| Manik cahaya menyusur garis | `.bead` / `.bead-b` | `7.4s` `cubic-bezier(.37,0,.63,1)` | `translateX` dengan jarak tertulis di keyframe (`beadGlide`), jeda `-3.7s` untuk manik kedua |
+| Kurung field bernapas | `.breathe` | `6.2s` `cubic-bezier(.37,0,.63,1)` | opasitas `0.45` sampai `1` |
+| Pita pembatas bergeser | `.ribbon` | `6.8s` `cubic-bezier(.37,0,.63,1)` | `translateY` maksimal `5px` dan rotasi `0.8deg` |
+| Pendar pastel di belakang judul | `.hush` | `9s` `cubic-bezier(.37,0,.63,1)` | opasitas `0.5` sampai `0.88`, amplitudonya paling rendah di antara semua gerak |
+| Paket data berjalan | `.pkt` | `5.4s` `cubic-bezier(.4,0,.6,1)` | `translateY` menempuh lajur udara antar kartu, jarak tertulis di keyframe (`laneRun`), jeda `-1.8s` dan `-3.6s` |
+| Cincin kedatangan | `.ring` | `3.4s` `cubic-bezier(.22,.61,.36,1)` | `scale(.55)` ke `scale(1.7)` lalu hilang, radius maksimal `9px` dan hanya di lajur udara |
+| Garis putus-putus jalur balik | `.trace` | `2.8s` linear | `stroke-dashoffset` bergerak `-28px` |
 
 Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
 
@@ -94,8 +104,14 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
 - Keadaan dasar setiap elemen adalah bingkai akhir yang lengkap. `prefers-reduced-motion` boleh
   mematikan gerak, tetapi tidak boleh mengubah susunan, dan hanya paket serta cincin yang
   disembunyikan karena bingkai diamnya memang tidak memuat mereka.
-- Ukuran huruf terkecil di dalam SVG `11px` pada kanvas `960px`. Jangan turun ke `10.5px` demi
-  memaksa label masuk ke kotak; perpendek labelnya.
+- Ukuran huruf terkecil di dalam SVG `14px` pada kanvas `640px` (nama node `19px`, sublabel
+  `14px` sampai `14.5px`, label zona `14px` mono kapital). Pada kolom ponsel ~340px huruf `14px`
+  masih tergambar sekitar `7,4px`, jadi jangan turun ke `13px` demi memaksa label masuk kotak;
+  perpendek labelnya atau potong kartunya jadi dua baris.
+- Setiap kartu simpul memakai `rx=16` dan `fill` panel, bukan latar transparan, supaya kabel dan
+  paket tidak pernah terlihat menembus. Konektor ortogonal wajib punya lajur udara minimal `40px`
+  di antara dua kartu; paket bergerak `22px` dan cincin berjari-jari `9px` hanya hidup di lajur
+  itu. Tidak ada cincin yang ditempatkan di atas badan kartu atau di atas teks.
 
 ## Matriks klasifikasi perubahan
 
@@ -134,8 +150,9 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
    spam emoji, klaim tanpa bukti di kode/CI, dan kata-kata marketing kosong.
 4. Penulisan mengikuti anti-slop: kalimat langsung dengan subjek manusia, fakta spesifik,
    variasi panjang kalimat, hindari em dash dan kontras formulaic "bukan X, melainkan Y".
-5. Token desain SVG wajib mengikuti palet asli di `crates/desktop-ui/src/theme.rs`
-   (Light `#FAF9F6` / `#1A6454`, Dark `#171A19` / `#57B59C`). Jangan karang palet baru.
+5. Token desain SVG wajib mengikuti palet pastel lembut v1.3 di atas (Light `#FBF7F2` /
+   `#437B6B`, Dark `#1B2023` / `#9ACFB9`). Jangan karang palet baru, dan jangan kembali ke
+   palet gelap pekat atau gradien.
 6. Setelah edit, jalankan pemeriksaan yang sama dengan workflow
    `.github/workflows/readme-guard.yml`: XML SVG valid, tanpa `<script>`/`on*=`/SMIL,
    `prefers-reduced-motion` ada pada SVG beranimasi, ukuran SVG maksimal 80 KB,
