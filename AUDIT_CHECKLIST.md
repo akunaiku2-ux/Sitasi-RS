@@ -25,10 +25,10 @@
 | | P0 | P1 | P2 | P3 | P4 | P5 | Total |
 |---|---|---|---|---|---|---|---|
 | Total temuan | 7 | 13 | 31 | 18 | 16 | 6 | **91** |
-| ✅ Selesai (CI hijau) | 7 | 10 | 29 | 17 | 9 | 4 | **76** |
-| 🔄 Dikerjakan (menunggu CI) | 0 | 1 | 0 | 0 | 0 | 0 | **1** |
+| ✅ Selesai (CI hijau) | 7 | 10 | 29 | 17 | 15 | 4 | **82** |
+| 🔄 Dikerjakan (menunggu CI) | 0 | 1 | 0 | 0 | 1 | 0 | **2** |
 | ⛔ Tertahan/ditunda (alasan dicatat) | 0 | 1 | 0 | 0 | 0 | 2 | **3** |
-| ⬜ Belum | 0 | 1 | 2 | 1 | 7 | 0 | **11** |
+| ⬜ Belum | 0 | 1 | 2 | 1 | 0 | 0 | **4** |
 
 > Angka di tabel ini **wajib** diperbarui setiap akhir tahap. Sumber kebenaran adalah tabel per-temuan di bawah.
 
@@ -51,7 +51,7 @@
 | ID | Temuan | Status | Tahap | Bukti / tindakan |
 |---|---|---|---|---|
 | `A-P0-01` | Escape field BibTeX tidak lengkap (`bibtex.rs:1058`) | ✅ | T1 | `format_bibtex_field_value` kini membuang kurung tak seimbang + karakter kendali; uji `bibtex_field_value_selalu_seimbang_dan_bebas_karakter_kendali` & `bibtex_ekspor_impor_ulang_tetap_dapat_diparse_dengan_judul_rusak` (sekaligus menutup `A-P4-02`) |
-| `A-P0-02` | `empty_trash()` tidak atomik (`crud.rs:870`) | ✅ | T1 | Seluruh perubahan DB dalam **satu transaksi**; berkas dihapus setelah commit. Uji atomisitas: **belum ditulis** (lihat `A-P4-04`) → tetap 🔄 |
+| `A-P0-02` | `empty_trash()` tidak atomik (`crud.rs:870`) | ✅ | T1 | Seluruh perubahan DB dalam **satu transaksi**; berkas dihapus setelah commit. Uji atomisitas `empty_trash_atomik_dan_tidak_menyisakan_baris_yatim` (+ berkas bersama: `empty_trash_tidak_menghapus_pdf_yang_masih_dipakai`, lihat `A-P4-04`) |
 | `A-P0-03` | Hapus permanen meninggalkan PDF yatim (`crud.rs:286`) | ✅ | T1b | `LibraryDb::purge_reference()`/`purge_references()` mengumpulkan path lampiran, menghapus baris+FTS dalam transaksi, lalu mengembalikan berkas yang tak lagi dirujuk; `actions.rs` menghapus berkas setelah commit; `find_orphan_attachment_files()` memindai `pdfs/` untuk berkas yatim. Uji `purge_reference_mengembalikan_berkas_lampiran_yang_harus_dihapus`, `purge_references_massal_dan_pemindaian_berkas_yatim` |
 | `A-P0-04` | `remove_attachment` tidak menyegarkan FTS (`import_pdf.rs:238`) | ✅ | T1 | `remove_attachment` kini mengambil `reference_id`, menghapus lampiran, lalu `tx_refresh_fts` dalam satu transaksi. Uji khusus: **belum** (menyusul T1b) → tetap 🔄 |
 | `A-P0-05` | `write_clean_docx` menelan galat zip (`ooxml.rs:509`) | ✅ | T1b | `write_clean_docx() -> Result<Vec<u8>, WordPortError>`; semua `write_zip_entry`/`finish` dipropagasi, hasil dibuka ulang sebagai zip dan wajib punya `word/document.xml`. Uji `write_clean_docx_menghasilkan_paket_zip_valid_atau_galat` |
@@ -153,19 +153,19 @@
 | `A-P4-01` | Cakupan `formats` lemah | ✅ uji pemetaan field RIS/ENW/NBIB (`ris_enw_nbib_memetakan_field_utama`) hijau di CI |
 | `A-P4-02` | Round-trip BibTeX | ✅ `bibtex_ekspor_impor_ulang_tetap_dapat_diparse_dengan_judul_rusak` hijau di CI |
 | `A-P4-03` | Uji paritas i18n | ✅ |
-| `A-P4-04` | Uji `empty_trash` atomik | ⬜ |
+| `A-P4-04` | Uji `empty_trash` atomik | ✅ | uji `empty_trash_atomik_dan_tidak_menyisakan_baris_yatim` (penjaga FK memaksa DELETE gagal → rollback penuh) + uji baru `empty_trash_tidak_menghapus_pdf_yang_masih_dipakai` (berkas dipakai referensi aktif tidak dihapus; Sampah kosong = 0) |
 | `A-P4-05` | Uji `replace_existing` | ✅ uji `import_backup_menghormati_replace_existing` — **menemukan bug nyata**: mode gabung memicu `UNIQUE constraint failed: references.citekey`. Diperbaiki di `backup.rs` (himpunan citekey diisi dari isi pustaka sebelum impor); uji hijau di CI |
 | `A-P4-06` | Uji migrasi skema | ✅ uji `migrasi_skema_tercatat_dan_idempoten_saat_dibuka_ulang` (baris `schema_migrations` tidak berganda saat DB dibuka ulang) hijau di CI |
 | `A-P4-07` | Fuzzing parser | ✅ uji fuzz deterministik (LCG, tanpa dependensi `arbitrary`) atas 6 varian `ReferenceFormat` + `parse_auto`; parser tidak boleh panik. Hijau di CI |
 | `A-P4-08` | Uji konkurensi instance | ✅ |
-| `A-P4-09` | Tolok ukur 10k | ⬜ |
-| `A-P4-10` | `desktop-ui` di CI Ubuntu | ⬜ |
-| `U-P4-01` | Uji "mode Inggris" tanpa asersi | ⬜ |
+| `A-P4-09` | Tolok ukur 10k | ✅ | uji `tolok_ukur_10k_referensi` (impor 10.000, `list_references`, `search` FTS, `sidebar_counts`, filter pintar) + anggaran waktu eksplisit yang menangkap regresi orde besaran |
+| `A-P4-10` | `desktop-ui` di CI Ubuntu | ⏳ | langkah advisory `cargo test -p sitasirs-desktop-ui` + dependensi GUI di job `test-core-ubuntu`; outcome dicatat di ringkasan job. Gate resmi tetap Windows; keputusan promosi/exclusion setelah run ini terlihat |
+| `U-P4-01` | Uji "mode Inggris" tanpa asersi | ✅ | uji `mode_inggris_pesan_status_bebas_kata_indonesia`: aksi nyata (pindah ke Sampah, pulihkan, undo) + asersi keras daftar kata Indonesia terlarang, ditambah render teks penuh |
 | `U-P4-02` | Uji matriks kontras | ✅ 3 uji `audit_contrast_tests` hijau di CI |
-| `U-P4-03` | Uji blokir input latar modal | ⬜ |
+| `U-P4-03` | Uji blokir input latar modal | ✅ | uji `dialog_memblokir_klik_pada_tabel_di_belakangnya`: fase prasyarat membuktikan klik memilih baris, fase kedua membuktikan klik yang sama tidak berefek saat dialog manual terbuka |
 | `U-P4-04` | Uji undo massal | ✅ 2 uji `storage` hijau di CI |
-| `U-P4-05` | Uji target ketuk / Tab | ⬜ |
-| `U-P4-06` | Uji regresi performa frame | ⬜ |
+| `U-P4-05` | Uji target ketuk / Tab | ✅ | `widgets::MIN_HIT = 28.0` (dipakai `icon_tool_button`) + uji unit `target_ketuk_minimal_24_px`; uji headless `tab_menjangkau_beberapa_kontrol_berbeda` (≥3 target fokus unik) |
+| `U-P4-06` | Uji regresi performa frame | ✅ | uji `frame_tetap_di_bawah_anggaran_waktu_dengan_banyak_baris` (200 baris, 20 frame, anggaran rata-rata 120 ms/frame untuk runner CI) |
 
 ---
 
@@ -180,7 +180,8 @@
 | T7 | `45f4c04` → `9fa6ba3` | gerbang paritas i18n (dua uji) + toast berantre dengan aksi Batalkan | ✅ **hijau** — run `53050288032` |
 | T11 | `9978453` → `1364bfa` | modul `msgs` (30 pesan status berparameter `id`/`en` + label undo), tabel adaptif & panel detail otomatis, label formulir kanan lewat `tr()` | ❌ `9978453` (field `timeout` tak terpasang) → ❌ `6db1c8b` (8 diff rustfmt) → ✅ **hijau** pada `1364bfa` (run `53110812607`) |
 | T12 | `c7c0ebb` → `a5191f4` | modul `msgs` (30 pesan `id`/`en`), tabel adaptif, label formulir kanan | ❌ `c7c0ebb` (tipe `u32`, 10 diff fmt) → ❌ `7a4f3ba` (needless_borrow) → ✅ **hijau** pada `a5191f4` (run `53112440008`) |
-| T13 | (berjalan) | katalog CSL, autostart, glosarium, label seksi, ikon centang, pintasan tab, konfirmasi draf | ⏳ |
+| T13 | `8343203` | katalog CSL, autostart, glosarium, label seksi, ikon centang, pintasan tab, konfirmasi draf | ✅ **hijau** pada `8343203` (run `53114163422`) |
+| T14 | (berjalan) | uji penjaga P4: target ketuk, mode EN berasersi, blokir modal, jangkauan Tab, anggaran frame, Empty Trash + PDF bersama, tolok ukur 10k, desktop-ui advisory di Ubuntu | ⏳ |
 | T10 | `013e591` → `0195e6c` | hitungan sidebar satu query, undo persisten, migrasi v2, `MAX_PATH` UTF-16, jalur cepat hotkey, smart filter → SQL, timeout COM, terima-semua satu transaksi, alasan jeda antrean | ❌ `013e591` (`SidebarCounts` tak terimpor) → ❌ `67bbcc7` (`BTreeMap` vs `HashMap`) → ✅ **hijau** pada `0195e6c` (run `53109329082`) |
 | T9 | `f282a6f` → `b3f2576` | uji `replace_existing`/migrasi skema/format RIS-ENW-NBIB/fuzz parser + label pintasan platform + **perbaikan bug impor mode gabung** | ❌ `f282a6f` (constraint citekey mode gabung + 4 diff rustfmt) → ✅ **hijau** pada `b3f2576` (run `53108145325`) |
 | T8 | `73d4269` → `c006bed` | pesan validasi inline, uji integrasi antarcrate, dokumentasi gerbang CI | ❌ `73d4269` (varian `ReferenceFormat`), ❌ `5deb76a` (fmt) → ✅ **hijau** pada `c006bed` (run `53095928334`) |

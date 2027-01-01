@@ -261,6 +261,58 @@ fn trash_is_non_destructive_until_empty_trash() {
     fs::remove_dir_all(&root).ok();
 }
 
+/// `A-P4-04` — Empty Trash tidak boleh menghapus berkas PDF yang **masih dipakai** referensi lain.
+///
+/// Penghapusan baris terjadi dalam satu transaksi; penghapusan berkas fisika hanya dilakukan
+/// setelah commit dan setelah dicek ulang terhadap tabel `attachments`. Uji ini mengunci bagian
+/// kedua kontrak tersebut (bagian transaksi dikunci
+/// `empty_trash_atomik_dan_tidak_menyisakan_baris_yatim`).
+#[test]
+fn empty_trash_tidak_menghapus_pdf_yang_masih_dipakai() {
+    let root = temp_root("empty-trash-shared-pdf");
+    {
+        let mut db = LibraryDb::open(&root).expect("open");
+        let mut tetap = sample_ref("Tetap Aktif", "10.1000/shared.1", "Sari", 2023);
+        let mut dibuang = sample_ref("Akan Dibuang", "10.1000/shared.2", "Sari", 2022);
+        db.save_reference(&mut tetap).expect("simpan tetap");
+        db.save_reference(&mut dibuang).expect("simpan buang");
+
+        let sumber = root.join("bersama.pdf");
+        fs::write(&sumber, b"%PDF-1.4\nberkas bersama").expect("tulis pdf");
+        db.attach_pdf_from_disk(&tetap.id, &sumber, true, Some(1), false)
+            .expect("lampirkan tetap");
+        db.attach_pdf_from_disk(&dibuang.id, &sumber, true, Some(1), false)
+            .expect("lampirkan dibuang");
+
+        let rel = db.attachments_for(&dibuang.id).expect("atts")[0]
+            .relative_path
+            .clone();
+        let abs = root.join(&rel);
+        assert!(abs.exists(), "berkas tersalin ke folder data");
+        assert_eq!(
+            db.attachments_for(&tetap.id).expect("atts tetap")[0].relative_path,
+            rel,
+            "prasyarat uji: kedua referensi menunjuk berkas yang sama"
+        );
+
+        db.trash_reference(&dibuang.id).expect("trash");
+        assert_eq!(db.empty_trash().expect("empty trash"), 1);
+        assert!(
+            abs.exists(),
+            "berkas yang masih dipakai referensi aktif tidak boleh terhapus: {rel}"
+        );
+        assert_eq!(db.list_references(ListScope::All).expect("all").len(), 1);
+        assert_eq!(
+            db.attachments_for(&tetap.id).expect("atts akhir").len(),
+            1,
+            "baris attachment referensi aktif utuh"
+        );
+        assert_eq!(db.empty_trash().expect("kosong"), 0, "Sampah kosong = 0");
+        assert!(abs.exists(), "Empty Trash kedua tidak menyentuh berkas aktif");
+    }
+    fs::remove_dir_all(&root).ok();
+}
+
 #[test]
 fn search_fts5_covers_metadata_tags_notes_and_pdf_text() {
     let root = temp_root("fts-fields");
@@ -1087,4 +1139,82 @@ fn terima_verifikasi_massal_satu_transaksi_satu_undo() {
             "satu undo harus mengembalikan seluruh batch"
         );
     }
+}
+
+/// `A-P4-09` — tolok ukur pustaka 10.000 referensi.
+///
+/// Bukan uji mikro-presisi (runner CI dipakai bersama), melainkan penjaga regresi **orde
+/// besaran**: jalur yang kembali memindai seluruh tabel per baris atau per koleksi akan langsung
+/// melewati anggaran ini. Angka terukur dicetak pada pesan asersi agar dapat dibandingkan antar
+/// PR.
+#[test]
+fn tolok_ukur_10k_referensi() {
+    let mut db = LibraryDb::open(&temp_root("bench_10k")).expect("open");
+    let mut satu = sample_ref("Basis Tolok Ukur", "10.1000/bench.0", "Sari", 2020);
+    db.save_reference(&mut satu).expect("simpan basis");
+    let backup = db.export_backup_json().expect("ekspor basis");
+    let mut nilai: serde_json::Value = serde_json::from_str(&backup).expect("parse backup");
+    let templat = nilai["references"][0].clone();
+    let mut daftar = Vec::with_capacity(10_000);
+    for i in 0..10_000 {
+        let mut item = templat.clone();
+        item["id"] = serde_json::Value::String(format!("bench-{i:05}"));
+        item["citekey"] = serde_json::Value::String(format!("bench{i:05}"));
+        item["title"] = serde_json::Value::String(format!("Judul Tolok Ukur Nomor {i}"));
+        item["doi"] = serde_json::Value::String(format!("10.1000/bench.{i}"));
+        item["year"] = serde_json::Value::Number(serde_json::Number::from(2000 + (i % 25)));
+        daftar.push(item);
+    }
+    nilai["references"] = serde_json::Value::Array(daftar);
+    let json = serde_json::to_string(&nilai).expect("serialisasi 10k");
+
+    let t_impor = std::time::Instant::now();
+    let masuk = db.import_backup_json(&json, true).expect("impor 10k");
+    let d_impor = t_impor.elapsed();
+    assert!(masuk >= 10_000, "seluruh 10.000 referensi masuk (dapat {masuk})");
+
+    let t_list = std::time::Instant::now();
+    let semua = db.list_references(ListScope::All).expect("daftar 10k");
+    let d_list = t_list.elapsed();
+    assert_eq!(semua.len(), 10_000, "jumlah baris sesuai");
+
+    let t_cari = std::time::Instant::now();
+    let hasil = db.search("Judul Tolok Ukur", 200).expect("cari 10k");
+    let d_cari = t_cari.elapsed();
+    assert!(!hasil.is_empty(), "pencarian FTS menemukan hasil");
+
+    let t_sidebar = std::time::Instant::now();
+    let angka = db.sidebar_counts().expect("hitung sidebar");
+    let d_sidebar = t_sidebar.elapsed();
+    assert_eq!(angka.active_total, 10_000);
+
+    let t_filter = std::time::Instant::now();
+    let lima_tahun = db
+        .evaluate_smart_filter(&SmartFilter::RecentYears { years: 5 })
+        .expect("filter 5 tahun");
+    let d_filter = t_filter.elapsed();
+    assert!(!lima_tahun.is_empty(), "filter 5 tahun mengembalikan hasil");
+
+    assert!(
+        d_impor.as_secs() < 60,
+        "impor 10k terlalu lambat: {d_impor:?}"
+    );
+    assert!(
+        d_list.as_secs() < 5,
+        "list_references 10k terlalu lambat: {d_list:?}"
+    );
+    assert!(
+        d_cari.as_secs() < 3,
+        "search 10k terlalu lambat: {d_cari:?} ({} hasil)",
+        hasil.len()
+    );
+    assert!(
+        d_sidebar.as_secs() < 2,
+        "sidebar_counts 10k terlalu lambat: {d_sidebar:?}"
+    );
+    assert!(
+        d_filter.as_secs() < 3,
+        "smart filter 10k terlalu lambat: {d_filter:?} ({} hasil)",
+        lima_tahun.len()
+    );
 }

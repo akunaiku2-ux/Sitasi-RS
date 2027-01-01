@@ -113,6 +113,12 @@ pub(crate) fn menu_item(
 }
 
 /// Tombol ikon persegi untuk toolbar / baris aksi ringkas — bersih saat diam, muncul lembut saat hover.
+/// Ambang minimum target ketuk (WCAG 2.5.8 mensyaratkan 24×24 CSS px).
+///
+/// Seluruh kontrol ikon memakai nilai ini agar tidak ada satu pun yang turun di bawah ambang
+/// (audit `U-P2-02`, dikunci uji `target_ketuk_minimal_24_px`).
+pub(crate) const MIN_HIT: f32 = 28.0;
+
 pub(crate) fn icon_tool_button(
     ui: &mut Ui,
     pal: &AppPalette,
@@ -122,7 +128,7 @@ pub(crate) fn icon_tool_button(
     accent: bool,
 ) -> Response {
     let (rect, resp) = ui.allocate_exact_size(
-        Vec2::new(28.0, 28.0),
+        Vec2::new(MIN_HIT, MIN_HIT),
         if enabled {
             Sense::click()
         } else {
@@ -1157,5 +1163,19 @@ mod pintasan_tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn target_ketuk_minimal_24_px() {
+        // WCAG 2.5.8 (AA): minimal 24×24 px. Ambang aplikasi lebih ketat (28 px) dan dipakai
+        // bersama oleh seluruh tombol ikon (audit U-P2-02/U-P4-05).
+        assert!(
+            MIN_HIT >= 24.0,
+            "ambang target ketuk {MIN_HIT} px di bawah minimum WCAG 2.5.8 (24 px)"
+        );
+        assert!(
+            MIN_HIT >= 28.0,
+            "kebijakan internal memakai 28 px, dapat {MIN_HIT}"
+        );
     }
 }
