@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="520" height="780" viewBox="0 0 520 780" fill="none" role="img" aria-labelledby="judul ringkas">
-<title id="judul">Empat gaya sitasi masuk mesin CSL</title>
+<title id="judul">Satu gaya, seragam terus</title>
 <desc id="ringkas">Poster empat gaya sitasi, APA, IEEE, Vancouver, dan Chicago, yang dipilih sekali lalu dijaga mesin CSL. Keluarannya dua field asli di dokumen Word, yaitu ADDIN CSL_CITATION dan daftar pustaka ADDIN CSL_BIBLIOGRAPHY.</desc>
 <style>
 text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
@@ -36,9 +36,9 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <ellipse cx="424" cy="330" rx="130" ry="104" fill="url(#vxB)"/>
 <text class="mono" x="28" y="52" font-size="14.5" fill="#E7EDEA" fill-opacity="0.62" letter-spacing="1.4">PILIHAN GAYA SITASI</text>
 <text class="mono" x="492" y="52" font-size="14.5" fill="#9ACFB9" fill-opacity="0.9" letter-spacing="1.2" text-anchor="end">04</text>
-<text x="28" y="90" font-size="30" font-weight="700" fill="#E7EDEA" letter-spacing="-0.8">Satu gaya, seragam</text>
-<text x="28" y="118" font-size="16.5" fill="#E7EDEA" fill-opacity="0.76">Gaya dipilih sekali. Setelah itu mesin CSL menjaga</text>
-<text x="28" y="142" font-size="16.5" fill="#E7EDEA" fill-opacity="0.76">bentuknya sama di setiap kalimat.</text>
+<text x="28" y="90" font-size="30" font-weight="700" fill="#E7EDEA" letter-spacing="-0.8">Satu gaya, seragam terus</text>
+<text x="28" y="118" font-size="16.5" fill="#E7EDEA" fill-opacity="0.76">Gaya dipilih sekali, sisanya mesin CSL yang jaga.</text>
+<text x="28" y="142" font-size="16.5" fill="#E7EDEA" fill-opacity="0.76">Bentuknya sama dari kalimat pertama sampai akhir.</text>
 <rect x="28" y="176" width="224" height="84" rx="16" fill="#232B2D" stroke="#364043" stroke-width="1.5"/>
 <g class="kind">
 <rect x="29.5" y="177.5" width="221" height="81" rx="15" fill="#9ACFB9" opacity="0.1"/>
@@ -87,7 +87,7 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <circle cx="70" cy="454" r="19" fill="#9ACFB9" opacity="0.16"/>
 <g transform="translate(58 442)" opacity="0.95" stroke="#9ACFB9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.6" cy="14" r="3.6"/><circle cx="17.4" cy="14" r="3.6"/><path d="M10.2 13.4 C11.2 12.4 12.8 12.4 13.8 13.4"/><path d="M3 13.4 L4.4 8.6"/><path d="M21 13.4 L19.6 8.6"/></g>
 <text x="106" y="451" font-size="19" font-weight="700" fill="#E7EDEA">csl-engine</text>
-<text x="106" y="475" font-size="15.5" fill="#E7EDEA" fill-opacity="0.74">Urutan dan tanda baca disusun ulang</text>
+<text x="106" y="475" font-size="15.5" fill="#E7EDEA" fill-opacity="0.74">Urutan dan tanda baca dirapikan ulang</text>
 <g class="sweep"><circle cx="49" cy="410" r="3.4" fill="#9ACFB9"/></g>
 <text class="mono" x="28" y="524" font-size="14" fill="#D9A0A7" letter-spacing="1.2">KELUAR DI KEDUA TEMPAT</text>
 <rect x="28" y="536" width="464" height="76" rx="16" fill="#232B2D" stroke="#364043" stroke-width="1.5"/>
@@ -95,12 +95,12 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <g transform="translate(48 557) scale(0.76)" opacity="0.95" stroke="#D9A0A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.4 H5.8 V19.6 H9"/><path d="M15 4.4 H18.2 V19.6 H15"/><path d="M8 12 H16"/></g>
 <g class="sway"><circle cx="466" cy="560" r="5" fill="#D9A0A7" opacity="0.85"/></g>
 <text class="mono" x="82" y="565" font-size="16" fill="#D9A0A7">ADDIN CSL_CITATION</text>
-<text x="44" y="594" font-size="15.5" fill="#E7EDEA" fill-opacity="0.74">Menempel di kalimatmu, bukan di luar dokumen</text>
+<text x="44" y="594" font-size="15.5" fill="#E7EDEA" fill-opacity="0.74">Nempel di kalimatmu, bukan tempelan</text>
 <rect x="28" y="626" width="464" height="76" rx="16" fill="#232B2D" stroke="#364043" stroke-width="1.5"/>
 <rect x="42" y="641" width="30" height="30" rx="10" fill="#C3B2E3" opacity="0.15"/>
 <g transform="translate(48 647) scale(0.76)" opacity="0.95" stroke="#C3B2E3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4.6" rx="1.6"/><path d="M5 8.6 V19 a2 2 0 0 0 2 2 H17 a2 2 0 0 0 2 -2 V8.6"/><path d="M10 12.4 H14"/></g>
 <g class="seesaw"><circle cx="466" cy="650" r="5" fill="#C3B2E3" opacity="0.85"/></g>
 <text class="mono" x="82" y="655" font-size="16" fill="#C3B2E3">ADDIN CSL_BIBLIOGRAPHY</text>
-<text x="44" y="684" font-size="15.5" fill="#E7EDEA" fill-opacity="0.74">Daftar pustaka mengikuti gaya yang sama</text>
+<text x="44" y="684" font-size="15.5" fill="#E7EDEA" fill-opacity="0.74">Daftar pustaka ikut gaya yang sama</text>
 <g transform="translate(28 728) scale(0.78)" opacity="0.95" stroke="#9ACFB9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M7.6 12.4 l3 3 l5.6 -6.2"/></g>
-<text x="56" y="744" font-size="15.5" fill="#E7EDEA" fill-opacity="0.76">Empat gaya, satu bentuk yang konsisten</text></svg>
+<text x="56" y="744" font-size="15.5" fill="#E7EDEA" fill-opacity="0.76">Empat gaya, satu bentuk konsisten</text></svg>

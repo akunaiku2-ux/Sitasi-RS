@@ -55,7 +55,7 @@
 - Sebelum menutup tugas/PR apa pun, evaluasi `.agents/skills/repo-readme/SKILL.md`. Bila perubahan memenuhi kriteria MUST UPDATE di sana, perbarui `README.md` (dan `.github/assets/*.svg` bila arsitektur berubah) dalam commit/PR yang sama; bila trivial, lewati README dan jangan buat churn.
 - Ringkasan PR wajib memuat satu baris: `README: Updated (<bagian>)` atau `README: N/A (<alasan>)`.
 - `.github/workflows/readme-guard.yml` hanya pengingat advisory untuk poin ini; validasi kerasnya hanya berlaku untuk aset README/SVG yang genuinely rusak.
-- README repo ini memakai sidik jari Epistolary Letter + motif folio/pita pembatas + sapaan `kamu` yang bucin-melankolis tanpa kata ganti orang pertama tunggal dan tanpa titik dua di prosa (terkunci di `.agents/skills/repo-readme/SKILL.md`). Saat memperbarui README, pertahankan suara itu pada prosa dan pertahankan ketajaman faktual pada tabel/perintah; jangan kembalikan ke prosa formal generik.
+- README repo ini memakai sidik jari Tongkrongan Medan + motif folio/pita pembatas + sapaan `kau`, `kelen`, dan `awak` yang blak-blakan, tengil, dan santai, tanpa kata ganti `aku`, tanpa sapaan `kamu`, dan tanpa titik dua di prosa (terkunci di `.agents/skills/repo-readme/SKILL.md` v2.2). Saat memperbarui README, pertahankan suara itu pada prosa dan pertahankan ketajaman faktual pada tabel/perintah; jangan kembalikan ke prosa formal generik dan jangan pula ke gaul tempelan.
 
 ### Tiga lapisan yang menjaga identitas ini
 
@@ -65,7 +65,8 @@
 
 ### Aturan suara yang berlaku di README dan `<text>` SVG
 
-- Pola `\b(aku|akulah|akupun|diriku)\b` harus berjumlah nol. Sapaan yang dipakai hanya `kamu`, dan kata ganti orang pertama jamak tidak dipakai untuk menggantikan suara penulis.
+- Pola `\b(aku|akulah|akupun|diriku)\b` harus berjumlah nol. Sapaan resmi repo ini `kau` untuk satu orang, `kelen` untuk sapaan jamak atau akrab, dan `awak` untuk diri sendiri. `kamu` sudah dipensiunkan dan harus berjumlah nol di README maupun di `<text>` SVG.
+- Nada tengil itu soal situasi, bukan soal menyerang orang. Tidak ada umpatan, tidak ada hinaan fisik atau pribadi, dan tidak ada candaan SARA. Ungkapan stok Medan seperti `aman lah`, `tak usah ribet`, `selow`, `kek gitu`, atau `gas lah` dipakai hemat, tiga sampai lima penanda per berkas, bukan di tiap kalimat.
 - Titik dua tidak dipakai di judul, paragraf, butir daftar, alert, caption, maupun teks di dalam SVG. Blok kode, URL, YAML, izin berkas, dan atribut CSS/XML dikecualikan karena itu bagian mesin.
 - Emoji dekoratif, klise marketing, kalke `yang mana` serta `di mana`, dan kontras formulaic `bukan X, melainkan Y` tidak dipakai.
 - Klaim status tetap jujur. Yang hanya lolos mock ditulis `needs-manual-uat`, dan fitur yang belum dikirim ditulis `planned`.

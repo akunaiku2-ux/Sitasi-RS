@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="520" height="836" viewBox="0 0 520 836" fill="none" role="img" aria-labelledby="judul ringkas">
-<title id="judul">Alur impor berkas SitasiRS</title>
-<desc id="ringkas">Poster lima tahap impor berkas sampai tabel pustaka. Berkas dijatuhkan, dibaca metadatanya, dinormalkan, dicocokkan duplikatnya, lalu disimpan dalam satu transaksi SQLite. Sebuah cabang kecil menandai peringatan retraksi dari Retraction Watch.</desc>
+<title id="judul">Lima langkah, beres di rak</title>
+<desc id="ringkas">Poster lima tahap impor berkas sampai tabel pustaka. Berkas dilempar masuk, dibaca metadatanya, dinormalkan, dicocokkan duplikatnya, lalu disimpan dalam satu transaksi SQLite. Sebuah cabang kecil menandai peringatan retraksi dari Retraction Watch.</desc>
 <style>
 text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -39,9 +39,9 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <ellipse cx="80" cy="470" rx="132" ry="120" fill="url(#ftB)"/>
 <text class="mono" x="28" y="52" font-size="14.5" fill="#2F3634" fill-opacity="0.62" letter-spacing="1.4">ALUR IMPOR BERKAS</text>
 <text class="mono" x="492" y="52" font-size="14.5" fill="#875D21" fill-opacity="0.9" letter-spacing="1.2" text-anchor="end">03</text>
-<text x="28" y="90" font-size="30" font-weight="700" fill="#2F3634" letter-spacing="-0.8">Lima langkah sampai rak</text>
-<text x="28" y="118" font-size="16.5" fill="#2F3634" fill-opacity="0.76">Berkas yang kamu jatuhkan dibaca, dirapikan, lalu</text>
-<text x="28" y="142" font-size="16.5" fill="#2F3634" fill-opacity="0.76">disimpan tanpa menahan jendela.</text>
+<text x="28" y="90" font-size="30" font-weight="700" fill="#2F3634" letter-spacing="-0.8">Lima langkah, beres di rak</text>
+<text x="28" y="118" font-size="16.5" fill="#2F3634" fill-opacity="0.76">Berkas yang kau lempar dibaca, dirapikan, lalu</text>
+<text x="28" y="142" font-size="16.5" fill="#2F3634" fill-opacity="0.76">disimpan tanpa bikin jendela ngadat.</text>
 <path class="spine" d="M46 174 V646" stroke="#E4DCD2" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.9"/>
 <circle cx="46" cy="170" r="4.5" fill="#35695B"/>
 <circle cx="46" cy="206" r="13" fill="#FBF7F2" stroke="#875D21" stroke-width="2"/>
@@ -73,7 +73,7 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <text class="mono" x="474" y="416" font-size="15" fill="#6E5591" fill-opacity="0.9" letter-spacing="1" text-anchor="end">03</text>
 <g transform="translate(88 400) scale(1.05)" opacity="0.95" stroke="#6E5591" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6 L20.4 8 L12 12.4 L3.6 8 z"/><path d="M3.6 12.8 L12 17.2 L20.4 12.8"/><path d="M3.6 16.6 L12 21 L20.4 16.6"/></g>
 <text x="128" y="416" font-size="18" font-weight="700" fill="#2F3634">Bentuknya dinormalkan</text>
-<text x="128" y="442" font-size="15.5" fill="#2F3634" fill-opacity="0.74">Penulis, tahun, jurnal jadi satu bahasa</text>
+<text x="128" y="442" font-size="15.5" fill="#2F3634" fill-opacity="0.74">Penulis, tahun, jurnal disamain dulu</text>
 <circle cx="46" cy="518" r="13" fill="#FBF7F2" stroke="#A05060" stroke-width="2"/>
 <g class="mark"><circle cx="46" cy="518" r="5.2" fill="#A05060"/></g>
 <rect x="72" y="488" width="420" height="80" rx="16" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
@@ -83,7 +83,7 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <text class="mono" x="474" y="520" font-size="15" fill="#A05060" fill-opacity="0.9" letter-spacing="1" text-anchor="end">04</text>
 <g transform="translate(88 504) scale(1.05)" opacity="0.95" stroke="#A05060" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.6" cy="10.6" r="6.8"/><path d="M15.6 15.6 L21 21"/><path d="M7.9 10.8 l1.9 1.9 l3.2 -3.6"/></g>
 <text x="128" y="520" font-size="18" font-weight="700" fill="#2F3634">Duplikat dicocokkan</text>
-<text x="128" y="546" font-size="15.5" fill="#2F3634" fill-opacity="0.74">Digabung kalau memang kembar</text>
+<text x="128" y="546" font-size="15.5" fill="#2F3634" fill-opacity="0.74">Kembar? Langsung digabung</text>
 <circle cx="46" cy="622" r="13" fill="#FBF7F2" stroke="#875D21" stroke-width="2"/>
 <g class="mark"><circle cx="46" cy="622" r="5.2" fill="#875D21"/></g>
 <rect x="72" y="592" width="420" height="80" rx="16" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
@@ -92,13 +92,13 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 </g>
 <text class="mono" x="474" y="624" font-size="15" fill="#875D21" fill-opacity="0.9" letter-spacing="1" text-anchor="end">05</text>
 <g transform="translate(88 608) scale(1.05)" opacity="0.95" stroke="#875D21" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.4" rx="7.4" ry="3"/><path d="M4.6 6.4 V17.4 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3 V6.4"/><path d="M4.6 12 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3"/></g>
-<text x="128" y="624" font-size="18" font-weight="700" fill="#2F3634">Satu transaksi menyimpan</text>
+<text x="128" y="624" font-size="18" font-weight="700" fill="#2F3634">Satu transaksi, beres</text>
 <text x="128" y="650" font-size="15.5" fill="#2F3634" fill-opacity="0.74">Baris pustaka dan indeks FTS5 sekaligus</text>
 <path class="branch" d="M46 676 V706" stroke="#A05060" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.8"/>
 <circle cx="46" cy="706" r="11" fill="#A05060" opacity="0.14"/>
 <g class="beacon"><circle cx="46" cy="706" r="4.4" fill="#A05060"/></g>
-<text x="72" y="702" font-size="17" font-weight="700" fill="#A05060">Kabar pahit lebih awal</text>
-<text x="72" y="726" font-size="15.5" fill="#2F3634" fill-opacity="0.76">Lencana retraksi tampil di pemilih sitasi</text>
+<text x="72" y="702" font-size="17" font-weight="700" fill="#A05060">Kabar pahit, mending awal</text>
+<text x="72" y="726" font-size="15.5" fill="#2F3634" fill-opacity="0.76">Lencana retraksi nongol di pemilih sitasi</text>
 <path d="M30 756 V812" stroke="#6E5591" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.7"/>
-<text x="46" y="778" font-size="15.5" fill="#2F3634" fill-opacity="0.78">Satu thread menyimpan baris demi baris,</text>
-<text x="46" y="802" font-size="15.5" fill="#2F3634" fill-opacity="0.78">tanpa pernah mengeluh jam berapa sekarang.</text></svg>
+<text x="46" y="778" font-size="15.5" fill="#2F3634" fill-opacity="0.78">Satu thread nyimpen baris demi baris,</text>
+<text x="46" y="802" font-size="15.5" fill="#2F3634" fill-opacity="0.78">tak pernah ngeluh jam berapa sekarang.</text></svg>

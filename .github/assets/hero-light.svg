@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="520" height="544" viewBox="0 0 520 544" fill="none" role="img" aria-labelledby="judul ringkas">
-<title id="judul">SitasiRS</title>
-<desc id="ringkas">Poster SitasiRS, manajer referensi untuk Microsoft Word dengan data SQLite lokal. Kaca folio bergaris dengan tiga margin pastel, judul SitasiRS, tiga lambang keluarga warna, dan kartu draf yang memuat kurung field sitasi bernapas.</desc>
+<title id="judul">SitasiRS, sitasi beres tak usah ribet</title>
+<desc id="ringkas">Poster SitasiRS, manajer referensi buat Microsoft Word dengan data SQLite lokal. Kaca folio bergaris dengan tiga margin pastel, judul SitasiRS, tiga lambang janji Data lokal, Tak diintip, dan Field asli, plus kartu draf yang memuat kurung field sitasi bernapas.</desc>
 <style>
 text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -42,10 +42,10 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <path class="draw" d="M12 42 V502" stroke="#4A6B8E" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.55" style="animation-delay:0s"/>
 <path class="draw" d="M17 42 V502" stroke="#A05060" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.55" style="animation-delay:0.12s"/>
 <path class="draw" d="M22 42 V502" stroke="#875D21" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.55" style="animation-delay:0.24s"/>
-<text class="mono" x="28" y="54" font-size="14.5" fill="#2F3634" fill-opacity="0.62" letter-spacing="1.4">MANAJER REFERENSI LOKAL</text>
+<text class="mono" x="28" y="54" font-size="14.5" fill="#2F3634" fill-opacity="0.62" letter-spacing="1.4">SITASI BERES, TAK USAH RIBET</text>
 <text class="mono" x="492" y="54" font-size="14.5" fill="#4A6B8E" fill-opacity="0.85" letter-spacing="1.2" text-anchor="end">01</text>
 <text x="98.416" y="142" font-size="72" font-weight="700" fill="#2F3634" letter-spacing="-1.6">SitasiRS</text>
-<text x="39.3359" y="180" font-size="20.5" fill="#2F3634" fill-opacity="0.8">Manajer referensi untuk draf belum selesai</text>
+<text x="39.3359" y="180" font-size="20.5" fill="#2F3634" fill-opacity="0.8">Manajer referensi buat draf belum kelar</text>
 <path class="draw" d="M210 200 H310" stroke="#35695B" stroke-width="2.6" stroke-linecap="round" style="animation-delay:0.3s"/>
 <path class="gleam" d="M210 200 H310" stroke="#A05060" stroke-width="2.6" stroke-linecap="round"/>
 <rect x="28" y="220" width="144" height="34" rx="17" fill="#35695B" opacity="0.14"/>
@@ -53,18 +53,18 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <text x="68" y="243" font-size="14" fill="#35695B">Data lokal</text>
 <rect x="188" y="220" width="144" height="34" rx="17" fill="#875D21" opacity="0.14"/>
 <g transform="translate(201 225) scale(0.74)" opacity="0.95" stroke="#875D21" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.4" width="14.8" height="10.6" rx="2.6"/><path d="M8.2 10.4 V7.4 a3.8 3.8 0 0 1 7.6 0 V8.4"/><path d="M12 14.2 V17.2"/></g>
-<text x="228" y="243" font-size="14" fill="#875D21">Nol telemetri</text>
+<text x="228" y="243" font-size="14" fill="#875D21">Tak diintip</text>
 <rect x="348" y="220" width="144" height="34" rx="17" fill="#A05060" opacity="0.14"/>
 <g transform="translate(361 225) scale(0.74)" opacity="0.95" stroke="#A05060" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.4 H5.8 V19.6 H9"/><path d="M15 4.4 H18.2 V19.6 H15"/><path d="M8 12 H16"/></g>
 <text x="388" y="243" font-size="14" fill="#A05060">Field asli</text>
 <rect x="28" y="286" width="464" height="202" rx="20" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
-<text class="mono" x="48" y="314" font-size="14" fill="#2F3634" fill-opacity="0.6" letter-spacing="1.2">DRAF BELUM SELESAI</text>
+<text class="mono" x="48" y="314" font-size="14" fill="#2F3634" fill-opacity="0.6" letter-spacing="1.2">DRAF BELUM KELAR</text>
 <path class="draw" d="M58 354 H276" stroke="#E4DCD2" stroke-width="1.4" stroke-linecap="round" stroke-opacity="0.9" style="animation-delay:0.1s"/>
-<text x="58" y="345" font-size="15" fill="#2F3634" fill-opacity="0.82">Draf masih separuh jalan.</text>
+<text x="58" y="345" font-size="15" fill="#2F3634" fill-opacity="0.82">Draf masih separuh, selow.</text>
 <path class="draw" d="M58 382 H276" stroke="#E4DCD2" stroke-width="1.4" stroke-linecap="round" stroke-opacity="0.9" style="animation-delay:0.24s"/>
-<text x="58" y="373" font-size="15" fill="#2F3634" fill-opacity="0.82">Field pindah ke laptop lain.</text>
+<text x="58" y="373" font-size="15" fill="#2F3634" fill-opacity="0.82">Field ikut pindah, aman.</text>
 <path class="draw" d="M58 410 H276" stroke="#E4DCD2" stroke-width="1.4" stroke-linecap="round" stroke-opacity="0.9" style="animation-delay:0.38s"/>
-<text x="58" y="401" font-size="15" fill="#2F3634" fill-opacity="0.82">Terbaca Word bertahun lalu.</text>
+<text x="58" y="401" font-size="15" fill="#2F3634" fill-opacity="0.82">Word masih bisa baca, kok.</text>
 <path class="draw" d="M58 434 H276" stroke="#E4DCD2" stroke-width="1.4" stroke-linecap="round" stroke-opacity="0.9" stroke-dasharray="4 7" style="animation-delay:0.52s"/>
 <circle class="twinkle" cx="44" cy="354" r="2.6" fill="#A05060"/>
 <circle class="twinkle-b" cx="44" cy="382" r="2.6" fill="#875D21"/>
@@ -72,8 +72,8 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <circle cx="314" cy="348" r="15" fill="#35695B" opacity="0.16"/>
 <g transform="translate(303 337) scale(0.92)" opacity="0.95" stroke="#35695B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.4 H5.8 V19.6 H9"/><path d="M15 4.4 H18.2 V19.6 H15"/><path d="M8 12 H16"/></g>
 <text class="mono" x="336" y="354" font-size="17" fill="#35695B" letter-spacing="0.6">01</text>
-<text x="300" y="386" font-size="17" fill="#2F3634">Satu sitasi masuk</text>
-<text x="300" y="408" font-size="14.5" fill="#2F3634" fill-opacity="0.72">tanpa merusak kalimat</text>
+<text x="300" y="386" font-size="17" fill="#2F3634">Sitasi masuk, beres.</text>
+<text x="300" y="408" font-size="14.5" fill="#2F3634" fill-opacity="0.72">kalimatmu tak rusak</text>
 <g class="breathe"><path d="M52 442 h-12 v30 h12" stroke="#35695B" stroke-width="2.6" stroke-linecap="round"/><path d="M468 442 h12 v30 h-12" stroke="#35695B" stroke-width="2.6" stroke-linecap="round"/></g>
 <text class="mono" x="167.879" y="464" font-size="17" fill="#35695B">ADDIN CSL_CITATION</text>
 <g class="bead"><circle cx="148" cy="434" r="4.4" fill="#A05060"/><circle cx="148" cy="434" r="10" stroke="#A05060" stroke-width="1.2" opacity="0.4"/></g>

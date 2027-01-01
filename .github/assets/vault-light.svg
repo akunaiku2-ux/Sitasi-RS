@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="520" height="848" viewBox="0 0 520 848" fill="none" role="img" aria-labelledby="judul ringkas">
-<title id="judul">Isi folder data SitasiRS</title>
-<desc id="ringkas">Poster isi folder data di samping SitasiRS.exe. Berisi library.sqlite, pdfs, csl_styles, retraction_watch, exports, cache, config.toml, logs, dan instance.lock. Penanda PORTABLE_MODE.txt di samping biner memindahkan seluruh folder ikut pindah bersama aplikasinya.</desc>
+<title id="judul">Satu folder, pindah bareng</title>
+<desc id="ringkas">Poster isi folder data di samping SitasiRS.exe. Berisi library.sqlite, pdfs, csl_styles, retraction_watch, exports, cache, config.toml, logs, dan instance.lock. Penanda PORTABLE_MODE.txt di samping biner bikin seluruh folder ikut pindah bareng aplikasinya.</desc>
 <style>
 text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -34,9 +34,9 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <ellipse cx="92" cy="470" rx="130" ry="120" fill="url(#vtB)"/>
 <text class="mono" x="28" y="52" font-size="14.5" fill="#2F3634" fill-opacity="0.62" letter-spacing="1.4">ISI FOLDER DATA</text>
 <text class="mono" x="492" y="52" font-size="14.5" fill="#4A6B8E" fill-opacity="0.9" letter-spacing="1.2" text-anchor="end">05</text>
-<text x="28" y="90" font-size="30" font-weight="700" fill="#2F3634" letter-spacing="-0.8">Satu folder ikut pindah</text>
-<text x="28" y="118" font-size="16.5" fill="#2F3634" fill-opacity="0.76">Pustaka, PDF, pengaturan, dan catatan pemeriksaan</text>
-<text x="28" y="142" font-size="16.5" fill="#2F3634" fill-opacity="0.76">tinggal serumah dengan binernya.</text>
+<text x="28" y="90" font-size="30" font-weight="700" fill="#2F3634" letter-spacing="-0.8">Satu folder, pindah bareng</text>
+<text x="28" y="118" font-size="16.5" fill="#2F3634" fill-opacity="0.76">Pustaka, PDF, pengaturan, catatan pemeriksaan,</text>
+<text x="28" y="142" font-size="16.5" fill="#2F3634" fill-opacity="0.76">semuanya numpang di folder yang sama.</text>
 <rect x="28" y="170" width="464" height="46" rx="14" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
 <g class="tabglow" style="animation-delay:-0s">
 <rect x="29.5" y="171.5" width="461" height="43" rx="13" fill="#35695B" opacity="0.1"/>
@@ -60,7 +60,7 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <rect x="40" y="288" width="26" height="26" rx="9" fill="#875D21" opacity="0.16"/>
 <g transform="translate(46 294) scale(0.58)" opacity="0.95" stroke="#875D21" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 2.6 L5.6 13.4 H10.8 L9.8 21.4 L18.4 10.4 H12.8 z"/></g>
 <text class="mono" x="76" y="307" font-size="15" fill="#875D21">--data-dir</text>
-<text x="254" y="307" font-size="15" fill="#2F3634" fill-opacity="0.74">menang atas semua mode</text>
+<text x="254" y="307" font-size="15" fill="#2F3634" fill-opacity="0.74">menang, tak usah ribet</text>
 <path d="M28 372 a12 12 0 0 1 12 -12 H176 l14 12 H476 a16 16 0 0 1 16 16 V733 a16 16 0 0 1 -16 16 H44 a16 16 0 0 1 -16 -16 z" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.6"/>
 <g class="tabglow">
 <path d="M30 394 V373 a11 11 0 0 1 11 -11 H176 l14 12 H196" stroke="#875D21" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.7"/>
@@ -118,7 +118,7 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <g class="slidewin"><circle cx="60" cy="708" r="4.6" fill="#4A6B8E"/></g>
 <g class="lockpulse"><circle cx="458" cy="708" r="9" fill="#875D21" opacity="0.16"/></g>
 <g transform="translate(448 698) scale(0.76)" opacity="0.95" stroke="#875D21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.4" width="14.8" height="10.6" rx="2.6"/><path d="M8.2 10.4 V7.4 a3.8 3.8 0 0 1 7.6 0 V8.4"/><path d="M12 14.2 V17.2"/></g>
-<text x="76" y="713" font-size="15" fill="#2F3634" fill-opacity="0.82">instance.lock menjaga satu instans</text>
+<text x="76" y="713" font-size="15" fill="#2F3634" fill-opacity="0.82">instance.lock jaga satu instans</text>
 <path d="M28 771 H492" stroke="#E4DCD2" stroke-width="1.4" stroke-linecap="round" stroke-opacity="0.9"/>
-<text x="28" y="795" font-size="15.5" fill="#2F3634" fill-opacity="0.78">Di Unix, config.toml dan lock dibuat 0600.</text>
-<text x="28" y="817" font-size="15.5" fill="#2F3634" fill-opacity="0.78">Kunci API disimpan sebagai dpapi: lalu hex.</text></svg>
+<text x="28" y="795" font-size="15.5" fill="#2F3634" fill-opacity="0.78">Di Unix, config.toml dan lock dikunci 0600.</text>
+<text x="28" y="817" font-size="15.5" fill="#2F3634" fill-opacity="0.78">Kunci API ditulis dpapi lalu hex.</text></svg>

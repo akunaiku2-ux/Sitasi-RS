@@ -1,7 +1,7 @@
 name: README Guard
 
 # Hard validation: README.md and .github/assets/*.svg must stay well-formed, safe, and paired.
-# Advisory only: voice drift (first-person pronoun, prose colon) and README sync reminders.
+# Advisory only: voice drift (banned `aku`, retired `kamu`, prose colon) and README sync reminders.
 # Nothing here blocks a merge by itself; it exits 1 only for genuinely broken assets.
 # See .agents/skills/repo-readme/SKILL.md for the locked identity this guard protects.
 
@@ -243,6 +243,18 @@ jobs:
                   if "<text" in line and pronoun.search(line):
                       notes.append(f"{svg.name}:{i} label SVG memuat kata ganti orang pertama tunggal")
 
+          # Since SKILL.md v2.2 the house voice is Medan tongkrongan: kau, kelen, awak.
+          # The old `kamu` greeting is retired, so it is reported as drift, never as a block.
+          retired = re.compile(r"\b(kamu|kepadamu|kalian)\b", re.I)
+          for i, line in enumerate(text.splitlines(), 1):
+              if retired.search(line):
+                  notes.append(f"README.md:{i} masih memakai sapaan lama `kamu`, ganti ke kau/kelen/awak")
+          for svg in sorted((root / ".github" / "assets").glob("*.svg")):
+              raw = svg.read_text(encoding="utf-8", errors="replace")
+              for i, line in enumerate(raw.splitlines(), 1):
+                  if "<text" in line and retired.search(line):
+                      notes.append(f"{svg.name}:{i} label SVG masih memakai sapaan lama `kamu`")
+
           # Prose colon scan. Machine lines (code fences, tables, alerts, headings,
           # ordered steps, HTML, URLs, inline code) are skipped on purpose.
           in_fence = False
@@ -275,7 +287,7 @@ jobs:
                   for note in notes:
                       fh.write(f"- {note}\n")
           else:
-              print("Voice advisory OK: no first-person pronoun and no prose colon in README or SVG labels.")
+              print("Voice advisory OK: no banned pronoun, no retired sapaan, and no prose colon in README or SVG labels.")
           PY
 
       - name: Advisory README sync reminder (never blocks)
