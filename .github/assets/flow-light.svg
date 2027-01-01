@@ -12,34 +12,31 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .scan-c { opacity: .5; animation: scanStep 12s ease-in-out infinite; animation-delay: -4.8s; }
 .scan-d { opacity: .5; animation: scanStep 12s ease-in-out infinite; animation-delay: -7.2s; }
 .scan-e { opacity: .5; animation: scanStep 12s ease-in-out infinite; animation-delay: -9.6s; }
-@keyframes scanStep { 0%,100% { opacity: .1; } 10% { opacity: .9; } 26% { opacity: .1; } }
-.mark { opacity: .45; transform-box: fill-box; transform-origin: center; animation: markPop 9.2s cubic-bezier(.37,0,.63,1) infinite; }
-@keyframes markPop { 0%,100% { transform: scale(.88); opacity: .3; } 46% { transform: scale(1.12); opacity: .95; } }
-.branch { opacity: .6; stroke-dasharray: 8 7; animation: branchDash 6.4s linear infinite; }
+@keyframes scanStep { 0%,100% { opacity: .1; } 10% { opacity: .95; } 26% { opacity: .1; } }
+.mark { opacity: .5; transform-box: fill-box; transform-origin: center; animation: markPop 9.2s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes markPop { 0%,100% { transform: scale(.88); opacity: .34; } 46% { transform: scale(1.12); opacity: .95; } }
+.branch { opacity: .7; stroke-dasharray: 8 7; animation: branchDash 6.4s linear infinite; }
 @keyframes branchDash { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
-.beacon { opacity: .5; animation: beaconBlink 10.8s steps(1, end) infinite; }
-@keyframes beaconBlink { 0%,44% { opacity: .24; } 46%,84% { opacity: .95; } 86%,100% { opacity: .24; } }
+.beacon { opacity: .6; animation: beaconBlink 10.8s steps(1, end) infinite; }
+@keyframes beaconBlink { 0%,44% { opacity: .26; } 46%,84% { opacity: .95; } 86%,100% { opacity: .26; } }
 @media (prefers-reduced-motion: reduce) {
   .spine, .scan, .scan-b, .scan-c, .scan-d, .scan-e, .mark, .branch, .beacon { animation: none; }
   .spine { stroke-dashoffset: 0; }
   .scan, .scan-b, .scan-c, .scan-d, .scan-e { opacity: .5; }
-  .mark { opacity: .45; transform: none; }
+  .mark { opacity: .5; transform: none; }
   .branch { stroke-dashoffset: 0; }
-  .beacon { opacity: .95; }
+  .beacon { opacity: .6; }
 }
 </style>
 <defs>
-<linearGradient id="frame" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#875D21" stop-opacity="0.46"/><stop offset="55%" stop-color="#35695B" stop-opacity="0.3"/><stop offset="100%" stop-color="#6E5591" stop-opacity="0.46"/></linearGradient>
-<radialGradient id="ftA" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#875D21" stop-opacity="0.44"/><stop offset="58%" stop-color="#875D21" stop-opacity="0.18"/><stop offset="100%" stop-color="#875D21" stop-opacity="0"/></radialGradient>
-<radialGradient id="ftB" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#35695B" stop-opacity="0.44"/><stop offset="58%" stop-color="#35695B" stop-opacity="0.18"/><stop offset="100%" stop-color="#35695B" stop-opacity="0"/></radialGradient>
-<radialGradient id="ftC" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#A05060" stop-opacity="0.4"/><stop offset="58%" stop-color="#A05060" stop-opacity="0.16"/><stop offset="100%" stop-color="#A05060" stop-opacity="0"/></radialGradient>
+<radialGradient id="ftA"><stop offset="0%" stop-color="#875D21" stop-opacity="0.4"/><stop offset="60%" stop-color="#875D21" stop-opacity="0.15"/><stop offset="100%" stop-color="#875D21" stop-opacity="0"/></radialGradient>
+<radialGradient id="ftB"><stop offset="0%" stop-color="#35695B" stop-opacity="0.38"/><stop offset="60%" stop-color="#35695B" stop-opacity="0.14"/><stop offset="100%" stop-color="#35695B" stop-opacity="0"/></radialGradient>
 <marker id="fl-pine" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#35695B"/></marker>
-<marker id="fl-rose" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#A05060"/></marker>
 </defs>
-<rect x="1" y="1" width="518" height="834" rx="24" fill="#FBF7F2" stroke="url(#frame)" stroke-width="2"/>
-<ellipse cx="440" cy="96" rx="140" ry="100" fill="url(#ftA)"/>
-<ellipse cx="80" cy="470" rx="140" ry="130" fill="url(#ftB)"/>
-<ellipse cx="430" cy="840" rx="140" ry="100" fill="url(#ftC)"/>
+<rect x="1" y="1" width="518" height="834" rx="24" fill="#FBF7F2" stroke="#E4DCD2" stroke-width="1.6"/>
+<path d="M228 1.8 H292" stroke="#875D21" stroke-width="2.8" stroke-linecap="round" opacity="0.9"/>
+<ellipse cx="440" cy="96" rx="132" ry="92" fill="url(#ftA)"/>
+<ellipse cx="80" cy="470" rx="132" ry="120" fill="url(#ftB)"/>
 <text class="mono" x="28" y="52" font-size="14.5" fill="#2F3634" fill-opacity="0.62" letter-spacing="1.4">ALUR IMPOR BERKAS</text>
 <text class="mono" x="492" y="52" font-size="14.5" fill="#875D21" fill-opacity="0.9" letter-spacing="1.2" text-anchor="end">03</text>
 <text x="28" y="90" font-size="30" font-weight="700" fill="#2F3634" letter-spacing="-0.8">Lima langkah sampai rak</text>
