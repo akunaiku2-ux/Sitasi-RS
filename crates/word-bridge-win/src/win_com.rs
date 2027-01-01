@@ -49,7 +49,13 @@ impl Drop for ComApartmentGuard {
 pub(crate) struct StaBridgeHandle {
     tx: Sender<BridgeMessage>,
     join: Option<JoinHandle<()>>,
+    /// Batas waktu satu job COM (audit `A-P2-09`): Word yang tidak merespons tidak boleh
+    /// memblokir thread UI tanpa batas.
+    timeout: std::time::Duration,
 }
+
+/// Batas waktu bawaan untuk satu operasi COM terhadap Word.
+pub(crate) const DEFAULT_JOB_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 fn v_bool(b: bool) -> VARIANT {
     VARIANT {
@@ -241,6 +247,11 @@ fn read_process_image_name(h: HANDLE) -> Option<String> {
 
 impl StaBridgeHandle {
     pub fn spawn() -> Self {
+        Self::spawn_with_timeout(DEFAULT_JOB_TIMEOUT)
+    }
+
+    /// Varian dengan batas waktu eksplisit (dipakai uji dan pemanggil yang butuh tenggat lain).
+    pub fn spawn_with_timeout(timeout: std::time::Duration) -> Self {
         let (tx, rx) = mpsc::channel::<BridgeMessage>();
         let join = thread::Builder::new()
             .name("sitasirs-word-com-sta".to_string())
