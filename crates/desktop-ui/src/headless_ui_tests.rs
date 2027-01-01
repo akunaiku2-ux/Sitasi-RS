@@ -112,8 +112,8 @@ impl Harness {
         });
         let shapes = std::mem::take(&mut out.shapes);
         let mut texts = Vec::new();
-        for shape in &shapes {
-            collect_shape_texts(shape, &mut texts);
+        for clipped in &shapes {
+            collect_shape_texts(&clipped.shape, &mut texts);
         }
         out.drop_without_applying_deltas();
         texts

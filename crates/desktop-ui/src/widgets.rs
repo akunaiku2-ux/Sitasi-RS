@@ -1169,13 +1169,14 @@ mod pintasan_tests {
     fn target_ketuk_minimal_24_px() {
         // WCAG 2.5.8 (AA): minimal 24×24 px. Ambang aplikasi lebih ketat (28 px) dan dipakai
         // bersama oleh seluruh tombol ikon (audit U-P2-02/U-P4-05).
+        let ambang = crate::widgets::MIN_HIT;
         assert!(
-            MIN_HIT >= 24.0,
-            "ambang target ketuk {MIN_HIT} px di bawah minimum WCAG 2.5.8 (24 px)"
+            ambang >= 24.0,
+            "ambang target ketuk {ambang} px di bawah minimum WCAG 2.5.8 (24 px)"
         );
         assert!(
-            MIN_HIT >= 28.0,
-            "kebijakan internal memakai 28 px, dapat {MIN_HIT}"
+            ambang >= 28.0,
+            "kebijakan internal memakai 28 px, dapat {ambang}"
         );
     }
 }
