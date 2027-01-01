@@ -439,15 +439,6 @@ fn open_test_app(ws: &TempDataRoot, h: &Harness) -> SitasiRsApp {
     app
 }
 
-
-
-
-
-
-
-
-
-
 /// Menulis file PDF valid ke `root/<rel_path>` lalu mendaftarkan baris `attachments` di SQLite dengan
 /// `relative_path` relatif (`pdfs/...`) agar aturan kepemilikan file saat `empty_trash` dapat diuji nyata.
 fn write_test_pdf_and_attachment(
@@ -495,13 +486,6 @@ fn write_test_pdf_and_attachment(
 // melalui tombol — tidak ada klaim UAT visual/manusia (`needs-manual-uat` tetap berlaku di luar CI).
 // Seluruh jalur di bawah bebas `rfd`, dialog file OS, clipboard, `Command`, COM, maupun HTTP online.
 // ════════════════════════════════════════════════════════════════════════════════════════
-
-
-
-
-
-
-
 
 // ============================================================================
 // Gelombang 3 uji integrasi UI headless: fokus pada TOMBOL AKSI nyata di `ui_contents`

@@ -155,7 +155,7 @@ fn tools_audit_buttons_generate_and_save_docx_report_on_disk() {
     let src_docx = ws.root.join("w3_audit_input.docx");
     std::fs::write(
         &src_docx,
-        include_bytes!("../../../tests/fixtures/zotero_sample.docx"),
+        include_bytes!("../../../../tests/fixtures/zotero_sample.docx"),
     )
     .expect("tulis fixture .docx audit ke folder uji");
 
@@ -229,7 +229,7 @@ fn tools_clean_copy_button_writes_unlinked_docx_keeping_result_text() {
     let src_docx = ws.root.join("w3_clean_source.docx");
     std::fs::write(
         &src_docx,
-        include_bytes!("../../../tests/fixtures/zotero_sample.docx"),
+        include_bytes!("../../../../tests/fixtures/zotero_sample.docx"),
     )
     .expect("tulis fixture .docx sumber Clean Copy");
     let src_bytes_before = std::fs::read(&src_docx).unwrap();
@@ -296,7 +296,7 @@ fn tools_traveling_library_button_imports_mendeley_fixture_to_sqlite() {
     let src_docx = ws.root.join("w3_mendeley_travel.docx");
     std::fs::write(
         &src_docx,
-        include_bytes!("../../../tests/fixtures/mendeley_sample.docx"),
+        include_bytes!("../../../../tests/fixtures/mendeley_sample.docx"),
     )
     .expect("tulis fixture Mendeley .docx");
 

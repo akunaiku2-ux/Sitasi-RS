@@ -76,7 +76,7 @@ fn drag_drop_overlay_bibtex_import_worker_and_all_tools_tabs_end_to_end() {
     let zotero_path = ws.root.join("zotero_sample.docx");
     std::fs::write(
         &zotero_path,
-        include_bytes!("../../../tests/fixtures/zotero_sample.docx"),
+        include_bytes!("../../../../tests/fixtures/zotero_sample.docx"),
     )
     .unwrap();
     app.tools.tab = ToolsTab::AuditDocx;
