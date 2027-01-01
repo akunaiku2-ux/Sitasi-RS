@@ -25,9 +25,9 @@
 | | P0 | P1 | P2 | P3 | P4 | P5 | Total |
 |---|---|---|---|---|---|---|---|
 | Total temuan | 7 | 13 | 31 | 18 | 16 | 6 | **91** |
-| ✅ Selesai (CI hijau) | 7 | 13 | 31 | 17 | 16 | 4 | **88** |
+| ✅ Selesai (CI hijau) | 7 | 13 | 31 | 17 | 16 | 6 | **91** |
 | 🔄 Dikerjakan (menunggu CI) | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
-| ⛔ Tertahan/ditunda (alasan dicatat) | 0 | 0 | 0 | 0 | 0 | 2 | **2** |
+| ⛔ Tertahan/ditunda (alasan dicatat) | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
 | ⬜ Belum | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
 
 > Angka di tabel ini **wajib** diperbarui setiap akhir tahap. Sumber kebenaran adalah tabel per-temuan di bawah.
@@ -126,8 +126,8 @@
 | `A-P3-06` | `docs/STATE.md` tertinggal | ✅ blok status remediasi + rujukan `AUDIT_CHECKLIST.md`/`GLOSARIUM.md` ditambahkan |
 | `A-P5-01` | Duplikasi langkah CI + gerbang `continue-on-error` | ✅ desain dua tingkat didokumentasikan di `ci.yml`; gate membandingkan `outcome` sehingga kegagalan bertopeng tetap memerahkan job (bukti run `53049714615`) |
 | `A-P5-02` | Tanpa `rust-toolchain.toml`/`--locked` | ✅ `rust-toolchain.toml` (stable + rustfmt/clippy) dan `--locked` pada seluruh clippy/test/build |
-| `A-P5-03` | Berkas "god" (3.000+ baris) | ⛔ ditunda: pemecahan tanpa kompilasi lokal berisiko regresi besar; butuh sprint khusus |
-| `A-P5-04` | FFI tray Win32 menduplikasi crate `windows` | ⛔ ditunda: perlu UAT tray Windows nyata sebelum menulis ulang FFI |
+| `A-P5-03` | Berkas "god" (3.000+ baris) | ✅ | **Selesai** — `f49989c`, run [`53134490284`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/53134490284) hijau. Tiga berkas terbesar dipecah menjadi submodul per fitur (semua berupa `impl SitasiRsApp`, jadi tidak ada tabel re-export yang perlu dijaga): `views_dialogs/` (8 berkas: `mod`, `manual_add`, `quick_picker`, `pdf_reader`, `verify`, `merger`, `tools`, `settings`, `smart_folder`; berkas terbesar 846 baris), `app/` (7 berkas: `events`, `files`, `lookup`, `preview`, `sync`, `toast`, `ui`; `app.rs` turun 2.495 → 1.318 baris), `headless_ui_tests/` (7 berkas: `render`, `navigation`, `dialogs`, `pdf`, `import_export`, `tools`, `library`; 41 uji utuh, `mod.rs` 616 baris). Nama 51 metode `SitasiRsApp` dan 41 uji diverifikasi identik sebelum/sesudah pemecahan; pemindai warna `widgets.rs` diperluas ke seluruh submodul dialog; jalur `include_bytes!` fixtures disesuaikan satu tingkat |
+| `A-P5-04` | FFI tray Win32 menduplikasi crate `windows` | ✅ | **Selesai (kode)** — `dec5fed`, run [`53137434378`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/53137434378) hijau (fmt/clippy/deny/test Ubuntu + `build-and-test-windows` termasuk seluruh 41 uji headless). Seluruh `extern "system"` manual dan struct `#[repr(C)]` tandingan (`WNDCLASSW`, `NOTIFYICONDATAW`, `MSG`, `GUID`, `POINT`) dihapus dari `tray.rs`; kini memakai crate `windows` 0.101 yang sudah menjadi dependensi (`Shell_NotifyIconW` + `NOTIFYICONDATAW`, `RegisterClassW`/`CreateWindowExW`, `CreatePopupMenu`/`AppendMenuW`/`TrackPopupMenu`, `GetMessageW`/`DispatchMessageW`). Fitur workspace ditambah `Win32_System_LibraryLoader` dan `Win32_Graphics_Gdi` (hanya gerbang cfg, bukan crate baru). Urutan pemanggilan Win32 dan struktur data identik dengan versi FFI sebelumnya. **Batas jujur:** ikon baki, klik kanan, dan aksi Buka/Keluar tetap butuh UAT visual di Windows nyata (`needs-manual-uat`) — CI hanya membuktikan kompilasi, lint, dan seluruh uji headless lulus |
 | `A-P5-05` | `verify_rust_only` tidak memeriksa i18n | ✅ gerbang paritas i18n (`i18n::paritas_tests`) menggagalkan `cargo test` pada kunci ganda/padanan kosong |
 | `A-P5-06` | Tanpa uji integrasi antarcrate & bench | ✅ uji `rantai_penuh_bibtex_storage_csl_docx` (formats → storage → csl-engine → word-protocol); bench 10k dicatat di `A-P4-09` |
 
@@ -182,6 +182,8 @@
 | T12 | `c7c0ebb` → `a5191f4` | modul `msgs` (30 pesan `id`/`en`), tabel adaptif, label formulir kanan | ❌ `c7c0ebb` (tipe `u32`, 10 diff fmt) → ❌ `7a4f3ba` (needless_borrow) → ✅ **hijau** pada `a5191f4` (run `53112440008`) |
 | T13 | `8343203` | katalog CSL, autostart, glosarium, label seksi, ikon centang, pintasan tab, konfirmasi draf | ✅ **hijau** pada `8343203` (run `53114163422`) |
 | T15 | `5f6678b` → `8e2bc27` | `U-P2-01` (Quick Add tetap terbuka, status proses & galat inline) + `A-P4-10` (desktop-ui build & test di Linux, advisory terverifikasi check run) | ❌ `5f6678b` (4 rustfmt + uji butuh 2 frame) → ✅ `8e2bc27`: `build-and-test-windows` **hijau**, advisory build/test desktop-ui Linux **hijau**, tetapi gate `test-core-ubuntu` merah karena uji `tolok_ukur_10k_referensi` pada runner sibuk (dilonggarkan di T16) |
+| T23 | `3eaa0fd` → `dec5fed` | `A-P5-04`: tray Windows memakai crate `windows` (hapus FFI manual) | ❌ `3eaa0fd` (penutup `impl Drop` terpotong) → ❌ `162331d` (E0432/E0425/E0308: `BOOL`, `WNDCLASSW`, `TrackPopupMenu`) → ❌ `a661789` (`HBRUSH`/`LoadIconW`) → ❌ `394e39f` (1 diff rustfmt) → ✅ **hijau** pada `dec5fed` (`53137434378`) |
+| T22 | `79fe186` → `f49989c` | `A-P5-03`: pecah `views_dialogs.rs`, `app.rs`, `headless_ui_tests.rs` jadi submodul per fitur | ❌ `79fe186` (ujung impl + pemindai warna) → ❌ `e3bc5cc`/`91b4399`/`a25d235` (fmt `include_str!`) → ❌ `41e9809` (pemotongan uji salah) → ❌ `f1694c1` (jalur fixtures + baris kosong) → ✅ **hijau** pada `f49989c` (`53134490284`) |
 | T21 | `306cc93` → `f829aec` | `A-P1-04`: API key terenkripsi DPAPI at-rest (FFI `crypt32`, tanpa dependensi baru) + migrasi config lama | ❌ `306cc93` (fmt + `unused_assignments`) → ✅ **hijau** pada `f829aec` (`53130367826`) |
 | T20 | `6f44cd6` → `b2e7fa1` | `A-P2-03`: impor berkas (parse + tulis) pindah ke thread pekerja, UI tidak memblokir | ❌ `6f44cd6` (urutan impor rustfmt) → ✅ **hijau** pada `b2e7fa1` (`53128072097`) |
 | T19 | `2d0cc04` → `c4debd3` | `U-P3-07`: palet perintah `Ctrl+Shift+P` dengan pencarian dua bahasa | ❌ `2d0cc04` (2 diff rustfmt) → ✅ **hijau** pada `c4debd3` |

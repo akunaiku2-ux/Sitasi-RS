@@ -4,6 +4,23 @@ Semua perubahan mencolok dicatat di file ini, mengikuti prinsip [Keep a Changelo
 
 ## [Unreleased]
 
+Remediasi menyeluruh **91 temuan** `AUDIT_REPORT.md` (status per temuan + bukti run CI di `AUDIT_CHECKLIST.md`).
+
+### Added
+- **Palet perintah `Ctrl+Shift+P`** dengan 11 perintah bawaan dan pencarian dua bahasa (ID/EN).
+- **Strip progres** di bawah toolbar: antrean impor PDF `n/total` + tombol batalkan, indikator putar untuk lookup massal dan sinkronisasi Word.
+- **DPAPI at-rest** untuk API key OpenAlex/Semantic Scholar (`dpapi:<hex>` di `config.toml`, FFI `crypt32` tanpa dependensi baru) + migrasi otomatis berkas lama.
+
+### Changed
+- **Impor berkas asinkron:** parse **dan** tulis SQLite berjalan di thread pekerja (`WorkerJob::ImportAndSave`), UI tidak lagi membeku saat impor massal.
+- **Berkas besar dipecah per fitur:** `views_dialogs/` (8 berkas), `app/` (7 berkas), `headless_ui_tests/` (7 berkas, 41 uji utuh).
+- **`tray.rs` memakai crate `windows` 0.101** — tidak ada lagi deklarasi `extern "system"` atau struct `#[repr(C)]` tandingan.
+
+### Fixed
+- Indeks FTS dibangun ulang sekali per transaksi (impor 10.000 referensi 185 detik → satuan detik), undo massal memakai jalur yang sama.
+- Salinan DB migrasi, `config.toml`, `instance.lock`, dan cadangan hanya dapat dibaca pemilik (`0600`) di Unix.
+- IPC single-instance memakai token sesi 128-bit yang diverifikasi waktu-konstan.
+
 ## [0.13.0] — 2026-12-25
 
 Lokalisasi Bahasa Inggris lanjutan untuk seluruh panel utama (*left sidebar*, *center table* empty state & tooltip retraksi, *right inspector*, *Verify Metadata*, *Duplicate Merger*, *Pembaca PDF*, *Alat SitasiRS*, serta *auto-sync*).

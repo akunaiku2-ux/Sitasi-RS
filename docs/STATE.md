@@ -34,6 +34,15 @@
 > muat ulang tabel, sorotan baris baru — saat hasil tiba, jadi impor 10.000 entri tidak lagi membekukan
 > jendela. Dikunci uji `impor_berkas_dijalankan_di_worker_tanpa_memblokir_ui`.
 >
+> **Pemecahan berkas besar & tray memakai crate `windows` (`A-P5-03`, `A-P5-04`):** tiga berkas terbesar dipecah
+> menjadi submodul per fitur — `views_dialogs/` (8 berkas dialog), `app/` (7 berkas: `events`, `files`, `lookup`,
+> `preview`, `sync`, `toast`, `ui`), dan `headless_ui_tests/` (7 berkas, 41 uji utuh) — dengan nama 51 metode dan
+> 41 uji diverifikasi identik sebelum/sesudah. `tray.rs` tidak lagi mendeklarasikan FFI manual: seluruh pemanggilan
+> Win32 memakai crate `windows` 0.101 (`Shell_NotifyIconW`, `RegisterClassW`/`CreateWindowExW`, `CreatePopupMenu`/
+> `TrackPopupMenu`), dengan fitur `Win32_System_LibraryLoader` dan `Win32_Graphics_Gdi` diaktifkan (gerbang cfg,
+> bukan crate baru). **Batas jujur:** ikon baki, menu klik kanan, serta aksi Buka/Keluar tetap butuh UAT visual di
+> Windows nyata; CI hanya membuktikan kompilasi, lint, dan seluruh uji headless lulus.
+>
 > **API key terenkripsi at-rest (`A-P1-04`):** di Windows kunci OpenAlex/Semantic Scholar ditulis ke
 > `config.toml` sebagai `dpapi:<hex>` hasil `CryptProtectData` (kunci milik akun Windows aktif), dipanggil
 > lewat FFI langsung ke `crypt32.dll` tanpa dependensi Cargo baru. Bentuk lama tanpa awalan tetap terbaca
