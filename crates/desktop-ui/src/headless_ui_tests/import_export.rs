@@ -18,6 +18,186 @@ fn drag_drop_overlay_bibtex_import_worker_and_all_tools_tabs_end_to_end() {
   doi = {10.9876/rawa.aceh.2024a}
 }
 
+@book{agus2023gis,
+  title = {Pemetaan Geografis Wilayah Pesisir Aceh},
+  author = {Agus, Sutrisno},
+  year = {2023},
+  publisher = {Penerbit Sains Aceh},
+  isbn = {9786020001122}
+}
+"#;
+    std::fs::write(&bib_path, bib_text.as_bytes()).unwrap();
+    let txt_path = ws.root.join("not_catatan_umum.txt");
+    std::fs::write(&txt_path, b"berkas teks biasa tanpa metadata bibliografi\n").unwrap();
+
+    // 1) Hanya hover -> overlay biru layar penuh digambar di `update_file_drop_overlay`.
+    let hover_prims = h.run_with(&mut app, |raw| {
+        raw.hovered_files.push(egui::HoveredFile {
+            path: Some(bib_path.clone()),
+            mime: String::new(),
+        });
+    });
+    assert!(hover_prims > 10);
+    assert!(
+        app.db.list_references(ListScope::All).unwrap().is_empty(),
+        "hover saja tidak boleh mengimpor apa pun"
+    );
+
+    // 2) Drop `.bib` valid + `.txt` tidak dikenal via `RawInput.dropped_files` -> `route_dropped_paths` -> worker.
+    h.run_with(&mut app, |raw| {
+        raw.dropped_files.push(Arc::new(LocalDroppedFile {
+            path: bib_path.clone(),
+        }) as egui::DroppedFileHandle);
+        raw.dropped_files.push(Arc::new(LocalDroppedFile {
+            path: txt_path.clone(),
+        }) as egui::DroppedFileHandle);
+    });
+    let imported = h.pump_until(&mut app, 20_000, |a| {
+        !a.tools.import_status.is_empty() && !a.tools.import_status.contains("latar belakang")
+    });
+    assert!(
+        imported,
+        "worker ImportFile menyelesaikan impor .bib; status={}",
+        app.tools.import_status
+    );
+    let refs_all = app.db.list_references(ListScope::All).unwrap();
+    assert!(
+        refs_all.len() >= 2,
+        "2 entri BibTeX masuk ke SQLite (jumlah={})",
+        refs_all.len()
+    );
+
+    app.tools.open = true;
+    app.tools.tab = ToolsTab::ImportMigrate;
+    app.tools.import_path = bib_path.display().to_string();
+    h.idle_frames(&mut app, 2);
+
+    // 3) Tab Audit `.docx` memakai fungsi yang sama dengan tombol Audit.
+    let zotero_path = ws.root.join("zotero_sample.docx");
+    std::fs::write(
+        &zotero_path,
+        include_bytes!("../../../tests/fixtures/zotero_sample.docx"),
+    )
+    .unwrap();
+    app.tools.tab = ToolsTab::AuditDocx;
+    app.tools.audit_path = zotero_path.display().to_string();
+    let lib_refs = app.db.list_references(ListScope::All).unwrap_or_default();
+    let rep = sitasirs_auditor::audit_docx_file(&zotero_path, &lib_refs, None)
+        .expect("audit file fixture Zotero berjalan");
+    assert!(
+        rep.total_citations_found > 0,
+        "fixture Zotero punya field sitasi"
+    );
+    app.tools.audit_report = Some(rep);
+    app.status_message = "Audit fixture Zotero selesai di test headless.".to_string();
+    h.idle_frames(&mut app, 3);
+
+    // 4) Tab Clean Copy `.docx`.
+    let clean_out = ws.root.join("zotero_sample_clean_uji.docx");
+    app.tools.tab = ToolsTab::CleanCopy;
+    app.tools.clean_input = zotero_path.display().to_string();
+    app.tools.clean_output = clean_out.display().to_string();
+    let cleaned = export_clean_docx_file(&zotero_path, &clean_out)
+        .expect("export_clean_docx_file berhasil untuk fixture");
+    assert!(clean_out.is_file());
+    assert!(std::fs::metadata(&clean_out).unwrap().len() > 0);
+    app.tools.clean_status = format!(
+        "Clean Copy berhasil dibuat di '{}': {cleaned} field ADDIN di-unlink.",
+        clean_out.display()
+    );
+    h.idle_frames(&mut app, 3);
+
+    // 5) Tab Traveling Library dari `.docx` fixture ke pustaka SQLite.
+    app.tools.tab = ToolsTab::TravelingLibrary;
+    app.tools.travel_input = zotero_path.display().to_string();
+    let before_tl = app.db.list_references(ListScope::All).unwrap().len();
+    let existing = app.db.list_references(ListScope::All).unwrap_or_default();
+    let insp = inspect_docx(&zotero_path).expect("inspect zotero fixture");
+    let imp = import_traveling_library(&insp.fields, &existing);
+    let summary = app
+        .db
+        .import_references_batch(&imp.new_references, None)
+        .expect("simpan referensi traveling library");
+    let after_tl = app.db.list_references(ListScope::All).unwrap().len();
+    assert!(
+        after_tl > before_tl,
+        "Traveling Library menambah referensi DB"
+    );
+    app.tools.travel_status = format!(
+        "Traveling Library berhasil: {} baru, {} duplikat.",
+        summary.inserted, imp.duplicates_skipped
+    );
+    app.refresh_library_view();
+    h.idle_frames(&mut app, 3);
+
+    // 6) Tab Retractions dan Export Library — render kedua tab lalu uji export berkas nyata.
+    app.tools.tab = ToolsTab::Retractions;
+    h.idle_frames(&mut app, 2);
+
+    app.tools.tab = ToolsTab::ExportLibrary;
+    for fmt in [ReferenceFormat::Bibtex, ReferenceFormat::Ris] {
+        let ext = fmt.extension();
+        let dest = ws.root.join(format!("ekspor_pustaka_uji.{ext}"));
+        app.tools.export_fmt = fmt;
+        app.tools.export_path = dest.display().to_string();
+        let export_refs = app.db.list_references(ListScope::All).unwrap();
+        assert!(!export_refs.is_empty());
+        export_to_path(&export_refs, fmt, &dest).expect("export_to_path menulis berkas ekspor");
+        assert!(dest.is_file() && std::fs::metadata(&dest).unwrap().len() > 0);
+        app.tools.export_status = format!(
+            "Berhasil mengekspor {} referensi ke {}",
+            export_refs.len(),
+            dest.display()
+        );
+        h.idle_frames(&mut app, 2);
+    }
+
+    // Pastikan semua tab Tools dapat digambar ulang dalam bahasa Inggris.
+    app.cfg.language = UiLanguage::English;
+    for tab in [
+        ToolsTab::AuditDocx,
+        ToolsTab::CleanCopy,
+        ToolsTab::TravelingLibrary,
+        ToolsTab::Retractions,
+        ToolsTab::ImportMigrate,
+        ToolsTab::ExportLibrary,
+    ] {
+        app.tools.tab = tab;
+        h.idle_frames(&mut app, 2);
+    }
+
+    // Duplicate Merger diuji setelah menambahkan satu pasangan DOI identik.
+    let dup_a = insert_ref(
+        &mut app,
+        &make_ref(
+            "Studi Duplikasi Metodologi Penelitian Kepulauan",
+            2024,
+            "10.9999/duplikat.identik.77",
+            VerificationStatus::NeedsReview,
+        ),
+    );
+    let dup_b = insert_ref(
+        &mut app,
+        &make_ref(
+            "Studi Duplikasi Metodologi Penelitian Kepulauan",
+            2024,
+            "10.9999/duplikat.identik.77",
+            VerificationStatus::Verified,
+        ),
+    );
+    assert_ne!(dup_a, dup_b);
+    app.tools.open = false;
+    app.load_duplicates_into_merger();
+    assert!(app.merger_open, "Smart Duplicate Merger terbuka");
+    assert!(
+        !app.merger_sugs.is_empty(),
+        "pasangan DOI identik terdeteksi sebagai saran merger"
+    );
+    h.idle_frames(&mut app, 3);
+    app.merger_open = false;
+    h.idle_frames(&mut app, 1);
+}
+
 #[test]
 fn tools_export_and_import_buttons_roundtrip_six_reference_formats_to_collection() {
     let _serial = lock_ui();
