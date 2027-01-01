@@ -1,24 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="26" viewBox="0 0 960 26" fill="none" role="img" aria-labelledby="judul ringkas">
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="32" viewBox="0 0 640 32" fill="none" role="img" aria-labelledby="judul ringkas">
 <title id="judul">Garis pembatas</title>
 <desc id="ringkas">Garis rambut dua sisi dengan satu wajik kecil di tengah sebagai penanda folio.</desc>
 <style>
 text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.breathe { transform-box: fill-box; transform-origin: center; animation: breathe 6.2s cubic-bezier(.37,0,.63,1) infinite; }
-.bead { transform-box: fill-box; transform-origin: center; animation: beadA 7.4s cubic-bezier(.37,0,.63,1) infinite; }
-.bead-b { transform-box: fill-box; transform-origin: center; animation: beadA 7.4s cubic-bezier(.37,0,.63,1) infinite; animation-delay: -3.7s; }
-@keyframes breathe { 0%,100% { opacity: .42; } 50% { opacity: 1; } }
-@keyframes beadA { 0%,100% { transform: translateX(-160px); opacity: .15; } 18% { opacity: .9; } 50% { transform: translateX(160px); opacity: .5; } 82% { opacity: .75; } }
+.bead { transform-box: fill-box; transform-origin: center; animation: beadGlide 7.4s cubic-bezier(.37,0,.63,1) infinite; }
+.bead-b { transform-box: fill-box; transform-origin: center; animation: beadGlide 7.4s cubic-bezier(.37,0,.63,1) infinite; animation-delay: -3.7s; }
+.breathe { transform-box: fill-box; transform-origin: center; animation: breath 6.2s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes beadGlide { 0%,100% { transform: translateX(-78px); opacity: .15; } 18% { opacity: .9; } 50% { transform: translateX(78px); opacity: .5; } 82% { opacity: .75; } }
+@keyframes breath { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .draw, .trace, .bead, .bead-b, .breathe, .ribbon, .pkt, .pkt-b, .ring { animation: none; }
-  .draw { stroke-dashoffset: 0; }
-  .pkt, .ring { opacity: 0; }
-  .bead, .bead-b, .breathe, .ribbon { opacity: 1; }
+  .bead, .bead-b, .breathe { animation: none; }
 }
 </style>
-<path d="M40 13 H440" stroke="#2E3432" stroke-width="1.4"/>
-<path d="M520 13 H920" stroke="#2E3432" stroke-width="1.4"/>
-<g class="breathe"><path d="M480 5 l8 8 l-8 8 l-8 -8 z" fill="#57B59C" opacity="0.85"/></g>
-<g class="bead"><circle cx="240" cy="13" r="2.6" fill="#57B59C"/></g>
-<g class="bead-b"><circle cx="720" cy="13" r="2.6" fill="#57B59C"/></g></svg>
+<path d="M24 16 H270" stroke="#364043" stroke-width="1.6"/>
+<path d="M370 16 H616" stroke="#364043" stroke-width="1.6"/>
+<g class="breathe"><path d="M320 6 l10 10 l-10 10 l-10 -10 z" fill="#9ACFB9" opacity="0.9"/></g>
+<g class="bead"><circle cx="200" cy="16" r="3.4" fill="#9ACFB9"/></g>
+<g class="bead-b"><circle cx="440" cy="16" r="3.4" fill="#9ACFB9"/></g></svg>
