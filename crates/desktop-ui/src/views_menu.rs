@@ -306,6 +306,24 @@ impl SitasiRsApp {
                 resp.clone().on_hover_text(close_tip);
             }
 
+            // Tombol kendali jendela juga wajib punya cincin fokus + label pembaca layar
+            // (audit U-P1-06).
+            let label_btn = match idx {
+                0 => tr(lang, "Minimalkan"),
+                1 => {
+                    if is_max {
+                        tr(lang, "Pulihkan ukuran jendela")
+                    } else {
+                        tr(lang, "Maksimalkan")
+                    }
+                }
+                _ => tr(lang, "Keluar dari aplikasi"),
+            };
+            resp.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label_btn)
+            });
+            crate::widgets::paint_focus_ring(ui, &pal, &resp);
+
             if resp.clicked() {
                 match idx {
                     0 => ui
