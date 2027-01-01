@@ -1,28 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="520" height="32" viewBox="0 0 520 32" fill="none" role="img" aria-labelledby="judul ringkas">
 <title id="judul">Garis pembatas SitasiRS</title>
-<desc id="ringkas">Pita tipis berwarna empat keluarga keluarga pastel yang memisahkan bagian README, dengan satu simpul folio di tengah dan satu manik yang berjalan pelan.</desc>
+<desc id="ringkas">Pita tipis berwarna dua keluarga pastel yang memisahkan bagian README, dengan satu simpul folio di tengah dan satu manik yang berjalan pelan.</desc>
 <style>
 .ribbon { opacity: .55; animation: ribbonIn 3.6s cubic-bezier(.24,.72,.3,1) both; }
 @keyframes ribbonIn { from { opacity: .1; } to { opacity: 1; } }
 .drift { opacity: .5; transform-box: fill-box; transform-origin: center; animation: driftDot 9.6s cubic-bezier(.37,0,.63,1) infinite; }
-@keyframes driftDot { 0%,100% { transform: translateX(0); opacity: .22; } 26% { opacity: .92; } 50% { transform: translateX(116px); opacity: .78; } 76% { opacity: .52; } }
-.glint { opacity: .5; transform-box: fill-box; transform-origin: center; animation: glintSpin 14s cubic-bezier(.37,0,.63,1) infinite; }
-@keyframes glintSpin { 0%,100% { transform: scale(.86) rotate(0deg); opacity: .3; } 50% { transform: scale(1.14) rotate(45deg); opacity: .95; } }
+@keyframes driftDot { 0%,100% { transform: translateX(0); opacity: .26; } 26% { opacity: .95; } 50% { transform: translateX(116px); opacity: .8; } 76% { opacity: .55; } }
+.glint { opacity: .55; transform-box: fill-box; transform-origin: center; animation: glintSpin 14s cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes glintSpin { 0%,100% { transform: scale(.86) rotate(0deg); opacity: .35; } 50% { transform: scale(1.14) rotate(45deg); opacity: .95; } }
 .knot { opacity: .6; animation: knotPulse 8.4s cubic-bezier(.37,0,.63,1) infinite; }
-@keyframes knotPulse { 0%,100% { opacity: .34; } 50% { opacity: .95; } }
+@keyframes knotPulse { 0%,100% { opacity: .4; } 50% { opacity: .95; } }
 @media (prefers-reduced-motion: reduce) {
   .ribbon, .drift, .glint, .knot { animation: none; }
   .ribbon { opacity: 1; }
   .drift { opacity: .5; transform: none; }
-  .glint { opacity: .5; transform: none; }
+  .glint { opacity: .55; transform: none; }
   .knot { opacity: .6; }
 }
 </style>
 <defs>
 <linearGradient id="divL" x1="46" y1="0" x2="236" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35695B" stop-opacity="0.0"/><stop offset="30%" stop-color="#35695B" stop-opacity="0.8"/><stop offset="100%" stop-color="#35695B" stop-opacity="0.8"/></linearGradient>
 <linearGradient id="divR" x1="284" y1="0" x2="474" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#6E5591" stop-opacity="0.8"/><stop offset="70%" stop-color="#6E5591" stop-opacity="0.8"/><stop offset="100%" stop-color="#6E5591" stop-opacity="0.0"/></linearGradient>
-<linearGradient id="divM" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#4A6B8E" stop-opacity="0.0"/><stop offset="100%" stop-color="#4A6B8E" stop-opacity="0.0"/></linearGradient>
 </defs>
 <rect x="0" y="0" width="520" height="32" rx="0" fill="#FBF7F2"/>
 <g class="ribbon">

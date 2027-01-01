@@ -3,7 +3,7 @@ name: repo-readme
 description: "Wajib dievaluasi setiap agen SELESAI mengerjakan tugas/PR di SitasiRS. Menentukan apakah README.md (dan diagram .github/assets/*.svg bila arsitektur berubah) harus diperbarui pada commit/PR yang sama, atau dilewati dengan alasan README: N/A. Gunakan sebelum menutup tugas apa pun di repo ini."
 license: MIT
 metadata:
-  version: "2.0"
+  version: "2.1"
   repository: "akunaiku2-ux/Sitasi-RS"
 ---
 
@@ -37,8 +37,8 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
   `lock` untuk `config.toml` dan `instance.lock`, `package` untuk arsip portabel. Jangan kembali ke
   banner kotak generik dengan titik-titik dekoratif, gradien pelangi, ilustrasi stok, atau emoji.
 - **Bentuk poster (v2.0):** semua aset berkanvas `520px` supaya tulisan benar-benar terbaca di ponsel.
-  Enam pasang aset, yaitu hero `520 x 560`, arch `520 x 974`, flow `520 x 836`, divider `520 x 32`,
-  vox `520 x 764`, dan vault `520 x 862`. Margin kiri dan kanan `28px`, jadi seluruh konten duduk di
+  Enam pasang aset, yaitu hero `520 x 544`, arch `520 x 994`, flow `520 x 836`, divider `520 x 32`,
+  vox `520 x 780`, dan vault `520 x 848`. Margin kiri dan kanan `28px`, jadi seluruh konten duduk di
   dalam `x=28` sampai `x=492` dan lebar kolom isi `464px`. Kanvas `520px` adalah keputusan sadar,
   bukan angka bebas: pada kolom ponsel selebar ~340px gambar menyusut ke 0,654x, jadi satu huruf
   `15px` masih tergambar sekitar `9,8px` dan judul `30px` masih `19,6px`. Jangan kembali ke kanvas
@@ -68,7 +68,13 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
   untuk mesin dan penyimpanan, mist untuk jalur sitasi dan lapisan baca, ochre untuk jalur pustaka
   dan keluaran, rose untuk jalur balik dan penanda peringatan, plum untuk jembatan Word dan naskah.
   Ketiga, konektor, penanda panah, simpul, dan cincin memakai warna keluarga jalurnya. Keempat, dua
-  sampai tiga pendar radial pastel lembut di kanvas, dan satu di antaranya bergerak pelan.
+  pendar radial pastel lembut di kanvas, dan satu di antaranya bergerak pelan.
+- **Bingkai dan pendar (v2.1):** bingkai luar wajib satu rambut `@HAIR@` ditambah satu tanda aksen
+  pendek di tengah tepi atas, bukan gradien keliling berwarna-warni. Gradien dua keluarga di
+  sekeliling sudut terbaca seperti noda, bukan seperti garis. Pendar latar dibatasi dua per aset,
+  pusat `0,50` paling tinggi, dan opasitas puncak turun dari `0,8` ke `0,5` supaya tidak terlihat
+  seperti coretan kuas di balik tulisan. Gradien hanya boleh muncul sebagai pendar radial itu dan
+  sebagai sapuan linear satu keluarga untuk pita pembatas.
 - **Voice Persona:** bucin yang diam-diam setia dan protektif, melankolis 0.7 / playful 0.3.
   Ritme: kalimat panjang yang bernapas, lalu satu kalimat pendek yang jatuh pelan.
   Prosa dramatis dan puitis dengan majas yang tumbuh dari fitur nyata repo ini, tetap alami dan tidak memaksa.
@@ -106,7 +112,7 @@ seperti salinan template. Tabel di bawah adalah daftar lengkapnya.
 | hero | Kurung field sitasi bernapas | `.breathe` | `6.2s` `cubic-bezier(.37,0,.63,1)` | `opacity` `0.55` sampai `1`, `scale(1)` ke `scale(1.03)` |
 | hero | Kilau melintas garis bawah judul | `.gleam` | `10.5s` `cubic-bezier(.4,0,.2,1)` | dash `26 240` menyapu `-120px`, `opacity` `0` di luar sapuan |
 | hero | Manik cahaya menyusur baris kosong | `.bead` | `7.6s` `cubic-bezier(.37,0,.63,1)` | `translateX(-96px)` ke `translateX(96px)`, tetap di dalam kartu |
-| hero | Titik tinta di ujung baris berkedip | `.twinkle` `/ .twinkle-b` `/ .twinkle-c` | `6.2s`, `7.8s`, `9.4s` ease-in-out | `scale(.86)` ke `scale(1.16)`, `opacity` `0.2` ke `0.95`, jeda `-2.6s` dan `-5.1s` |
+| hero | Titik tinta di margin kartu berkedip | `.twinkle` `/ .twinkle-b` `/ .twinkle-c` | `6.2s`, `7.8s`, `9.4s` ease-in-out | `scale(.86)` ke `scale(1.16)`, `opacity` `0.22` ke `0.95`, jeda `-2.6s` dan `-5.1s` |
 | arch | Panah antar kartu menggambar diri | `.track` | `5.6s` `cubic-bezier(.24,.72,.3,1)` | `stroke-dashoffset` dari `900` ke nol, tiga panah dengan jeda `0.2s`, `0.5s`, `0.8s` |
 | arch | Baris tabel meluncur masuk | `.lift` | `11s` linear | `translateX(0)` ke `translateX(212px)`, `opacity` `0` di kedua ujung |
 | arch | Baris kedua menyusul | `.tip` | `13s` `cubic-bezier(.37,0,.63,1)` | `translateX(0)` ke `translateX(198px)`, periode berbeda supaya tidak seiring |
@@ -119,16 +125,14 @@ seperti salinan template. Tabel di bawah adalah daftar lengkapnya.
 | flow | Cabang retraksi menyusur | `.branch` | `6.4s` linear | `stroke-dashoffset` `30` ke `0` pada garis putus-putus `8 7` |
 | flow | Lampu cabang retraksi menyala | `.beacon` | `10.8s` `steps(1, end)` | `opacity` `0.24` ke `0.95`, titik `r=4,4px` |
 | vox | Tint kartu gaya masuk bergiliran | `.kind` sampai `.kind-d` | `7.6s` `cubic-bezier(.24,.72,.3,1)` | `opacity` `0.16` ke `1`, jeda `0.3s`, `0.6s`, `0.9s` |
-| vox | Benang gaya menuju mesin | `.loom` | `9.8s` `cubic-bezier(.37,0,.63,1)` | `opacity` `0.16` ke `0.62`, jeda turun `-1.7s` per butir pada garis putus-putus |
-| vox | Baris keluaran berayun | `.sway` `/ .seesaw` | `11.6s` dan `12.4s` `cubic-bezier(.37,0,.63,1)` | `translateX` maksimal `26px` dan `22px`, arah berlawanan |
-| vox | Empat butir gaya berkedip bergiliran | `.tick` `/ .tick-b` | `8.8s` `steps(1, end)` | `opacity` `0.2` ke `0.95`, jeda `-2.2s` |
-| vox | Kilau menyapu garis `csl-engine` | `.sweep` | `11s` `cubic-bezier(.4,0,.2,1)` | dash `34 266` menyapu `-266px`, `opacity` `0` di luar sapuan |
+| vox | Pita empat gaya menyala bergiliran | `.loom` | `9.8s` `cubic-bezier(.37,0,.63,1)` | `opacity` `0.22` ke `0.95`, jeda turun `-1.7s` per segmen pita |
+| vox | Butir keluaran bergeser | `.sway` `/ .seesaw` | `11.6s` dan `12.4s` `cubic-bezier(.37,0,.63,1)` | `translateX` `9px`, arah berlawanan, tetap di dalam kartu |
+| vox | Butir mesin menyusur puncak kartu | `.sweep` | `11s` `cubic-bezier(.37,0,.63,1)` | `translateX(0)` ke `translateX(372px)` dari `M+21` ke `W-M-21` |
 | vault | Ubin isi folder masuk berurutan | `.shelf` | `9.4s` `cubic-bezier(.24,.72,.3,1)` | `translateX(9px)` ke nol dan `opacity` `0.2` ke `1`, jeda `-1.05s` per ubin |
 | vault | Takik map dan jalur mode menyala | `.tabglow` | `10.6s` `cubic-bezier(.37,0,.63,1)` | `opacity` `0.22` ke `0.82` |
 | vault | `instance.lock` bernapas | `.lockpulse` | `8.2s` `cubic-bezier(.37,0,.63,1)` | `scale(.94)` ke `scale(1.08)` pada lingkaran `r=9px` |
 | vault | Jalur `%LOCALAPPDATA%` berdenyut | `.routebeat` | `12s` `cubic-bezier(.37,0,.63,1)` | `opacity` `0.28` ke `0.95` |
-| vault | Titik `instance.lock` bergeser | `.slidewin` | `11.4s` `cubic-bezier(.37,0,.63,1)` | `translateX(46px)` lalu kembali, `opacity` `0.1` di ujung |
-| vault | Pendar kaki poster | `.glow` | `13s` `cubic-bezier(.37,0,.63,1)` | `opacity` `0.16` ke `0.5` |
+| vault | Titik `instance.lock` bergeser | `.slidewin` | `11.4s` `cubic-bezier(.37,0,.63,1)` | `translateX(46px)` lalu kembali, `opacity` `0.12` di ujung |
 | divider | Pita pembatas masuk | `.ribbon` | `3.6s` `cubic-bezier(.24,.72,.3,1)` | `opacity` `0.1` ke `1`, sekali jalan |
 | divider | Manik berjalan di pita kiri | `.drift` | `9.6s` `cubic-bezier(.37,0,.63,1)` | `translateX(0)` ke `translateX(116px)`, berhenti sebelum simpul tengah |
 | divider | Wajik simpul folio berputar | `.glint` | `14s` `cubic-bezier(.37,0,.63,1)` | `scale(.86)` ke `scale(1.14)` dan `rotate(45deg)` |
