@@ -65,11 +65,7 @@ pub(crate) fn validation_hint(ui: &mut Ui, pal: &AppPalette, msg: &str) {
     if msg.trim().is_empty() {
         return;
     }
-    ui.label(
-        egui::RichText::new(msg)
-            .size(11.5)
-            .color(pal.needs_review),
-    );
+    ui.label(egui::RichText::new(msg).size(11.5).color(pal.needs_review));
 }
 
 /// Cincin fokus keyboard 2 px untuk widget yang dilukis manual.
