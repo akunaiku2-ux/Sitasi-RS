@@ -8,32 +8,50 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .draw { stroke-dasharray: 1000; stroke-dashoffset: 0; animation: drawLine 4.2s cubic-bezier(.22,.61,.36,1) both; }
 @keyframes drawLine { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
 .trace { stroke-dasharray: 7 7; animation: dashWalk 2.8s linear infinite; }
+.glint { stroke-dasharray: 24 900; animation: glintTravel 9s cubic-bezier(.4,0,.2,1) infinite; }
 .pkt { transform-box: fill-box; transform-origin: center; animation: laneRun 5.4s cubic-bezier(.4,0,.6,1) infinite; }
 .ring { transform-box: fill-box; transform-origin: center; animation: arrival 3.4s cubic-bezier(.22,.61,.36,1) infinite; }
+.pulse { transform-box: fill-box; transform-origin: center; animation: pulseDot 4.6s ease-in-out infinite; }
+.rim { animation: rimBreath 5.2s cubic-bezier(.37,0,.63,1) infinite; }
 @keyframes dashWalk { to { stroke-dashoffset: -28; } }
+@keyframes glintTravel { 0% { stroke-dashoffset: 0; opacity: 0; } 8% { opacity: .9; } 70% { stroke-dashoffset: -880px; opacity: .9; } 78%, 100% { stroke-dashoffset: -880px; opacity: 0; } }
 @keyframes laneRun { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 86% { opacity: 1; } 100% { transform: translateY(22px); opacity: 0; } }
 @keyframes arrival { 0% { transform: scale(.55); opacity: .8; } 70% { transform: scale(1.7); opacity: 0; } 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes pulseDot { 0%,100% { opacity: .22; transform: scale(.8); } 50% { opacity: .95; transform: scale(1.25); } }
+@keyframes rimBreath { 0%,100% { stroke-opacity: .55; } 50% { stroke-opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .draw, .trace, .pkt, .ring { animation: none; }
+  .draw, .trace, .glint, .pkt, .ring, .pulse, .rim { animation: none; }
   .draw { stroke-dashoffset: 0; }
-  .pkt, .ring { opacity: 0; }
+  .glint, .pkt, .ring { opacity: 0; }
+  .pulse { opacity: .55; transform: none; }
+  .rim { stroke-opacity: 1; }
 }
 </style>
 <rect x="1" y="1" width="638" height="878" rx="26" fill="#FBF7F2" stroke="#E4DCD2" stroke-width="2"/>
 <defs><marker id="pa" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#437B6B"/></marker></defs>
 <text class="mono" x="404" y="26" font-size="14" letter-spacing="1" fill="#2F3634" fill-opacity="0.66" text-anchor="middle">FIELD KEMBALI KE KALIMAT</text>
 <path class="trace" d="M596 404 H620 V46 H189 V88" stroke="#437B6B" stroke-width="1.8" opacity="0.65" marker-end="url(#pa)"/>
+<path class="glint" d="M596 404 H620 V46 H189 V88" stroke="#437B6B" stroke-width="2.2" stroke-linecap="round"/>
 <text class="mono" x="56" y="84" font-size="14" letter-spacing="1.4" fill="#2F3634" fill-opacity="0.66">JALUR SITASI</text>
 <g><rect x="56" y="96" width="266" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/><text class="mono" x="74" y="131" font-size="19" fill="#2F3634">WINWORD.EXE</text><text x="74" y="157" font-size="14.5" fill="#2F3634" fill-opacity="0.74">Alt+M</text></g>
 <g><rect x="342" y="96" width="266" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/><text class="mono" x="360" y="131" font-size="19" fill="#2F3634">word-bridge-win</text><text x="360" y="157" font-size="14.5" fill="#2F3634" fill-opacity="0.74">COM STA</text></g>
-<g><rect x="56" y="212" width="552" height="76" rx="16" fill="#EDF3EE" stroke="#437B6B" stroke-width="2"/><text class="mono" x="74" y="247" font-size="19" fill="#437B6B">desktop-ui</text><text x="74" y="273" font-size="14.5" fill="#2F3634" fill-opacity="0.74">egui dan pemilih</text></g>
+<g><rect class="rim" x="56" y="212" width="552" height="76" rx="16" fill="#EDF3EE" stroke="#437B6B" stroke-width="2"/><text class="mono" x="74" y="247" font-size="19" fill="#437B6B">desktop-ui</text><text x="74" y="273" font-size="14.5" fill="#2F3634" fill-opacity="0.74">egui dan pemilih</text></g>
 <g><rect x="56" y="332" width="266" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/><text class="mono" x="74" y="367" font-size="19" fill="#2F3634">csl-engine</text><text x="74" y="393" font-size="14.5" fill="#2F3634" fill-opacity="0.74">APA dan IEEE</text></g>
 <g><rect x="342" y="332" width="266" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/><text class="mono" x="360" y="367" font-size="19" fill="#2F3634">word-protocol</text><text x="360" y="393" font-size="14.5" fill="#2F3634" fill-opacity="0.74">CSL_CITATION</text></g>
 <text class="mono" x="56" y="486" font-size="14" letter-spacing="1.4" fill="#2F3634" fill-opacity="0.66">JALUR PUSTAKA</text>
 <g><rect x="56" y="498" width="266" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/><text class="mono" x="74" y="533" font-size="19" fill="#2F3634">net-lookup</text><text x="74" y="559" font-size="14.5" fill="#2F3634" fill-opacity="0.74">Crossref dan arXiv</text></g>
 <g><rect x="342" y="498" width="266" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/><text class="mono" x="360" y="533" font-size="19" fill="#2F3634">pdf-pipeline</text><text x="360" y="559" font-size="14.5" fill="#2F3634" fill-opacity="0.74">PDFium dan XMP</text></g>
-<g><rect x="56" y="622" width="552" height="76" rx="16" fill="#EDF3EE" stroke="#437B6B" stroke-width="2"/><text class="mono" x="74" y="657" font-size="19" fill="#437B6B">worker</text><text x="74" y="683" font-size="14.5" fill="#2F3634" fill-opacity="0.74">satu thread latar</text></g>
+<g><rect class="rim" x="56" y="622" width="552" height="76" rx="16" fill="#EDF3EE" stroke="#437B6B" stroke-width="2"/><text class="mono" x="74" y="657" font-size="19" fill="#437B6B">worker</text><text x="74" y="683" font-size="14.5" fill="#2F3634" fill-opacity="0.74">satu thread latar</text></g>
 <g><rect x="56" y="742" width="552" height="76" rx="16" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/><text class="mono" x="74" y="777" font-size="19" fill="#2F3634">SQLite data/</text><text x="74" y="803" font-size="14.5" fill="#2F3634" fill-opacity="0.74">FTS5 dan undo</text></g>
+<circle class="pulse" cx="304" cy="114" r="3.2" fill="#437B6B"/>
+<circle class="pulse" cx="590" cy="114" r="3.2" fill="#437B6B" style="animation-delay:-0.38s"/>
+<circle class="pulse" cx="590" cy="230" r="3.2" fill="#437B6B" style="animation-delay:-0.76s"/>
+<circle class="pulse" cx="304" cy="350" r="3.2" fill="#437B6B" style="animation-delay:-1.14s"/>
+<circle class="pulse" cx="590" cy="350" r="3.2" fill="#437B6B" style="animation-delay:-1.52s"/>
+<circle class="pulse" cx="304" cy="516" r="3.2" fill="#437B6B" style="animation-delay:-1.90s"/>
+<circle class="pulse" cx="590" cy="516" r="3.2" fill="#437B6B" style="animation-delay:-2.28s"/>
+<circle class="pulse" cx="590" cy="640" r="3.2" fill="#437B6B" style="animation-delay:-2.66s"/>
+<circle class="pulse" cx="590" cy="760" r="3.2" fill="#437B6B" style="animation-delay:-3.04s"/>
 <path class="draw" style="animation-delay:.10s" d="M326 134 H338" stroke="#437B6B" stroke-width="1.8" marker-end="url(#pa)"/>
 <path class="draw" style="animation-delay:.26s" d="M475 176 V208" stroke="#437B6B" stroke-width="1.8" marker-end="url(#pa)"/>
 <path class="draw" style="animation-delay:.42s" d="M189 292 V328" stroke="#437B6B" stroke-width="1.8" marker-end="url(#pa)"/>
@@ -44,6 +62,10 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <g class="pkt" style="--x:0"><circle cx="475" cy="180" r="4.6" fill="#437B6B"/></g>
 <g class="pkt" style="animation-delay:-1.8s"><circle cx="189" cy="586" r="4.6" fill="#437B6B"/></g>
 <g class="pkt" style="animation-delay:-3.6s"><circle cx="320" cy="706" r="4.6" fill="#437B6B"/></g>
+<g class="pkt" style="animation-delay:-0.90s"><circle cx="475" cy="180" r="4.2" fill="#437B6B"/></g>
+<g class="pkt" style="animation-delay:-2.70s"><circle cx="189" cy="586" r="4.2" fill="#437B6B"/></g>
 <g class="ring"><circle cx="475" cy="204" r="9" stroke="#437B6B" stroke-width="1.4" opacity="0.45"/></g>
 <g class="ring" style="animation-delay:-1.7s"><circle cx="320" cy="736" r="9" stroke="#437B6B" stroke-width="1.4" opacity="0.45"/></g>
+<g class="ring" style="animation-delay:-0.85s"><circle cx="475" cy="204" r="6" stroke="#437B6B" stroke-width="1.2" opacity="0.4"/></g>
+<g class="ring" style="animation-delay:-2.55s"><circle cx="320" cy="736" r="6" stroke="#437B6B" stroke-width="1.2" opacity="0.4"/></g>
 <text class="mono" x="320" y="858" font-size="14" letter-spacing="1" fill="#2F3634" fill-opacity="0.66" text-anchor="middle">DATA/ TINGGAL DI SAMPING BINER &#183; TANPA SERVER</text></svg>

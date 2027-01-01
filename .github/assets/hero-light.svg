@@ -8,16 +8,28 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .draw { stroke-dasharray: 1000; stroke-dashoffset: 0; animation: drawLine 4.2s cubic-bezier(.22,.61,.36,1) both; }
 @keyframes drawLine { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
 .bead { transform-box: fill-box; transform-origin: center; animation: beadGlide 7.4s cubic-bezier(.37,0,.63,1) infinite; }
+.bead-b { transform-box: fill-box; transform-origin: center; animation: beadGlideB 9.1s cubic-bezier(.37,0,.63,1) infinite; }
 .hush { animation: hushSoft 9s cubic-bezier(.37,0,.63,1) infinite; }
 .breathe { transform-box: fill-box; transform-origin: center; animation: breath 6.2s cubic-bezier(.37,0,.63,1) infinite; }
 .ribbon { transform-box: fill-box; transform-origin: top center; animation: ribbonDrift 6.8s cubic-bezier(.37,0,.63,1) infinite; }
+.gleam { stroke-dasharray: 20 300; animation: gleamSweep 11s cubic-bezier(.4,0,.2,1) infinite; }
+.twinkle { transform-box: fill-box; transform-origin: center; animation: twinkleDot 5.8s ease-in-out infinite; }
+.twinkle-b { transform-box: fill-box; transform-origin: center; animation: twinkleDot 7.2s ease-in-out infinite; animation-delay: -2.4s; }
+.twinkle-c { transform-box: fill-box; transform-origin: center; animation: twinkleDot 8.6s ease-in-out infinite; animation-delay: -4.8s; }
+.rip { transform-box: fill-box; transform-origin: center; animation: ripOut 4.6s cubic-bezier(.22,.61,.36,1) infinite; }
 @keyframes beadGlide { 0%,100% { transform: translateX(-132px); opacity: .2; } 18% { opacity: .95; } 50% { transform: translateX(132px); opacity: .55; } 82% { opacity: .75; } }
+@keyframes beadGlideB { 0%,100% { transform: translateX(-92px); opacity: .16; } 22% { opacity: .9; } 50% { transform: translateX(92px); opacity: .5; } 84% { opacity: .8; } }
 @keyframes hushSoft { 0%,100% { opacity: .5; } 50% { opacity: .88; } }
 @keyframes breath { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
-@keyframes ribbonDrift { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(5px) rotate(.8deg); } }
+@keyframes ribbonDrift { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(6px) rotate(1.6deg); } }
+@keyframes gleamSweep { 0% { stroke-dashoffset: 0; opacity: 0; } 8% { opacity: .95; } 58% { stroke-dashoffset: -140px; opacity: .95; } 66%, 100% { stroke-dashoffset: -140px; opacity: 0; } }
+@keyframes twinkleDot { 0%,100% { opacity: .18; transform: scale(.85); } 50% { opacity: .95; transform: scale(1.18); } }
+@keyframes ripOut { 0% { transform: scale(.6); opacity: .5; } 70% { transform: scale(1.6); opacity: 0; } 100% { transform: scale(1.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .draw, .bead, .hush, .breathe, .ribbon { animation: none; }
+  .draw, .bead, .bead-b, .hush, .breathe, .ribbon, .gleam, .twinkle, .twinkle-b, .twinkle-c, .rip { animation: none; }
   .draw { stroke-dashoffset: 0; }
+  .gleam, .rip { opacity: 0; }
+  .twinkle, .twinkle-b, .twinkle-c { opacity: .45; transform: none; }
 }
 </style>
 <rect x="1" y="1" width="638" height="638" rx="26" fill="#FBF7F2" stroke="#E4DCD2" stroke-width="2"/>
@@ -27,6 +39,7 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <text x="320" y="212" font-size="86" font-weight="700" fill="#2F3634" letter-spacing="-2.6" text-anchor="middle">SitasiRS</text>
 <text x="320" y="264" font-size="23" fill="#2F3634" fill-opacity="0.8" text-anchor="middle">Manajer referensi untuk draf yang belum selesai</text>
 <path class="draw" d="M262 302 H378" stroke="#437B6B" stroke-width="2.6" stroke-linecap="round"/>
+<path class="gleam" d="M262 302 H378" stroke="#437B6B" stroke-width="2.6" stroke-linecap="round"/>
 <rect x="64" y="350" width="512" height="226" rx="20" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
 <path class="draw" style="animation-delay:.20s" d="M94 378 V548" stroke="#437B6B" stroke-width="2" opacity="0.45"/>
 <path class="draw" style="animation-delay:0.00s" d="M106 400 H450" stroke="#E4DCD2" stroke-width="1.6"/>
@@ -36,6 +49,11 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <path class="draw" style="animation-delay:0.64s" d="M106 524 H450" stroke="#E4DCD2" stroke-width="1.6"/>
 <g class="breathe"><path d="M164 478 h-14 v36 h14" stroke="#437B6B" stroke-width="2.6" stroke-linecap="round"/><path d="M422 478 h14 v36 h-14" stroke="#437B6B" stroke-width="2.6" stroke-linecap="round"/></g>
 <text class="mono" x="293" y="504" font-size="19" fill="#437B6B" text-anchor="middle">ADDIN CSL_CITATION</text>
+<g class="rip"><circle cx="494" cy="390" r="18" stroke="#437B6B" stroke-width="1.2" opacity="0.4"/></g>
 <g class="ribbon"><path d="M472 366 h44 v104 l-22 -16 l-22 16 z" fill="#437B6B" opacity="0.9"/><circle cx="494" cy="390" r="5" fill="#EDF3EE"/></g>
 <g class="bead"><circle cx="300" cy="400" r="5.5" fill="#437B6B"/><circle cx="300" cy="400" r="12" stroke="#437B6B" stroke-width="1.2" opacity="0.4"/></g>
+<g class="bead-b"><circle cx="250" cy="464" r="4.6" fill="#437B6B"/><circle cx="250" cy="464" r="10" stroke="#437B6B" stroke-width="1.2" opacity="0.35"/></g>
+<circle class="twinkle" cx="140" cy="432" r="2.6" fill="#437B6B"/>
+<circle class="twinkle-b" cx="398" cy="464" r="2.6" fill="#437B6B"/>
+<circle class="twinkle-c" cx="300" cy="524" r="2.6" fill="#437B6B"/>
 <text class="mono" x="320" y="610" font-size="14.5" letter-spacing="1.2" fill="#2F3634" fill-opacity="0.66" text-anchor="middle">RUST &#183; SQLITE LOKAL &#183; MIT OR APACHE-2.0</text></svg>
