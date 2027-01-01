@@ -49,3 +49,10 @@
   - #7 Phase 6 (`desktop-ui`, PDF reader, tray, `--self-check`)
   - #8 Phase 7 (Hardening & rilis portabel `v0.1.0`)
 - Catatan batas sesi ini: seluruh commit & push pada sesi ini dilakukan pada branch `arena/34026829-sitasi-rs` (tidak membuat/push branch lain atau merge langsung ke `main` dari sesi ini). Pull Request dibuka dari branch sesi menuju `main` dengan ringkasan perubahan, daftar tes otomatis, hasil CI jujur, dan daftar UAT manual Word (`needs-manual-uat`).
+
+## Sinkronisasi README (wajib)
+
+- Sebelum menutup tugas/PR apa pun, evaluasi `.agents/skills/repo-readme/SKILL.md`. Bila perubahan memenuhi kriteria MUST UPDATE di sana, perbarui `README.md` (dan `.github/assets/*.svg` bila arsitektur berubah) dalam commit/PR yang sama; bila trivial, lewati README dan jangan buat churn.
+- Ringkasan PR wajib memuat satu baris: `README: Updated (<bagian>)` atau `README: N/A (<alasan>)`.
+- `.github/workflows/readme-guard.yml` hanya pengingat advisory untuk poin ini; validasi kerasnya hanya berlaku untuk aset README/SVG yang genuinely rusak.
+- README repo ini memakai sidik jari Epistolary Letter + motif folio/pita pembatas + sapaan `kamu` yang bucin-melankolis tanpa kata ganti orang pertama tunggal dan tanpa titik dua di prosa (terkunci di `.agents/skills/repo-readme/SKILL.md`). Saat memperbarui README, pertahankan suara itu pada prosa dan pertahankan ketajaman faktual pada tabel/perintah; jangan kembalikan ke prosa formal generik.

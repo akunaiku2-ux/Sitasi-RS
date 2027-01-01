@@ -1,0 +1,181 @@
+name: README Guard
+
+# Hard validation: README.md and .github/assets/*.svg must stay well-formed and safe.
+# Advisory only: when high-signal project files change without a README.md change,
+# this workflow warns and never blocks (exit 0). See .agents/skills/repo-readme/SKILL.md.
+
+on:
+  pull_request:
+    paths:
+      - "README.md"
+      - ".github/assets/**"
+      - ".github/workflows/readme-guard.yml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "tools/**"
+      - "deny.toml"
+      - "LICENSE-MIT"
+      - "LICENSE-APACHE"
+      - "THIRD_PARTY_NOTICES.md"
+      - "packaging/**"
+      - ".github/workflows/ci.yml"
+      - ".github/workflows/release-windows.yml"
+  push:
+    branches: [main]
+    paths:
+      - "README.md"
+      - ".github/assets/**"
+      - ".github/workflows/readme-guard.yml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "tools/**"
+      - "deny.toml"
+      - "LICENSE-MIT"
+      - "LICENSE-APACHE"
+      - "THIRD_PARTY_NOTICES.md"
+      - "packaging/**"
+      - ".github/workflows/ci.yml"
+      - ".github/workflows/release-windows.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: readme-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  readme-guard:
+    name: Validate README and SVG assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Hard validation (XML, SVG safety, links, picture pairs, no video)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          root = Path(".")
+          errors = []
+
+          # --- SVG checks ---
+          asset_dir = root / ".github" / "assets"
+          svgs = sorted(asset_dir.glob("*.svg")) if asset_dir.is_dir() else []
+          forbidden = [
+              (r"<script", "script tag"),
+              (r"<foreignobject", "foreignObject"),
+              (r"\bon[a-zA-Z]+\s*=", "event handler attribute"),
+              (r"(?:href|xlink:href)\s*=\s*\"https?://", "external href"),
+              (r"@import", "CSS @import"),
+              (r"url\(", "external CSS url()"),
+          ]
+          for svg_path in svgs:
+              raw = svg_path.read_bytes()
+              text = raw.decode("utf-8", errors="replace")
+              lower = text.lower()
+              if len(raw) > 81920:
+                  errors.append(f"{svg_path}: exceeds 81920 bytes ({len(raw)})")
+              try:
+                  ET.fromstring(text)
+              except ET.ParseError as exc:
+                  errors.append(f"{svg_path}: invalid XML: {exc}")
+              for pattern, label in forbidden:
+                  if re.search(pattern, lower):
+                      errors.append(f"{svg_path}: forbidden {label}")
+              if "@keyframes" in lower and "prefers-reduced-motion" not in lower:
+                  errors.append(f"{svg_path}: animated SVG lacks prefers-reduced-motion")
+              if "xmlns=\"http://www.w3.org/2000/svg\"" not in text:
+                  errors.append(f"{svg_path}: missing SVG xmlns")
+
+          # --- README checks ---
+          readme = root / "README.md"
+          text = readme.read_text(encoding="utf-8") if readme.exists() else ""
+          if not text:
+              errors.append("README.md missing or empty")
+
+          # Reject screenshot/video embeds added directly to README.
+          # (Deliberate policy; change here if the owner ever allows media embeds.)
+          if re.search(r"\.(mp4|mov|webm|gif)(?:[)\"'\s]|$)", text, re.I):
+              errors.append("README.md embeds video/GIF media (forbidden by policy)")
+
+          # Every <picture> needs dark source, light source, and <img> fallback.
+          for i, block in enumerate(re.findall(r"<picture>.*?</picture>", text, re.S), 1):
+              if "prefers-color-scheme: dark" not in block:
+                  errors.append(f"README.md picture #{i}: missing dark source")
+              if "prefers-color-scheme: light" not in block:
+                  errors.append(f"README.md picture #{i}: missing light source")
+              if "<img" not in block:
+                  errors.append(f"README.md picture #{i}: missing <img> fallback")
+
+          # Relative paths must exist; internal anchors must match heading slugs.
+          refs = re.findall(r"\]\(([^)]+)\)", text)
+          refs += re.findall(r"(?:src|href)=\"([^\"]+)\"", text)
+          for srcset in re.findall(r"srcset=\"([^\"]+)\"", text):
+              refs += [part.strip().split(" ")[0] for part in srcset.split(",") if part.strip()]
+          headings = []
+          for line in text.splitlines():
+              m = re.match(r"#{1,6}\s+(.*)", line)
+              if m:
+                  slug_text = re.sub(r"<[^>]+>", "", m.group(1)).strip().lower()
+                  slug_text = re.sub(r"[^\w\s-]", "", slug_text)
+                  headings.append(re.sub(r"\s+", "-", slug_text))
+          for ref in refs:
+              ref = ref.strip()
+              if not ref or ref.startswith(("http://", "https://", "mailto:", "//")):
+                  continue
+              path_part, _, anchor = ref.partition("#")
+              path_part = path_part.split("?")[0].strip()
+              if path_part and not (root / path_part).exists():
+                  errors.append(f"README.md: broken relative path '{ref}'")
+              if anchor and not path_part and anchor not in headings:
+                  errors.append(f"README.md: broken anchor '#{anchor}'")
+
+          if errors:
+              print("README guard hard validation FAILED:")
+              for err in errors:
+                  print(f" - {err}")
+              sys.exit(1)
+          print(f"README guard OK: {len(svgs)} SVG asset(s), picture blocks and links valid.")
+          PY
+
+      - name: Advisory README sync reminder (never blocks)
+        shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -u
+          BASE_SHA="${PR_BASE_SHA:-$PUSH_BEFORE_SHA}"
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            echo "No comparable base SHA; advisory check skipped."
+            exit 0
+          fi
+          git rev-parse --verify --quiet "$BASE_SHA" >/dev/null || { echo "Base SHA unavailable; advisory check skipped."; exit 0; }
+          CHANGED="$(git diff --name-only "$BASE_SHA" HEAD)"
+          echo "Changed files:"; echo "$CHANGED"
+          if echo "$CHANGED" | grep -qx "README.md"; then
+            echo "README.md changed in this range; no advisory needed."
+            exit 0
+          fi
+          HIGH_SIGNAL='^(Cargo\.toml|Cargo\.lock|deny\.toml|LICENSE-MIT|LICENSE-APACHE|THIRD_PARTY_NOTICES\.md|crates/|tools/|packaging/|\.github/workflows/(ci|release-windows)\.yml$)'
+          if echo "$CHANGED" | grep -Eq "$HIGH_SIGNAL"; then
+            echo "::warning title=README sync reminder::High-signal project files changed without a README.md change. Consult .agents/skills/repo-readme/SKILL.md and either update README.md (and .github/assets/*.svg when architecture changed) or state 'README: N/A (<reason>)' in the PR summary."
+            {
+              echo "## README sync reminder (advisory, non-blocking)"
+              echo ""
+              echo "High-signal project files changed while \`README.md\` did not. Please consult \`.agents/skills/repo-readme/SKILL.md\`: update README.md in this PR when triggered, or record \`README: N/A (<reason>)\` in the PR summary."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No high-signal paths changed; no advisory needed."
+          fi
+          exit 0
