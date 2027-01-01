@@ -40,8 +40,8 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <ellipse cx="452" cy="470" rx="132" ry="112" fill="url(#tintB)"/>
 <text class="mono" x="28" y="52" font-size="14.5" fill="#E7EDEA" fill-opacity="0.62" letter-spacing="1.4">DUA JALUR MASUK</text>
 <text class="mono" x="492" y="52" font-size="14.5" fill="#C3B2E3" fill-opacity="0.9" letter-spacing="1.2" text-anchor="end">02</text>
-<text x="28" y="90" font-size="30" font-weight="700" fill="#E7EDEA" letter-spacing="-0.8">Dua jalur, satu gudang data</text>
-<text x="28" y="118" font-size="16.5" fill="#E7EDEA" fill-opacity="0.76">Ketik dari Word atau impor berkas, dua-duanya masuk</text>
+<text x="28" y="90" font-size="30" font-weight="700" fill="#E7EDEA" letter-spacing="-0.8">Dua jalur, satu database</text>
+<text x="28" y="118" font-size="16.5" fill="#E7EDEA" fill-opacity="0.76">Dari Word atau dari berkas, dua-duanya masuk.</text>
 <text class="mono" x="28" y="156" font-size="14" fill="#C3B2E3" letter-spacing="1.2">JALUR KETIKAN</text>
 <rect x="28" y="166" width="464" height="88" rx="18" fill="#232B2D" stroke="#364043" stroke-width="1.5"/>
 <rect x="46" y="187" width="46" height="46" rx="14" fill="#C3B2E3" opacity="0.14"/>
@@ -57,7 +57,7 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <rect x="46" y="303" width="46" height="46" rx="14" fill="#A3BEDC" opacity="0.14"/>
 <g transform="translate(57 314) scale(1.55)" opacity="0.95" stroke="#A3BEDC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 2.6 L5.6 13.4 H10.8 L9.8 21.4 L18.4 10.4 H12.8 z"/></g>
 <text x="108" y="322" font-size="18" font-weight="700" fill="#E7EDEA">Jembatan COM, satu thread STA</text>
-<text x="108" y="346" font-size="15.5" fill="#E7EDEA" fill-opacity="0.74">Antrean tertib, jendela tak ngadat</text>
+<text x="108" y="346" font-size="15.5" fill="#E7EDEA" fill-opacity="0.74">Ditulis antre, jendela gak ngadat</text>
 <path class="track" style="animation-delay:0.5s" d="M69 371 V387" stroke="#A3BEDC" stroke-width="2.2" marker-end="url(#ar-mist)"/>
 <text class="mono" x="28" y="424" font-size="14" fill="#9ACFB9" letter-spacing="1.2">JALUR BERKAS</text>
 <rect x="28" y="434" width="464" height="104" rx="18" fill="#232B2D" stroke="#364043" stroke-width="1.5"/>
@@ -66,7 +66,7 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 </g>
 <rect x="46" y="454" width="46" height="46" rx="14" fill="#9ACFB9" opacity="0.14"/>
 <g transform="translate(56 464) scale(1.85)" opacity="0.95" stroke="#9ACFB9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.2 L12 3.8 L20 8.2 V16.4 L12 20.6 L4 16.4 z"/><path d="M4 8.2 L12 12.6 L20 8.2"/><path d="M12 12.6 V20.6"/></g>
-<text x="108" y="472" font-size="18" font-weight="700" fill="#E7EDEA">Berkas dilempar masuk</text>
+<text x="108" y="472" font-size="18" font-weight="700" fill="#E7EDEA">Berkas diimpor</text>
 <circle cx="114" cy="491" r="2.4" fill="#E7EDEA" opacity="0.4"/>
 <text x="124" y="496" font-size="15.5" fill="#E7EDEA" fill-opacity="0.74">PDF, BibTeX, RIS, XML layanan</text>
 <circle cx="114" cy="515" r="2.4" fill="#9ACFB9"/>
@@ -100,4 +100,4 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <text class="mono" x="28" y="870" font-size="14" fill="#D9A0A7" letter-spacing="1.2">KEMBALI KE WORD</text>
 <text x="28" y="896" font-size="18" font-weight="700" fill="#E7EDEA">Field sitasi dan daftar pustaka</text>
 <text class="mono" x="28" y="920" font-size="15" fill="#D9A0A7">ADDIN CSL_BIBLIOGRAPHY, dibungkus UndoRecord</text>
-<text x="28" y="948" font-size="15.5" fill="#E7EDEA" fill-opacity="0.72">Ketik salah, UndoRecord siap balikin.</text></svg>
+<text x="28" y="948" font-size="15.5" fill="#E7EDEA" fill-opacity="0.72">UndoRecord pegang, salah ketik bisa balik.</text></svg>
