@@ -562,8 +562,8 @@ impl LibraryDb {
             |r| r.get(0),
         )?;
 
-        let mut per_collection: std::collections::HashMap<String, usize> =
-            std::collections::HashMap::new();
+        let mut per_collection: std::collections::BTreeMap<String, usize> =
+            std::collections::BTreeMap::new();
         {
             let mut stmt = self.conn.prepare(
                 "SELECT rc.collection_id, COUNT(DISTINCT rc.reference_id) FROM reference_collections rc JOIN \"references\" r ON r.id = rc.reference_id WHERE r.is_trashed = 0 GROUP BY rc.collection_id",
@@ -578,8 +578,8 @@ impl LibraryDb {
         }
 
         let pairs = load_all_collections_map(&self.conn)?;
-        let mut recursive: std::collections::HashMap<String, usize> =
-            std::collections::HashMap::new();
+        let mut recursive: std::collections::BTreeMap<String, usize> =
+            std::collections::BTreeMap::new();
         for (cid, _) in &pairs {
             let total: usize = collect_descendant_ids(&pairs, cid)
                 .iter()

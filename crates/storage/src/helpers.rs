@@ -411,9 +411,9 @@ pub struct SidebarCounts {
     /// Isi Trash.
     pub trash: usize,
     /// id koleksi → jumlah referensi aktif yang langsung terkait.
-    pub per_collection: std::collections::HashMap<String, usize>,
+    pub per_collection: std::collections::BTreeMap<String, usize>,
     /// id koleksi → jumlah termasuk seluruh subfolder.
-    pub recursive: std::collections::HashMap<String, usize>,
+    pub recursive: std::collections::BTreeMap<String, usize>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
