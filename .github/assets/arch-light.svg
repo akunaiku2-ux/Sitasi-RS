@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="392" viewBox="0 0 960 392" fill="none" role="img" aria-labelledby="t d">
+<title id="t">Arsitektur SitasiRS</title>
+<desc id="d">Alur data: pintasan Alt+M di Word masuk lewat jembatan COM STA ke antarmuka desktop, tersimpan di SQLite FTS5, dilengkapi PDFium dan pencarian metadata online, diformat oleh mesin CSL, lalu kembali ke dokumen sebagai field Word asli.</desc>
+<style>
+text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+.pkt { animation: pkt 8s cubic-bezier(.4,.05,.35,.95) infinite; }
+.pkt2 { animation: pkt2 8s cubic-bezier(.4,.05,.35,.95) infinite; }
+@keyframes pkt {
+  0% { transform: translateX(0px); opacity: 0; }
+  4% { opacity: 1; }
+  18% { transform: translateX(202px); }
+  36% { transform: translateX(398px); }
+  54% { transform: translateX(594px); }
+  72% { transform: translateX(746px); opacity: 1; }
+  78% { transform: translateX(746px); opacity: 0; }
+  100% { transform: translateX(746px); opacity: 0; }
+}
+@keyframes pkt2 {
+  0% { transform: translateX(0px); opacity: 0; }
+  30% { transform: translateX(0px); opacity: 0; }
+  34% { opacity: 1; }
+  52% { transform: translateX(112px); }
+  70% { transform: translateX(308px); opacity: 1; }
+  76% { transform: translateX(308px); opacity: 0; }
+  100% { transform: translateX(308px); opacity: 0; }
+}
+.ring { transform-box: fill-box; transform-origin: center; animation: ring 8s ease-out infinite; opacity: 0; }
+.ring2 { animation-delay: 2.88s; }
+.ring3 { animation-delay: 5.76s; }
+@keyframes ring {
+  0%, 17% { transform: scale(.4); opacity: 0; }
+  20% { opacity: .8; }
+  34% { transform: scale(1.5); opacity: 0; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pkt, .pkt2, .ring { animation: none; opacity: 0; }
+}
+</style>
+<rect x="1" y="1" width="958" height="390" rx="10" fill="#FAF9F6" stroke="#DEDAD0" stroke-width="2"/>
+<text x="32" y="52" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="#1C211F">ALUR DATA SITASIRS</text>
+<text x="32" y="76" font-family="system-ui, sans-serif" font-size="13.5" fill="#1C211F" opacity="0.72">Dari pintasan di Word sampai field sitasi tertera di dokumen</text>
+<path d="M182 152 H210" stroke="#DEDAD0" stroke-width="1.5"/><path d="M203 148 L210 152 L203 156 Z" fill="#DEDAD0"/><path d="M370 152 H398" stroke="#DEDAD0" stroke-width="1.5"/><path d="M391 148 L398 152 L391 156 Z" fill="#DEDAD0"/><path d="M566 152 H594" stroke="#DEDAD0" stroke-width="1.5"/><path d="M587 148 L594 152 L587 156 Z" fill="#DEDAD0"/><path d="M762 152 H790" stroke="#DEDAD0" stroke-width="1.5"/><path d="M783 148 L790 152 L783 156 Z" fill="#DEDAD0"/><path d="M482 184 V268" stroke="#DEDAD0" stroke-width="1.5"/><path d="M478 260 L482 268 L486 260 Z" fill="#DEDAD0"/><path d="M370 300 H398" stroke="#DEDAD0" stroke-width="1.5"/><path d="M391 296 L398 300 L391 304 Z" fill="#DEDAD0"/><path d="M566 300 H594" stroke="#DEDAD0" stroke-width="1.5"/><path d="M587 296 L594 300 L587 304 Z" fill="#DEDAD0"/><path d="M678 268 V184" stroke="#DEDAD0" stroke-width="1.5"/><path d="M674 192 L678 184 L682 192 Z" fill="#DEDAD0"/><path d="M290 268 V184" stroke="#1A6454" stroke-width="1.5" stroke-dasharray="5 4"/><path d="M286 192 L290 184 L294 192 Z" fill="#1A6454"/>
+<rect x="32" y="120" width="150" height="64" rx="8" fill="#F1EFEA" stroke="#DEDAD0" stroke-width="1.5"/>
+<text x="107" y="148" font-family="system-ui, sans-serif" font-size="15" font-weight="600" fill="#1C211F" text-anchor="middle">Microsoft Word</text>
+<text x="107" y="170" font-family="ui-monospace, monospace" font-size="11.5" fill="#1C211F" opacity="0.72" text-anchor="middle">WINWORD.EXE</text>
+<rect x="210" y="120" width="160" height="64" rx="8" fill="#F1EFEA" stroke="#DEDAD0" stroke-width="1.5"/>
+<text x="290" y="148" font-family="system-ui, sans-serif" font-size="15" font-weight="600" fill="#1C211F" text-anchor="middle">Word Bridge</text>
+<text x="290" y="170" font-family="ui-monospace, monospace" font-size="11.5" fill="#1C211F" opacity="0.72" text-anchor="middle">COM STA &#183; Alt+M</text>
+<rect x="398" y="120" width="168" height="64" rx="8" fill="#F1EFEA" stroke="#1A6454" stroke-width="2"/>
+<text x="482" y="148" font-family="system-ui, sans-serif" font-size="15" font-weight="600" fill="#1C211F" text-anchor="middle">Desktop UI</text>
+<text x="482" y="170" font-family="ui-monospace, monospace" font-size="11.5" fill="#1C211F" opacity="0.72" text-anchor="middle">egui &#183; Quick Picker</text>
+<rect x="594" y="120" width="168" height="64" rx="8" fill="#F1EFEA" stroke="#DEDAD0" stroke-width="1.5"/>
+<text x="678" y="148" font-family="system-ui, sans-serif" font-size="15" font-weight="600" fill="#1C211F" text-anchor="middle">Storage</text>
+<text x="678" y="170" font-family="ui-monospace, monospace" font-size="11.5" fill="#1C211F" opacity="0.72" text-anchor="middle">SQLite &#183; FTS5</text>
+<rect x="790" y="120" width="138" height="64" rx="8" fill="#F1EFEA" stroke="#DEDAD0" stroke-width="1.5"/>
+<text x="859" y="148" font-family="system-ui, sans-serif" font-size="15" font-weight="600" fill="#1C211F" text-anchor="middle">PDFium</text>
+<text x="859" y="170" font-family="ui-monospace, monospace" font-size="11.5" fill="#1C211F" opacity="0.72" text-anchor="middle">Metadata &#183; XMP</text>
+<rect x="398" y="268" width="168" height="64" rx="8" fill="#F1EFEA" stroke="#DEDAD0" stroke-width="1.5"/>
+<text x="482" y="296" font-family="system-ui, sans-serif" font-size="15" font-weight="600" fill="#1C211F" text-anchor="middle">Net Lookup</text>
+<text x="482" y="318" font-family="ui-monospace, monospace" font-size="11.5" fill="#1C211F" opacity="0.72" text-anchor="middle">Crossref &#183; OpenAlex</text>
+<rect x="594" y="268" width="168" height="64" rx="8" fill="#F1EFEA" stroke="#DEDAD0" stroke-width="1.5"/>
+<text x="678" y="296" font-family="system-ui, sans-serif" font-size="15" font-weight="600" fill="#1C211F" text-anchor="middle">Formats</text>
+<text x="678" y="318" font-family="ui-monospace, monospace" font-size="11.5" fill="#1C211F" opacity="0.72" text-anchor="middle">BibTeX &#183; RIS &#183; JSON</text>
+<rect x="210" y="268" width="160" height="64" rx="8" fill="#F1EFEA" stroke="#DEDAD0" stroke-width="1.5"/>
+<text x="290" y="296" font-family="system-ui, sans-serif" font-size="15" font-weight="600" fill="#1C211F" text-anchor="middle">CSL Engine</text>
+<text x="290" y="318" font-family="ui-monospace, monospace" font-size="11.5" fill="#1C211F" opacity="0.72" text-anchor="middle">APA &#183; IEEE &#183; Chicago</text>
+<circle class="ring" cx="290" cy="152" r="16" fill="none" stroke="#1A6454" stroke-width="1.5"/>
+<circle class="ring ring2" cx="482" cy="152" r="16" fill="none" stroke="#1A6454" stroke-width="1.5"/>
+<circle class="ring ring3" cx="678" cy="152" r="16" fill="none" stroke="#1A6454" stroke-width="1.5"/>
+<circle class="pkt" cx="182" cy="152" r="4.5" fill="#1A6454"/>
+<circle class="pkt2" cx="370" cy="300" r="4.5" fill="#1A6454"/>
+<path d="M32 352 H928" stroke="#DEDAD0" stroke-width="1.5"/>
+<circle cx="44" cy="372" r="4" fill="#1A6454"/>
+<text x="56" y="376" font-family="ui-monospace, monospace" font-size="11.5" fill="#1C211F" opacity="0.72">ALUR UTAMA</text>
+<path d="M180 372 H216" stroke="#1A6454" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="228" y="376" font-family="ui-monospace, monospace" font-size="11.5" fill="#1C211F" opacity="0.72">HASIL FORMAT BALIK KE WORD</text>
+</svg>
