@@ -447,9 +447,7 @@ pub(crate) fn section_header(
         plus_clicked = plus_resp.clicked();
     }
 
-    resp.widget_info(|| {
-        egui::WidgetInfo::selected(egui::Role::Button, true, expanded, label)
-    });
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, expanded, label));
     paint_focus_ring(ui, pal, &resp);
     let row_toggled = resp.clicked()
         && !(plus
@@ -553,9 +551,7 @@ pub(crate) fn tree_row(
         );
     }
 
-    resp.widget_info(|| {
-        egui::WidgetInfo::selected(egui::Role::TreeItem, true, selected, label)
-    });
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::TreeItem, true, selected, label));
     paint_focus_ring(ui, pal, &resp);
     let chev_clicked = has_chevron
         && resp.clicked()
@@ -1208,16 +1204,22 @@ mod pintasan_tests {
     /// pembaca layar tidak diam-diam kehilangan kontrol lagi.
     #[test]
     fn setiap_kontrol_custom_punya_cincin_fokus_dan_label_aksesibilitas() {
+        // Nama fungsi dicari tanpa tanda kurung karena sebagian signature memakai generik
+        // (`segmented_choice<T, L>`).
         fn badan<'a>(src: &'a str, nama: &str) -> &'a str {
-            let pola = format!("fn {nama}(");
+            let pola = format!("fn {nama}");
             let start = src
                 .find(&pola)
                 .unwrap_or_else(|| panic!("fungsi {nama} tidak ditemukan"));
             let sisa = &src[start..];
-            let akhir = sisa
+            let buka = sisa
+                .find('{')
+                .unwrap_or_else(|| panic!("badan fungsi {nama} tidak dibuka"));
+            let badan = &sisa[buka..];
+            let akhir = badan
                 .find("\n}")
                 .unwrap_or_else(|| panic!("badan fungsi {nama} tidak tertutup"));
-            &sisa[..akhir]
+            &badan[..akhir]
         }
 
         let widget = include_str!("widgets.rs");

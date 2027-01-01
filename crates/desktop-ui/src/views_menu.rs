@@ -319,9 +319,7 @@ impl SitasiRsApp {
                 }
                 _ => tr(lang, "Keluar dari aplikasi"),
             };
-            resp.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::Role::Button, true, label_btn)
-            });
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label_btn));
             crate::widgets::paint_focus_ring(ui, &pal, &resp);
 
             if resp.clicked() {
