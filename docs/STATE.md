@@ -27,6 +27,13 @@
 > bawah toolbar menampilkan antrean impor PDF sebagai `n/total` yang dapat dibatalkan serta
 > indikator putar untuk lookup massal dan sinkronisasi Word.
 >
+> **Impor berkas tanpa membekukan UI (`A-P2-03`):** pembacaan berkas (`.bib`/`.ris`/JSON) **dan**
+> penulisan ke SQLite kini berjalan di thread pekerja (`WorkerJob::ImportAndSave` membuka koneksi
+> `LibraryDb` sendiri; `WorkerEvent::ImportSaved` membawa label format, jumlah tersimpan/digabung/
+> dilewati, dan DOI ternormalisasi). Thread UI hanya memperbarui tampilan — status, koleksi aktif,
+> muat ulang tabel, sorotan baris baru — saat hasil tiba, jadi impor 10.000 entri tidak lagi membekukan
+> jendela. Dikunci uji `impor_berkas_dijalankan_di_worker_tanpa_memblokir_ui`.
+>
 > **Quick Add (`U-P2-01`):** dialog tidak lagi menutup diri sebelum hasil tiba. Selama worker
 > mencari, dialog menampilkan status "Mencari metadata…" + tombol Batal dan isian tetap utuh;
 > galat jaringan/metadata tampil **di dalam** dialog; dialog hanya ditutup pada jalur sukses.

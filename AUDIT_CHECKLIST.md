@@ -25,8 +25,8 @@
 | | P0 | P1 | P2 | P3 | P4 | P5 | Total |
 |---|---|---|---|---|---|---|---|
 | Total temuan | 7 | 13 | 31 | 18 | 16 | 6 | **91** |
-| ✅ Selesai (CI hijau) | 7 | 12 | 30 | 17 | 16 | 4 | **86** |
-| 🔄 Dikerjakan (menunggu CI) | 0 | 0 | 1 | 1 | 0 | 0 | **2** |
+| ✅ Selesai (CI hijau) | 7 | 12 | 31 | 17 | 16 | 4 | **87** |
+| 🔄 Dikerjakan (menunggu CI) | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
 | ⛔ Tertahan/ditunda (alasan dicatat) | 0 | 1 | 0 | 0 | 0 | 2 | **3** |
 | ⬜ Belum | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
 
@@ -137,7 +137,7 @@
 |---|---|---|
 | `A-P2-01` | Sidebar N+1 | ✅ `LibraryDb::sidebar_counts()`: satu `GROUP BY collection_id` + agregasi subfolder di Rust; `refresh_sidebar` memakai hasilnya. Uji `sidebar_counts_satu_baca_agregat_dan_galat_tidak_menjadi_nol` |
 | `A-P2-02` | `hydrate_references` tanpa `WHERE` | ✅ |
-| `A-P2-03` | SQLite di thread UI | 🔄 | Impor berkas referensi kini **parse + tulis** dijalankan di thread pekerja (`WorkerJob::ImportAndSave` membuka koneksi `LibraryDb` sendiri; `WorkerEvent::ImportSaved` mengembalikan ringkasan + DOI). Thread UI hanya memperbarui tampilan setelah hasil tiba, sehingga frame tidak membeku selama tulis massal; strip progres `U-P1-04` menampilkan prosesnya. Uji `impor_berkas_dijalankan_di_worker_tanpa_memblokir_ui` (400 entri: `pending > 0` segera setelah dipanggil, frame tetap tergambar, seluruh entri tersimpan) |
+| `A-P2-03` | SQLite di thread UI | ✅ | **Selesai** — `b2e7fa1`, run [`53128072097`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/53128072097) hijau (fmt/clippy/deny/test Ubuntu + Windows). Impor berkas referensi kini **parse + tulis** dijalankan di thread pekerja: `WorkerJob::ImportAndSave` membuka koneksi `LibraryDb` sendiri (aman karena `busy_timeout` 5000 ms), `WorkerEvent::ImportSaved` mengembalikan label format, jumlah tersimpan/digabung/dilewati, dan DOI ternormalisasi; thread UI hanya memperbarui tampilan setelah hasil tiba (status, navigasi koleksi, muat ulang tabel + sorotan DOI) sehingga frame tidak membeku selama tulis massal. Uji `impor_berkas_dijalankan_di_worker_tanpa_memblokir_ui` (400 entri BibTeX: `pending > 0` segera setelah dipanggil, frame tetap tergambar, seluruh entri tersimpan) |
 | `A-P2-04` | `undo_log` membengkak | ✅ dibatasi 1000 baris **dan** dibaca ulang saat `open()` (200 terakhir) sehingga Batalkan bertahan setelah restart; uji `riwayat_undo_dipulihkan_setelah_basis_data_dibuka_ulang` |
 | `A-P2-05` | `search("")` mengabaikan limit | ✅ |
 | `A-P2-06` | Smart filter full-scan | ✅ `smart_filter_sql()` menerjemahkan filter ke `WHERE` (termasuk `Custom` tag/tahun/judul) + `matches` sebagai penjaga akhir; uji `smart_filter_diprafilter_di_sql_dengan_hasil_setara` |
@@ -182,7 +182,7 @@
 | T12 | `c7c0ebb` → `a5191f4` | modul `msgs` (30 pesan `id`/`en`), tabel adaptif, label formulir kanan | ❌ `c7c0ebb` (tipe `u32`, 10 diff fmt) → ❌ `7a4f3ba` (needless_borrow) → ✅ **hijau** pada `a5191f4` (run `53112440008`) |
 | T13 | `8343203` | katalog CSL, autostart, glosarium, label seksi, ikon centang, pintasan tab, konfirmasi draf | ✅ **hijau** pada `8343203` (run `53114163422`) |
 | T15 | `5f6678b` → `8e2bc27` | `U-P2-01` (Quick Add tetap terbuka, status proses & galat inline) + `A-P4-10` (desktop-ui build & test di Linux, advisory terverifikasi check run) | ❌ `5f6678b` (4 rustfmt + uji butuh 2 frame) → ✅ `8e2bc27`: `build-and-test-windows` **hijau**, advisory build/test desktop-ui Linux **hijau**, tetapi gate `test-core-ubuntu` merah karena uji `tolok_ukur_10k_referensi` pada runner sibuk (dilonggarkan di T16) |
-| T20 | (berjalan) | `A-P2-03`: impor berkas (parse + tulis) pindah ke thread pekerja, UI tidak memblokir | ⏳ |
+| T20 | `6f44cd6` → `b2e7fa1` | `A-P2-03`: impor berkas (parse + tulis) pindah ke thread pekerja, UI tidak memblokir | ❌ `6f44cd6` (urutan impor rustfmt) → ✅ **hijau** pada `b2e7fa1` (`53128072097`) |
 | T19 | `2d0cc04` → `c4debd3` | `U-P3-07`: palet perintah `Ctrl+Shift+P` dengan pencarian dua bahasa | ❌ `2d0cc04` (2 diff rustfmt) → ✅ **hijau** pada `c4debd3` |
 | T18 | `b2a58c2` → `8946b44` | `U-P1-04`: `progress_row()` + strip progres (antrean PDF `n/total` + batal, spinner lookup/sync) | ❌ `b2a58c2` (2 diff rustfmt) → ✅ **hijau** pada `8946b44` (run `53123493077`) |
 | T17 | `6da7c68` → `03380ab` | `U-P1-06`: label aksesibilitas (`widget_info`) + cincin fokus di seluruh kontrol custom, termasuk title bar & rail | ❌ `6da7c68` (kurung kurawal modul tes) → ❌ `0d83cdb` (fmt + `WidgetType` deprecated) → ❌ `431ea89` (fmt ×3 + pemindai generik) → ✅ **hijau** pada `03380ab` (run `53122138227`) |
