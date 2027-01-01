@@ -3,7 +3,7 @@ name: repo-readme
 description: "Wajib dievaluasi setiap agen SELESAI mengerjakan tugas/PR di SitasiRS. Menentukan apakah README.md (dan diagram .github/assets/*.svg bila arsitektur berubah) harus diperbarui pada commit/PR yang sama, atau dilewati dengan alasan README: N/A. Gunakan sebelum menutup tugas apa pun di repo ini."
 license: MIT
 metadata:
-  version: "2.1"
+  version: "2.2"
   repository: "akunaiku2-ux/Sitasi-RS"
 ---
 
@@ -23,8 +23,9 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
 
 ## Sidik jari identitas repo ini (terkunci, jangan diganti gaya lain)
 
-- **Layout Archetype:** A. Epistolary / Intimate Letter. Surat pembuka pendek yang intim,
-  lead-in puitis satu baris di atas tabel teknis yang tajam, spesifikasi tetap dingin dan faktual.
+- **Layout Archetype:** A. Tongkrongan. Pembuka pendek yang ngobrol langsung ke pembaca, lead-in
+  satu baris yang masih kebaca blak-blakan di atas tabel teknis yang tajam, spesifikasi tetap dingin
+  dan faktual. Bahasanya Medan, bukan surat cinta dan bukan bahasa makalah.
 - **SVG Visual Motif (v2.0):** garis folio (ruling notebook), pita pembatas buku (bookmark ribbon),
   kurung field sitasi `ADDIN CSL_CITATION` yang bernapas, dan kini lima keluarga pastel. Setiap aset
   punya komposisi dan kosakata gerak sendiri, tidak ada dua aset yang berbagi kerangka. Motif itu
@@ -75,25 +76,51 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
   pusat `0,50` paling tinggi, dan opasitas puncak turun dari `0,8` ke `0,5` supaya tidak terlihat
   seperti coretan kuas di balik tulisan. Gradien hanya boleh muncul sebagai pendar radial itu dan
   sebagai sapuan linear satu keluarga untuk pita pembatas.
-- **Voice Persona:** bucin yang diam-diam setia dan protektif, melankolis 0.7 / playful 0.3.
-  Ritme: kalimat panjang yang bernapas, lalu satu kalimat pendek yang jatuh pelan.
-  Prosa dramatis dan puitis dengan majas yang tumbuh dari fitur nyata repo ini, tetap alami dan tidak memaksa.
+- **Voice Persona (v2.2):** kawan tongkrongan Medan yang blak-blakan, tengil, dan santai, tapi
+  paham isi repo. Blak-blakan 0.5 / tengil 0.3 / santai 0.2. Ritme: kalimat ngobrol yang panjangnya
+  naik turun, lalu satu kalimat pendek yang nyantol. Prosa lisan, bukan prosa puitis dan bukan
+  prosa surat. Metafora tetap tumbuh dari fitur nyata repo ini, bukan dari tempelan gaya.
+
+  **Kekayaan bahasa Medan yang boleh dipakai.** Kata ganti `kau` untuk satu orang, `kelen` untuk
+  sapaan jamak atau satu lawan bicara yang lebih akrab, dan `awak` untuk diri sendiri. Lewati
+  `aku` dan `kita`, karena keduanya milik bahasa lain dan bukan suara repo ini. Partikel yang
+  tersedia: `lah` setelah kata sifat atau perintah, `bah` di ujung kalimat sebagai penguat, `kok`
+  untuk menegaskan hal yang sudah terbukti, dan `dulu` setelah perintah pendek. Ungkapan stok yang
+  boleh nongol, jangan dipakai semua sekaligus dalam satu paragraf: `bujang lah`, `sikik aaaa`,
+  `aman lah`, `cemana`, `paten kali`, `gak kaleng-kaleng`, `cak kau tengok`, `palak kali`,
+  `tak usah ribet`, `kek gitu`, `gas lah`, `sikat`, `selow`, `ribet kali`, `jangan cemen`,
+  `alamak`. Kata kerja dan keterangan lisan yang jadi warna utama: `ngidupin`, `ngintip`,
+  `ngerjain`, `ngadepin`, `nongol`, `bikin`, `ngeluh`, `ngitung`, `nyimpen`, `kebaca`, `selow`,
+  `kelar`, `idup`, `emang`, `gitu`, `denger`, `ketuker`. Batasnya tiga sampai lima penanda dalam
+  satu berkas, bukan tiap kalimat, supaya tidak berubah jadi kostum.
 
 ### Aturan suara yang tidak bisa dinegosiasikan
 
-1. **Kata ganti orang pertama tunggal dilarang**, dalam bentuk apa pun, di prosa README maupun di
-   dalam `<text>` SVG. Pola terlarang `\b(aku|akulah|akupun|diriku)\b` harus berjumlah nol, tanpa
-   pengecualian, termasuk di dalam kutipan dan tabel.
-2. **Titik dua dilarang di prosa.** Berlaku untuk judul, paragraf, butir daftar, alert `> [!NOTE]`,
+1. **Kata ganti orang pertama tunggal `aku` dilarang**, dalam bentuk apa pun, di prosa README maupun
+   di dalam `<text>` SVG. Pola terlarang `(?<![\w-])(aku|akulah|akupun|diriku)(?![\w-])` harus
+   berjumlah nol, tanpa pengecualian, termasuk di dalam kutipan dan tabel. Aturan ini sejak v2.2
+   sengaja dibiarkan sempit supaya tidak menangkap kata biasa seperti `pengakuan` atau `makmur`.
+   Sejak v2.2 suara Medan memakai `awak` untuk diri sendiri, dan `awak` memang diizinkan, jadi
+   larangan ini bukan lagi larangan orang pertama melainkan larangan dialek lain.
+2. **Sapaan resmi repo ini `kau`, `kelen`, dan `awak`.** `kamu` sudah tidak dipakai lagi dan harus
+   berjumlah nol di README maupun di `<text>` SVG. `kelen` untuk sapaan jamak atau akrab, `kau` untuk
+   satu orang, `awak` untuk diri sendiri. Bahasa Indonesia lisan Medan, bukan bahasa surat dinas.
+   Identitas teknis, nama crate, flag CLI, nama field Word, dan perintah tidak diterjemahkan.
+3. **Titik dua dilarang di prosa.** Berlaku untuk judul, paragraf, butir daftar, alert `> [!NOTE]`,
    caption, dan teks di dalam SVG. Yang dikecualikan hanya bagian mesin, yaitu URL, blok kode,
    YAML, izin berkas (`0600`, `dpapi:<hex>`), serta atribut CSS/XML.
-3. **Sapaan tetap `kamu`.** Bahasa Indonesia non-formal yang lisan, bukan bahasa surat dinas.
-   Identitas teknis, nama crate, flag CLI, nama field Word, dan perintah tidak diterjemahkan.
 4. **Nol emoji dekoratif.** Ikon vektor di aplikasi tidak pernah dipindahkan ke README.
 5. **Nol klise.** Daftar larangan mencakup `tanpa batas`, `revolusioner`, `solusi terbaik`,
    `mudah digunakan`, `user-friendly`, `seamless`, `cutting-edge`, `game-changer`, `next-gen`,
    `ekosistem`, `sinergi`, `bukan sekadar aplikasi melainkan`, dan kalke `yang mana` atau `di mana`.
-6. **Nol klaim tanpa bukti.** Angka, status `implemented`, dan tautan run CI harus bisa diperiksa.
+6. **Nol kata kotor, nol SARA, nol hinaan.** Tengil itu soal nada, bukan soal menyerang. Tidak ada
+   umpatan, tidak ada hinaan fisik atau pribadi, tidak ada candaan yang menyerempet suku, agama,
+   ras, atau golongan. Godaan yang boleh adalah godaan situasi, misalnya sidang, tenggat, atau
+   lupa sumber sendiri.
+7. **Nol em dash dan nol kontras formulaic.** Kontras `bukan X, melainkan Y` maupun `bukan X, tapi Y`
+   yang dipakai berulang dilarang. Satu kontras blak-blakan sesekali boleh, selama yang dibandingkan
+   benda nyata di repo ini.
+8. **Nol klaim tanpa bukti.** Angka, status `implemented`, dan tautan run CI harus bisa diperiksa.
    Status yang hanya lolos mock tetap ditulis `needs-manual-uat` dan tidak pernah dinaikkan.
 
 ### Kontrak gerak untuk aset SVG
@@ -311,37 +338,50 @@ grep -nEi '\b(aku|akulah|akupun|diriku)\b' README.md
 # 2. Kata ganti yang sama di dalam teks SVG (harus nol keluaran)
 grep -nEi '<text[^>]*>[^<]*\b(aku|akulah|akupun|diriku)\b' .github/assets/*.svg
 
-# 3. Titik dua di luar blok kode, tabel, dan URL (butuh grep -P, biasanya nol)
+# 3. Sapaan lama `kamu` di README dan label SVG (harus nol keluaran sejak v2.2)
+grep -nEi '\b(kamu|kepadamu|kalian)\b' README.md
+grep -nEi '<text[^>]*>[^<]*\bkamu\b' .github/assets/*.svg
+
+# 4. Titik dua di luar blok kode, tabel, dan URL (butuh grep -P, biasanya nol)
 grep -nP '^(?!\s*(\||>|```|#|\$|<!--))[^:`]*: [^/]' README.md | grep -v 'http'
 ```
 
 ## Protect-list seam
 
 Saat mengedit prosa, strip hanya kebiasaan mesin: kata buzzword, klise gombal AI Indonesia,
-kalke "yang mana"/"di mana", konektor birokratis, em dash berlebihan, CTA formulaic.
-JANGAN ratakan suara intimnya: sapaan `kamu`, ritme tidak rata, metafora domain di bawah,
-dan kalimat pendek yang jatuh pelan adalah bagian dari suara repo ini dan dilindungi.
+kalke "yang mana"/"di mana", konektor birokratis, em dash berlebihan, CTA formulaic, dan
+gaya penerjemah yang bikin kalimat terasa kaku. JANGAN ratakan suara tongkrongannya: sapaan
+`kau`, `kelen`, dan `awak`, partikel `lah`, `bah`, `kok`, ungkapan stok yang dipakai hemat,
+ritme kalimat yang naik turun, dan metafora domain di bawah adalah bagian dari suara repo ini
+dan dilindungi.
+
+Batasnya jelas. Berani itu soal nada, bukan soal menyerang. Tidak ada umpatan, tidak ada hinaan
+fisik atau pribadi, tidak ada candaan SARA. Kalau sebuah lelucon tidak bisa ditunjuk balik ke
+satu benda nyata di repo ini, lelucon itu gugur.
 
 ### DO / DON'T suara repo ini
 
-- DO: "Field itu ikut berpindah saat dokumenmu disalin ke laptop lain, karena data sitasi tinggal di dalam fieldnya sendiri."
+- DO: "Field itu ikut pindah waktu naskahmu disalin ke laptop lain, karena data sitasinya tinggal di dalam fieldnya sendiri."
 - DON'T: "SitasiRS menghadirkan pengalaman sitasi tanpa batas di era digital." (gombal generik, gagal uji tukar nama)
-- DO: "Pukul sebelas lewat, draf masih separuh jalan. Kursor berkedip sendirian, menunggu seseorang yang mulai lupa sumbernya sendiri."
-- DO: "Ia bagian dari dokumen, ikut berpindah saat naskah disalin ke laptop lain, dan masih bisa dibaca Word bertahun kemudian, seperti surat kecil yang tetap terlipat rapi di dalam amplopnya." (simile membumi, tumbuh dari field asli di dalam dokumen)
-- DON'T: "Selanjutnya, perlu dicatat bahwa SitasiRS merupakan sebuah solusi pengelolaan referensi yang mana hal ini memungkinkan kamu untuk..." (kalke birokratis/penerjemah)
-- DO: "Lebih baik mendengarnya dari aplikasi sendiri daripada dari penguji sidang."
-- DON'T: seruan penyemangat yang memakai kata ganti orang pertama ditambah klise dan tiga tanda seru (dua pelanggaran sekaligus)
+- DO: "Jam sebelas lewat, draf masih separuh jalan. Kursor berkedip seenaknya di ujung kalimat yang menggantung."
+- DO: "Field itu bukan gambar tempelan, dia bagian dari dokumen dan masih kebaca Word bertahun kemudian." (bedanya nyata dan bisa diperiksa di Word)
+- DO: "Kabar pahit dari aplikasi sendiri jelas lebih enak daripada denger dari penguji sidang." (godaan situasi, bukan hinaan ke orang)
+- DO: "Draf masih separuh, selow." (label kartu hero, sapaan santai tanpa kehilangan makna)
+- DON'T: "Selanjutnya, perlu dicatat bahwa SitasiRS merupakan sebuah solusi pengelolaan referensi yang mana hal ini memungkinkan kamu untuk..." (kalke birokratis/penerjemah, sekaligus masih memakai `kamu`)
+- DON'T: "SitasiRS nih gengs, auto gacor parah buat skripsi kamu, dijamin anti begal plagiat!!" (gaul tempelan, klise, dan `kamu` sekaligus)
+- DON'T: "Dasar penulis malas, pantas saja sitasinya kacau." (menyerang pribadi, melanggar batas tengil)
+- DON'T: memakai semua ungkapan stok dalam satu paragraf, atau menaruh `bah`, `lah`, `kok` di tiap kalimat. Suara jadi kostum.
 
 ## Metafora inti (berakar di fitur nyata repo ini)
 
-1. Field sitasi asli tinggal di tengah kalimat dan ikut berpindah bersama dokumen
-   (`wdFieldAddin = 81`, Traveling Library, `ADDIN CSL_CITATION`).
+1. Field sitasi asli nongkrong di tengah kalimat dan ikut pindah bareng dokumen
+   (`wdFieldAddin = 81`, Traveling Library, `ADDIN CSL_CITATION`). Bukan gambar tempelan.
 2. Semua ingatan tinggal di folder `data/` di samping `.exe`, bisa dibawa pulang,
-   tidak menitip ke server asing (mode portabel, SQLite lokal, tanpa telemetri).
-3. Setiap perubahan Word dibungkus `UndoRecord`: ketikan yang keliru selalu bisa ditarik kembali.
-4. `Alt+M` bersikap sopan: hanya menyala saat `WINWORD.EXE` di depan, diam untuk aplikasi lain.
-5. Lencana retraksi berkata pelan bahwa artikel yang dipegang sudah ditarik penerbitnya.
-6. Auditor menyusuri `.docx` dan menghitung field sitasi yang masih hidup, tanpa mengubah apa pun.
-7. Dua jalur masuk ke satu mulut `worker` di lantai bawah, satu thread latar yang menyimpan dengan
-   sabar dan tidak pernah mengeluh soal jam berapa sekarang (worker tunggal, satu transaksi per
+   tak usah nitip ke server asing (mode portabel, SQLite lokal, tanpa telemetri).
+3. Setiap perubahan Word dibungkus `UndoRecord`, jadi ketikan yang keliru masih punya jalan pulang.
+4. `Alt+M` tahu diri: cuma nyala saat `WINWORD.EXE` di depan, diem aja buat aplikasi lain.
+5. Lencana retraksi nyampein pelan bahwa artikel yang kau pegang sudah ditarik penerbitnya.
+6. Auditor nyusurin `.docx` dan ngitung field sitasi yang masih idup, tanpa ngubah apa pun.
+7. Dua jalur masuk ke satu mulut `worker` di lantai bawah, satu thread latar yang nyimpen
+   pelan-pelan dan tak pernah ngeluh jam berapa sekarang (worker tunggal, satu transaksi per
    baris, indeks FTS5 diperbarui di transaksi yang sama).
