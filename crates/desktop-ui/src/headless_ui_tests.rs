@@ -3640,17 +3640,25 @@ fn dialog_memblokir_klik_pada_tabel_di_belakangnya() {
     let mut h = Harness::new();
     let mut app = open_test_app(&ws, &h);
     for (i, judul) in ["Klik Satu", "Klik Dua", "Klik Tiga"].iter().enumerate() {
-        let r = make_ref(*judul, 2024 + i as i32, "", VerificationStatus::Verified);
+        let r = make_ref(judul, 2024 + i as i32, "", VerificationStatus::Verified);
         insert_ref(&mut app, &r);
     }
     app.select_reference(None);
     app.show_left_panel = true;
     app.show_right_panel = false;
+    // `insert_ref` menulis langsung ke SQLite; tampilan harus dimuat ulang dulu agar baris
+    // benar-benar digambar (kalau tidak, uji akan mencari posisi teks yang tidak ada).
+    app.refresh_library_view();
     let _ = h.idle_frames(&mut app, 3);
-    let _ = h.idle_frames(&mut app, 2);
 
     // Titik klik diambil dari posisi teks baris nyata supaya pasti mengenai baris tabel.
-    let kandidat = h.label_positions(&mut app, "Klik Dua");
+    let mut kandidat = Vec::new();
+    for judul in ["Klik Dua", "Klik Satu", "Klik Tiga"] {
+        kandidat = h.label_positions(&mut app, judul);
+        if !kandidat.is_empty() {
+            break;
+        }
+    }
     assert!(
         !kandidat.is_empty(),
         "judul baris harus muncul sebagai teks yang digambar"
@@ -3700,6 +3708,8 @@ fn mode_inggris_pesan_status_bebas_kata_indonesia() {
         );
         ids.push(insert_ref(&mut app, &r));
     }
+    app.refresh_library_view();
+    let _ = h.idle_frames(&mut app, 2);
     let terlarang = [
         "referensi",
         "Sampah",
@@ -3750,7 +3760,7 @@ fn frame_tetap_di_bawah_anggaran_waktu_dengan_banyak_baris() {
     for i in 0..200 {
         let r = make_ref(
             &format!("Baris Banyak {i}"),
-            2000 + (i % 24) as i32,
+            2000 + (i % 24),
             "",
             VerificationStatus::Verified,
         );
@@ -3793,6 +3803,7 @@ fn tab_menjangkau_beberapa_kontrol_berbeda() {
         );
         insert_ref(&mut app, &r);
     }
+    app.refresh_library_view();
     let _ = h.idle_frames(&mut app, 3);
     let mut sasaran: std::collections::HashSet<egui::Id> = std::collections::HashSet::new();
     for _ in 0..40 {
