@@ -544,7 +544,7 @@ impl LibraryDb {
     /// induk yang sudah dimuat sekali. Galat dikembalikan apa adanya agar UI dapat membedakan
     /// "pustaka kosong" dari "basis data rusak" (audit `A-P2-13`).
     pub fn sidebar_counts(&self) -> Result<crate::helpers::SidebarCounts, StorageError> {
-        use crate::helpers::{collect_descendant_ids, load_all_collections_map};
+        use crate::helpers::{SidebarCounts, collect_descendant_ids, load_all_collections_map};
 
         let active_total: i64 = self.conn.query_row(
             "SELECT COUNT(*) FROM \"references\" WHERE is_trashed = 0",

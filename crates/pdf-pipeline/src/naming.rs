@@ -218,7 +218,8 @@ pub fn unique_pdf_filename(
         let trimmed_stem =
             truncate_stem_for_max_path(stem, dir, max_total_chars, suffix.encode_utf16().count());
         let candidate = format!("{trimmed_stem}{suffix}.pdf");
-        let full_len = dir.to_string_lossy().encode_utf16().count() + 1 + candidate.encode_utf16().count();
+        let full_len =
+            dir.to_string_lossy().encode_utf16().count() + 1 + candidate.encode_utf16().count();
         if !occupied_lower.contains(&candidate.to_ascii_lowercase()) && full_len <= max_total_chars
         {
             return candidate;

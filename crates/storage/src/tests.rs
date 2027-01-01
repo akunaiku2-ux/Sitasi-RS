@@ -949,7 +949,11 @@ fn sidebar_counts_satu_baca_agregat_dan_galat_tidak_menjadi_nol() {
 #[test]
 fn migrasi_v2_membuat_indeks_relasi_dan_undo() {
     let db = LibraryDb::open(&temp_root("migrasi_v2")).expect("open");
-    for idx in ["idx_ref_coll_ref", "idx_ref_tags_ref", "idx_undo_log_created"] {
+    for idx in [
+        "idx_ref_coll_ref",
+        "idx_ref_tags_ref",
+        "idx_undo_log_created",
+    ] {
         let n: i64 = db
             .connection()
             .query_row(
