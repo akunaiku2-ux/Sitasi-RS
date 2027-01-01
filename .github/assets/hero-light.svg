@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" fill="none" role="img" aria-labelledby="judul ringkas">
 <title id="judul">SitasiRS</title>
-<desc id="ringkas">Poster SitasiRS, manajer referensi desktop untuk Microsoft Word dengan data SQLite lokal. Kartu folio bergaris dengan kurung field CSL_CITATION yang bernapas dan pita pembatas buku.</desc>
+<desc id="ringkas">Poster SitasiRS, manajer referensi desktop untuk Microsoft Word dengan data SQLite lokal. Kartu folio bergaris berisi kalimat yang sedang ditulis, kurung field CSL_CITATION yang bernapas, pita pembatas buku, dan tiga margin pastel pine, rose, serta ochre.</desc>
 <style>
 text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -44,4 +44,59 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
   .breathe { opacity: .85; transform: none; }
 }
 </style>
-<defs><linearGradient id="bingkai" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4E7093" stop-opacity="0.5"/><stop offset="52%" stop-color="#3A6C5E" stop-opacity="0.36"/><stop offset="100%" stop-color="#A85563" stop-opacity="0.5"/></linearGradient><radialGradient id="hush" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#A85563" stop-opacity="0.8"/><stop offset="58%" stop-color="#A85563" stop-opacity="0.34"/><stop offset="100%" stop-color="#A85563" stop-opacity="0"/></radialGradient><radialGradient id="aura" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#4E7093" stop-opacity="0.72"/><stop offset="58%" stop-color="#4E7093" stop-opacity="0.3"/><stop offset="100%" stop-color="#4E7093" stop-opacity="0"/></radialGradient><radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#8F6326" stop-opacity="0.68"/><stop offset="58%" stop-color="#8F6326" stop-opacity="0.28"/><stop offset="100%" stop-color="#8F6326" stop-opacity="0"/></radialGradient></defs><rect x="1" y="1" width="638" height="638" rx="26" fill="#FBF7F2" stroke="url(#bingkai)" stroke-width="2"/><g class="hush"><ellipse cx="316" cy="166" rx="252" ry="120" fill="url(#hush)"/></g><g class="aura"><ellipse cx="528" cy="128" rx="150" ry="104" fill="url(#aura)"/></g><g class="glow"><ellipse cx="152" cy="502" rx="154" ry="112" fill="url(#glow)"/></g><circle cx="124" cy="86" r="24" fill="#4E7093" opacity="0.12"/><circle cx="516" cy="86" r="24" fill="#A85563" opacity="0.12"/><g transform="translate(111 73) scale(1.14)" opacity="0.78" stroke="#4E7093" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 19.6 C4.4 12.4 9.6 5.6 19.4 4.2 C19 12.4 14.6 18.6 8.2 20"/><path d="M4 20.4 L11.4 13"/></g><g transform="translate(503 73) scale(1.14)" opacity="0.78" stroke="#A85563" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5 h7 l5 5 V21.5 H6 z"/><path d="M13 2.5 V7.5 H18"/><path d="M9 12 H16"/><path d="M9 15.5 H16"/><path d="M9 19 H13"/></g><text class="mono" x="320" y="104" font-size="15" letter-spacing="2.4" fill="#2F3634" fill-opacity="0.66" text-anchor="middle">MANAJER REFERENSI LOKAL</text><text x="320" y="212" font-size="86" font-weight="700" fill="#2F3634" letter-spacing="-2.6" text-anchor="middle">SitasiRS</text><text x="320" y="264" font-size="23" fill="#2F3634" fill-opacity="0.8" text-anchor="middle">Manajer referensi untuk draf yang belum selesai</text><path class="draw" d="M262 302 H378" stroke="#3A6C5E" stroke-width="2.6" stroke-linecap="round"/><path class="gleam" d="M262 302 H378" stroke="#A85563" stroke-width="2.6" stroke-linecap="round"/><rect x="64" y="350" width="512" height="226" rx="20" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/><path class="draw" style="animation-delay:.20s" d="M94 378 V548" stroke="#3A6C5E" stroke-width="2" opacity="0.45"/><path class="draw" style="animation-delay:0.00s" d="M106 400 H450" stroke="#A85563" stroke-width="1.6" stroke-opacity="0.42"/><path class="draw" style="animation-delay:0.16s" d="M106 432 H450" stroke="#8F6326" stroke-width="1.6" stroke-opacity="0.42"/><path class="draw" style="animation-delay:0.32s" d="M106 464 H450" stroke="#4E7093" stroke-width="1.6" stroke-opacity="0.42"/><path class="draw" style="animation-delay:0.48s" d="M106 496 H450" stroke="#3A6C5E" stroke-width="1.6" stroke-opacity="0.4"/><path class="draw" style="animation-delay:0.64s" d="M106 524 H450" stroke="#A85563" stroke-width="1.6" stroke-opacity="0.42"/><g class="breathe"><path d="M164 478 h-14 v36 h14" stroke="#3A6C5E" stroke-width="2.6" stroke-linecap="round"/><path d="M422 478 h14 v36 h-14" stroke="#3A6C5E" stroke-width="2.6" stroke-linecap="round"/></g><text class="mono" x="293" y="504" font-size="19" fill="#3A6C5E" text-anchor="middle">ADDIN CSL_CITATION</text><g class="rip"><circle cx="494" cy="390" r="18" stroke="#A85563" stroke-width="1.2" opacity="0.4"/></g><g class="ribbon"><path d="M472 366 h44 v104 l-22 -16 l-22 16 z" fill="#3A6C5E"/><circle cx="494" cy="390" r="5" fill="#EDF3EE"/></g><g class="bead"><circle cx="300" cy="400" r="5.5" fill="#3A6C5E"/><circle cx="300" cy="400" r="12" stroke="#3A6C5E" stroke-width="1.2" opacity="0.4"/></g><g class="bead-b"><circle cx="250" cy="464" r="4.6" fill="#4E7093"/><circle cx="250" cy="464" r="10" stroke="#4E7093" stroke-width="1.2" opacity="0.35"/></g><circle class="twinkle" cx="140" cy="432" r="2.6" fill="#A85563"/><circle class="twinkle-b" cx="398" cy="464" r="2.6" fill="#8F6326"/><circle class="twinkle-c" cx="300" cy="524" r="2.6" fill="#4E7093"/><path class="corner" d="M44 88 A44 44 0 0 1 88 44" stroke="#4E7093" stroke-width="1.6" stroke-linecap="round"/><path class="corner" style="animation-delay:-3.4s" d="M596 552 A44 44 0 0 1 552 596" stroke="#A85563" stroke-width="1.6" stroke-linecap="round"/><text class="mono" x="320" y="610" font-size="14.5" letter-spacing="1.2" fill="#2F3634" fill-opacity="0.66" text-anchor="middle">RUST &#183; SQLITE LOKAL &#183; MIT OR APACHE-2.0</text></svg>
+<defs>
+<linearGradient id="bingkai" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4E7093" stop-opacity="0.5"/><stop offset="52%" stop-color="#3A6C5E" stop-opacity="0.36"/><stop offset="100%" stop-color="#A85563" stop-opacity="0.5"/></linearGradient>
+<radialGradient id="hush" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#A85563" stop-opacity="0.8"/><stop offset="58%" stop-color="#A85563" stop-opacity="0.34"/><stop offset="100%" stop-color="#A85563" stop-opacity="0"/></radialGradient>
+<radialGradient id="aura" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#4E7093" stop-opacity="0.72"/><stop offset="58%" stop-color="#4E7093" stop-opacity="0.3"/><stop offset="100%" stop-color="#4E7093" stop-opacity="0"/></radialGradient>
+<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#8F6326" stop-opacity="0.68"/><stop offset="58%" stop-color="#8F6326" stop-opacity="0.28"/><stop offset="100%" stop-color="#8F6326" stop-opacity="0"/></radialGradient>
+</defs>
+<rect x="1" y="1" width="638" height="638" rx="26" fill="#FBF7F2" stroke="url(#bingkai)" stroke-width="2"/>
+<g class="hush"><ellipse cx="316" cy="176" rx="252" ry="128" fill="url(#hush)"/></g>
+<g class="aura"><ellipse cx="528" cy="150" rx="150" ry="126" fill="url(#aura)"/></g>
+<g class="glow"><ellipse cx="152" cy="500" rx="154" ry="140" fill="url(#glow)"/></g>
+<path class="draw" d="M44 128 V296" stroke="#4E7093" stroke-width="1.6" stroke-opacity="0.42"/>
+<path class="draw" d="M54 128 V296" stroke="#A85563" stroke-width="1.6" stroke-opacity="0.42"/>
+<path class="draw" d="M64 128 V296" stroke="#8F6326" stroke-width="1.6" stroke-opacity="0.42"/>
+<rect x="74" y="62" width="148" height="34" rx="17" fill="#3A6C5E" opacity="0.14"/>
+<g transform="translate(90 68) scale(0.76)" opacity="0.9" stroke="#3A6C5E" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.4" width="14.8" height="10.6" rx="2.6"/><path d="M8.2 10.4 V7.4 a3.8 3.8 0 0 1 7.6 0 V8.4"/><path d="M12 14.2 V17.2"/></g>
+<text class="mono" x="116" y="85" font-size="14" letter-spacing="1" fill="#3A6C5E">PINE</text>
+<rect x="246" y="62" width="148" height="34" rx="17" fill="#A85563" opacity="0.14"/>
+<g transform="translate(262 68) scale(0.76)" opacity="0.9" stroke="#A85563" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 19.6 C4.4 12.4 9.6 5.6 19.4 4.2 C19 12.4 14.6 18.6 8.2 20"/><path d="M4 20.4 L11.4 13"/></g>
+<text class="mono" x="288" y="85" font-size="14" letter-spacing="1" fill="#A85563">ROSE</text>
+<rect x="418" y="62" width="148" height="34" rx="17" fill="#8F6326" opacity="0.14"/>
+<g transform="translate(434 68) scale(0.76)" opacity="0.9" stroke="#8F6326" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.4" rx="7.4" ry="3"/><path d="M4.6 6.4 V17.4 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3 V6.4"/><path d="M4.6 12 c0 1.7 3.3 3 7.4 3 s7.4 -1.3 7.4 -3"/></g>
+<text class="mono" x="460" y="85" font-size="14" letter-spacing="1" fill="#8F6326">OCHRE</text>
+<text class="mono" x="320" y="146" font-size="15" letter-spacing="2.4" fill="#2F3634" fill-opacity="0.66" text-anchor="middle">MANAJER REFERENSI LOKAL</text>
+<text x="320" y="228" font-size="86" font-weight="700" fill="#2F3634" letter-spacing="-2.6" text-anchor="middle">SitasiRS</text>
+<text x="320" y="270" font-size="23" fill="#2F3634" fill-opacity="0.8" text-anchor="middle">Manajer referensi untuk draf belum selesai</text>
+<path class="draw" d="M258 294 H382" stroke="#3A6C5E" stroke-width="2.6" stroke-linecap="round"/>
+<path class="gleam" d="M258 294 H382" stroke="#A85563" stroke-width="2.6" stroke-linecap="round"/>
+<rect x="40" y="316" width="560" height="236" rx="20" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
+<text class="mono" x="62" y="340" font-size="14" letter-spacing="1.2" fill="#2F3634" fill-opacity="0.62">DRAF BELUM SELESAI</text>
+<path class="draw" style="animation-delay:0.00s" d="M62 386 H292" stroke="#E4DCD2" stroke-width="1.5"/>
+<text x="62" y="376" font-size="15" fill="#2F3634" fill-opacity="0.82">Draf masih separuh jalan.</text>
+<path class="draw" style="animation-delay:0.16s" d="M62 418 H292" stroke="#E4DCD2" stroke-width="1.5"/>
+<text x="62" y="408" font-size="15" fill="#2F3634" fill-opacity="0.82">Field pindah ke laptop lain.</text>
+<path class="draw" style="animation-delay:0.32s" d="M62 450 H292" stroke="#E4DCD2" stroke-width="1.5"/>
+<text x="62" y="440" font-size="15" fill="#2F3634" fill-opacity="0.82">Terbaca Word bertahun lalu.</text>
+<path class="draw" style="animation-delay:0.48s" d="M62 482 H292" stroke="#E4DCD2" stroke-width="1.5" stroke-dasharray="4 7" stroke-opacity="0.85"/>
+<path class="draw" style="animation-delay:0.64s" d="M62 514 H292" stroke="#E4DCD2" stroke-width="1.5" stroke-dasharray="4 7" stroke-opacity="0.85"/>
+<circle class="twinkle" cx="62" cy="386" r="2.6" fill="#A85563"/>
+<circle class="twinkle-b" cx="62" cy="418" r="2.6" fill="#8F6326"/>
+<circle class="twinkle-c" cx="62" cy="450" r="2.6" fill="#4E7093"/>
+<circle class="twinkle-c" cx="62" cy="482" r="2.6" fill="#3A6C5E"/>
+<circle class="twinkle-c" cx="62" cy="514" r="2.6" fill="#A85563"/>
+<circle cx="344" cy="392" r="14" fill="#3A6C5E" opacity="0.14"/>
+<g transform="translate(334 382) scale(0.84)" opacity="0.95" stroke="#3A6C5E" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.4 H5.8 V19.6 H9"/><path d="M15 4.4 H18.2 V19.6 H15"/><path d="M8 12 H16"/></g>
+<text class="mono" x="366" y="398" font-size="17" letter-spacing="0.6" fill="#3A6C5E">01</text>
+<text x="330" y="432" font-size="17" fill="#2F3634">Satu sitasi masuk</text>
+<text x="330" y="454" font-size="14.5" fill="#2F3634" fill-opacity="0.72">tanpa merusak kalimat</text>
+<g class="breathe"><path d="M330 486 h-12 v34 h12" stroke="#3A6C5E" stroke-width="2.6" stroke-linecap="round"/><path d="M574 486 h12 v34 h-12" stroke="#3A6C5E" stroke-width="2.6" stroke-linecap="round"/></g>
+<text class="mono" x="452" y="509" font-size="17" fill="#3A6C5E" text-anchor="middle">ADDIN CSL_CITATION</text>
+<g class="rip"><circle cx="566" cy="372" r="14" stroke="#A85563" stroke-width="1.2" opacity="0.4"/></g>
+<g class="ribbon"><path d="M552 352 h28 v72 l-14 -12 l-14 12 z" fill="#3A6C5E"/><circle cx="566" cy="372" r="4" fill="#EDF3EE"/></g>
+<g class="bead"><circle cx="180" cy="482" r="5" fill="#A85563"/><circle cx="180" cy="482" r="11" stroke="#A85563" stroke-width="1.2" opacity="0.4"/></g>
+<g class="bead-b"><circle cx="240" cy="514" r="4.4" fill="#4E7093"/><circle cx="240" cy="514" r="9" stroke="#4E7093" stroke-width="1.2" opacity="0.35"/></g>
+<path class="corner" d="M44 88 A44 44 0 0 1 88 44" stroke="#4E7093" stroke-width="1.6" stroke-linecap="round"/>
+<path class="corner" style="animation-delay:-3.4s" d="M596 560 A44 44 0 0 1 552 604" stroke="#A85563" stroke-width="1.6" stroke-linecap="round"/>
+<text class="mono" x="320" y="612" font-size="14.5" letter-spacing="1.2" fill="#2F3634" fill-opacity="0.66" text-anchor="middle">RUST &#183; SQLITE LOKAL &#183; MIT OR APACHE-2.0</text></svg>

@@ -3,7 +3,7 @@ name: repo-readme
 description: "Wajib dievaluasi setiap agen SELESAI mengerjakan tugas/PR di SitasiRS. Menentukan apakah README.md (dan diagram .github/assets/*.svg bila arsitektur berubah) harus diperbarui pada commit/PR yang sama, atau dilewati dengan alasan README: N/A. Gunakan sebelum menutup tugas apa pun di repo ini."
 license: MIT
 metadata:
-  version: "1.7"
+  version: "1.8"
   repository: "akunaiku2-ux/Sitasi-RS"
 ---
 
@@ -35,9 +35,10 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
   repo ini, misalnya `brackets` untuk field sitasi, `db` untuk SQLite, `eye` untuk pratinjau PDF,
   `lock` untuk `config.toml` dan `instance.lock`, `package` untuk arsip portabel. Jangan kembali ke
   banner kotak generik dengan titik-titik dekoratif, gradien pelangi, ilustrasi stok, atau emoji.
-- **Bentuk poster (v1.7):** semua aset berkanvas `640px` supaya utuh di layar ponsel. Enam pasang
+- **Bentuk poster (v1.8):** semua aset berkanvas `640px` supaya utuh di layar ponsel. Enam pasang
   aset, yaitu hero `640 x 640`, arch `640 x 880`, flow `640 x 760`, divider `640 x 32`,
-  vox `640 x 760`, dan vault `640 x 608`. Jangan kembali ke kanvas
+  vox `640 x 760`, dan vault `640 x 640`. Kanvas ditetapkan supaya tidak ada lajur kosong lebih
+  dari `40px` di dalam gambar, dan semua konten duduk di dalam `x=40` sampai `x=600`. Jangan kembali ke kanvas
   lanskap `960px`; pada kolom ponsel selebar ~340px, kartu 960px menyusut ke 0,35x dan labelnya
   jadi tekstur. Tata letak vertikal, kartu penuh atau dua kolom maksimal, dan rapat ke bawah.
   Di README, kartu dilampirkan dengan `width="640"` supaya di laptop tidak melar melebihi ukuran
@@ -122,8 +123,27 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
   yang sama dengan transformasi tata letak.
 - Jeda antar elemen tidak boleh seragam. Animasi yang bergerak bersamaan persis terlihat seperti
   template, bukan seperti benda yang hidup.
-- Anggaran gerak per kartu maksimal 34 elemen beranimasi. Hitungan sekarang, hero 21, arch 34,
-  flow 32, divider 13, vox 25, vault 8. Kalau mau menambah, kurangi dulu yang lain supaya tidak
+- **Setiap teks wajib diukur sebelum digambar.** Lebar dihitung dengan tabel metrik DejaVu
+  (sans, mono, bold) lalu dibandingkan dengan lebar kotak yang tersedia. Kalau tidak muat, aset
+  tidak boleh dibangun sama sekali. Angka bulat hasil kira-kira adalah akar dari tumpang tindih,
+  jadi jangan pernah menaruh label tanpa mengukur lebih dulu.
+- **Batas aman konten** adalah `x=40` sampai `x=600` pada kanvas `640px`. Tidak ada teks atau ikon
+  yang boleh melewati batas itu, dan jarak teks ke tepi kanvas minimal `18px` di kiri serta kanan.
+- **Padding kartu minimal `18px`** di kiri dan kanan, `20px` bila kartu berikon di kanan. Ikon
+  kanan berukuran `24 x 24` pada skala `1.25` menempati `30px`, jadi teks berhenti `56px` sebelum
+  tepi kanan kartu. Kalau teks tidak muat, perkecil kalimatnya atau pendekkan nama berkasnya,
+  jangan menggeser ikon ke atas teks.
+- **Jarak antar baris kartu minimal `40px`** dan panjang garis panah di lajur itu `32px` supaya
+  mata masih melihat arahnya pada lebar `340px`. Cincin dan paket hanya duduk di lajur kosong itu.
+- **Tinggi kartu simpul `76px`**, dua baris teks duduk di `y+35` dan `y+58`, ikon kanan di tengah
+  tinggi kartu. Kartu lebar penuh pada arch dan flow memakai `rx=16` sampai `rx=20`.
+- **Tidak ada lajur kosong lebih dari `40px`** di antara blok. Kalau sebuah blok terpisah jauh,
+  isi dengan label, garis rambut, atau pendar, bukan dibiarkan menganga.
+- Tidak ada garis rambut yang boleh menembus teks. Garis latar diletakkan di luar kotak teks,
+  bukan di belakangnya, kecuali memang menjadi penggaris folio yang sengaja di belakang baris
+  dan berhenti sebelum tepi kartu.
+- Anggaran gerak per kartu maksimal 34 elemen beranimasi. Hitungan sekarang, hero 25, arch 34,
+  flow 31, divider 13, vox 24, vault 8. Kalau mau menambah, kurangi dulu yang lain supaya tidak
   jadi hingar.
 - Keluarga warna hanya dipakai sebagai warna teks bila keluarga itu lolos 4,5:1 di atas latarnya.
   Pine, rose, ochre, dan mist v1.7 semuanya lolos di Light, dan tint kartu beropasitas `0.14`
@@ -231,9 +251,12 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
 
 Alat render tidak selalu tersedia di sandbox. Kalau `rsvg-convert`, `inkscape`, dan `cairosvg`
 tidak ada, gambar tetap bisa diperiksa lewat `@resvg/resvg-js` di Node, dipasang di luar repo
-(misalnya `/tmp/svgtool`) supaya tidak menambah berkas ke pohon Git. Render semua pasangan
-`-dark.svg` dan `-light.svg` pada lebar `640px` dan `340px`, lalu periksa dengan mata untuk enam
-hal ini.
+(misalnya `/tmp/svgtool`) supaya tidak menambah berkas ke pohon Git. Untuk mengukur teks, pasang
+`opentype.js` dan `pngjs` di folder yang sama, lalu jalankan pemeriksaan otomatis sebelum melihat
+gambar. Pemeriksaan itu wajib menguji lima hal, yaitu teks menabrak teks, teks menembus tepi
+kotak, ikon menabrak atau terlalu dekat ke teks, garis lurus menembus teks, dan padding kotak
+di bawah `6px`. Setelah nol temuan, render semua pasangan `-dark.svg` dan `-light.svg` pada lebar
+`640px` dan `340px`, lalu periksa dengan mata untuk enam hal ini.
 
 1. Tidak ada teks yang terpotong kotak atau menempel garis.
 2. Tidak ada garis yang menembus node, dan tidak ada dua label yang bertumpuk.
