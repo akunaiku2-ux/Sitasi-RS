@@ -3959,3 +3959,54 @@ fn command_palette_terbuka_dan_menyaring_perintah() {
     let _ = h.idle_frames(&mut app, 2);
     assert!(!app.palette_open, "Esc harus menutup command palette");
 }
+
+/// `A-P2-03` — impor berkas (parse + tulis SQLite) berjalan di thread pekerja, bukan di thread UI.
+///
+/// Uji ini mengunci dua hal sekaligus: pekerjaan benar-benar diserahkan ke worker (`pending > 0`
+/// tepat setelah dipanggil) dan UI tetap menghasilkan frame selama pekerjaan berjalan — dulu
+/// seluruh impor 400+ entri memblokir frame sampai selesai.
+#[test]
+fn impor_berkas_dijalankan_di_worker_tanpa_memblokir_ui() {
+    let _serial = lock_ui();
+    let ws = TempDataRoot::new("import-async");
+    let mut h = Harness::new();
+    let mut app = open_test_app(&ws, &h);
+
+    let mut bib = String::new();
+    for i in 0..400 {
+        bib.push_str(&format!(
+            "@article{{uji{i},\n  title = {{Judul Impor Massal Nomor {i}}},\n  author = {{Sari, Penulis}},\n  year = {{2020}},\n  doi = {{10.5555/massal.{i}}}\n}}\n\n"
+        ));
+    }
+    let path = ws.root.join("massal_400.bib");
+    std::fs::write(&path, bib.as_bytes()).unwrap();
+
+    app.import_reference_file(path);
+    assert!(
+        app.worker.pending > 0,
+        "impor harus diserahkan ke thread pekerja (audit A-P2-03)"
+    );
+
+    // UI tetap menggambar selama pekerjaan berjalan.
+    for _ in 0..5 {
+        let prims = h.frame(&mut app, Vec::new());
+        assert!(prims > 10, "frame harus tetap tergambar selama impor");
+    }
+
+    let selesai = h.pump_until(&mut app, 60_000, |a| a.worker.pending == 0);
+    assert!(
+        selesai,
+        "impor tidak selesai dalam batas waktu; status={}",
+        app.tools.import_status
+    );
+    let jumlah = app.db.list_references(ListScope::All).unwrap().len();
+    assert!(
+        jumlah >= 400,
+        "seluruh entri BibTeX harus tersimpan (dapat {jumlah})"
+    );
+    assert!(
+        app.tools.import_status.contains("berhasil"),
+        "status impor harus melaporkan hasil: {}",
+        app.tools.import_status
+    );
+}

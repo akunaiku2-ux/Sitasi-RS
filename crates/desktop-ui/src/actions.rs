@@ -537,7 +537,12 @@ impl SitasiRsApp {
             tr(self.cfg.language, "Mengimpor berkas referensi:"),
             p.display()
         );
-        self.worker.submit(WorkerJob::ImportFile { path: p });
+        let target_collection = self.target_collection_for_insert();
+        self.worker.submit(WorkerJob::ImportAndSave {
+            path: p,
+            data_root: self.data_root.clone(),
+            target_collection,
+        });
     }
 
     pub(crate) fn open_import_reference_picker(&mut self) {

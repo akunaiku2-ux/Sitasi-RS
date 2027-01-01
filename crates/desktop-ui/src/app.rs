@@ -1638,68 +1638,50 @@ impl SitasiRsApp {
                         );
                     }
                 },
-                WorkerEvent::ImportFileParsed { path, result } => match result {
-                    Ok((fmt, refs)) => {
-                        let cid = self.target_collection_for_insert();
-                        match self.db.import_references_batch(&refs, cid.as_deref()) {
-                            Ok(s) => {
-                                self.tools.import_status = format!(
-                                    "Impor '{}' ({}) berhasil: {} referensi baru, {} digabung dengan entri DOI yang sudah ada, {} dilewati.",
-                                    path.display(),
-                                    fmt.label(),
-                                    s.inserted,
-                                    s.merged_into_existing,
-                                    s.skipped_invalid
-                                );
-                                self.status_message = self.tools.import_status.clone();
-                                self.search_query.clear();
-                                self.status_filter = StatusFilter::All;
-                                self.nav = match &cid {
-                                    Some(c) => {
-                                        self.expand_collection_ancestors(c);
-                                        self.expanded_collection_ids.insert(c.clone());
-                                        NavSelection::Collection(c.clone())
-                                    }
-                                    None => NavSelection::All,
-                                };
-                                self.checked_ids.clear();
-                                self.refresh_library_view();
-                                let doi_set: BTreeSet<String> = refs
-                                    .iter()
-                                    .filter_map(|r| sitasirs_id_norm::normalize_doi(&r.doi))
-                                    .collect();
-                                let imported_idx: Vec<usize> = self
-                                    .visible_refs
-                                    .iter()
-                                    .enumerate()
-                                    .filter_map(|(i, r)| {
-                                        let d = sitasirs_id_norm::normalize_doi(&r.doi)?;
-                                        if doi_set.contains(&d) { Some(i) } else { None }
-                                    })
-                                    .collect();
-                                if !imported_idx.is_empty() {
-                                    for i in &imported_idx {
-                                        if let Some(ir) = self.visible_refs.get(*i) {
-                                            self.checked_ids.insert(ir.id.clone());
-                                        }
-                                    }
-                                    if let Some(first_i) = imported_idx.first().copied() {
-                                        self.sel_anchor = Some(first_i);
-                                        self.pending_scroll_row = Some(first_i);
-                                        let first_id =
-                                            self.visible_refs.get(first_i).map(|r| r.id.clone());
-                                        self.select_reference(first_id);
-                                    }
+                WorkerEvent::ImportSaved { path, result } => match result {
+                    Ok((fmt_label, inserted, merged, skipped, dois)) => {
+                        self.tools.import_status = format!(
+                            "Impor '{}' ({fmt_label}) berhasil: {inserted} referensi baru, {merged} digabung dengan entri DOI yang sudah ada, {skipped} dilewati.",
+                            path.display()
+                        );
+                        self.status_message = self.tools.import_status.clone();
+                        self.search_query.clear();
+                        self.status_filter = StatusFilter::All;
+                        // Impor berjalan di thread pekerja dengan koneksi SQLite sendiri, jadi
+                        // navigasi dan sorotan dihitung ulang setelah data benar-benar tersimpan
+                        // (audit A-P2-03).
+                        self.refresh_sidebar();
+                        self.nav = match self.target_collection_for_insert() {
+                            Some(c) => {
+                                self.expand_collection_ancestors(&c);
+                                self.expanded_collection_ids.insert(c.clone());
+                                NavSelection::Collection(c)
+                            }
+                            None => NavSelection::All,
+                        };
+                        self.checked_ids.clear();
+                        self.refresh_library_view();
+                        let doi_set: BTreeSet<String> = dois.into_iter().collect();
+                        let imported_idx: Vec<usize> = self
+                            .visible_refs
+                            .iter()
+                            .enumerate()
+                            .filter_map(|(i, r)| {
+                                let d = sitasirs_id_norm::normalize_doi(&r.doi)?;
+                                if doi_set.contains(&d) { Some(i) } else { None }
+                            })
+                            .collect();
+                        if !imported_idx.is_empty() {
+                            for i in &imported_idx {
+                                if let Some(ir) = self.visible_refs.get(*i) {
+                                    self.checked_ids.insert(ir.id.clone());
                                 }
                             }
-                            Err(e) => {
-                                self.tools.import_status = format!(
-                                    "{} {e}",
-                                    tr(
-                                        self.cfg.language,
-                                        "Gagal menyimpan hasil impor ke database:"
-                                    )
-                                );
+                            if let Some(first_i) = imported_idx.first().copied() {
+                                self.sel_anchor = Some(first_i);
+                                self.pending_scroll_row = Some(first_i);
+                                let first_id = self.visible_refs.get(first_i).map(|r| r.id.clone());
+                                self.select_reference(first_id);
                             }
                         }
                     }
@@ -1709,6 +1691,7 @@ impl SitasiRsApp {
                             tr(self.cfg.language, "Gagal membaca file:"),
                             path.display()
                         );
+                        self.status_message = self.tools.import_status.clone();
                     }
                 },
                 WorkerEvent::SqliteMigrated { path, result } => match result {

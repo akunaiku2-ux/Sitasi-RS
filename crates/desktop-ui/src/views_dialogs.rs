@@ -1933,7 +1933,12 @@ impl SitasiRsApp {
                             tr(lang, "Mengimpor di latar belakang:"),
                             p.display()
                         );
-                        self.worker.submit(WorkerJob::ImportFile { path: p });
+                        let target_collection = self.target_collection_for_insert();
+                        self.worker.submit(WorkerJob::ImportAndSave {
+                            path: p,
+                            data_root: self.data_root.clone(),
+                            target_collection,
+                        });
                     }
                 }
 
