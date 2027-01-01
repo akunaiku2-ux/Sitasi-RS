@@ -16,7 +16,8 @@ use crate::helpers::{
     BulkImportSummary, DuplicatePair, ListScope, REF_COLS, build_undo_snapshot,
     collect_descendant_ids, duplicate_reference_ids, hydrate_references, load_all_collections_map,
     load_collection_ids_for, load_reference_by_id, notes_for_ref_conn, push_undo_entry,
-    read_reference_row, reserve_unique_citekey, tx_refresh_fts, tx_write_reference,
+    read_reference_row, reserve_unique_citekey, tx_rebuild_fts_all, tx_refresh_fts,
+    tx_write_reference,
 };
 use crate::schema::{apply_pragmas, run_migrations};
 use crate::{LibraryDb, StorageError};
@@ -173,8 +174,16 @@ impl LibraryDb {
                 )?;
             }
         }
-        for id in &snap.affected_ids {
-            tx_refresh_fts(&tx, id)?;
+        // Undo/redo massal: menyegarkan FTS per id berarti O(ids × ukuran indeks) karena
+        // `DELETE ... WHERE reference_id = ?` pada kolom `UNINDEXED` memindai seluruh tabel FTS.
+        // Di atas ambang ini, indeks dibangun ulang sekali jalan (audit A-P4-09).
+        const AMBANG_REBUILD_FTS: usize = 32;
+        if snap.affected_ids.len() > AMBANG_REBUILD_FTS {
+            tx_rebuild_fts_all(&tx)?;
+        } else {
+            for id in &snap.affected_ids {
+                tx_refresh_fts(&tx, id)?;
+            }
         }
         tx.commit()?;
         Ok(())

@@ -3675,7 +3675,10 @@ fn dialog_memblokir_klik_pada_tabel_di_belakangnya() {
         "klik di belakang dialog tidak boleh mengubah seleksi (dapat {:?})",
         app.selected_id
     );
-    assert!(app.manual_add_open, "dialog tetap terbuka setelah klik latar");
+    assert!(
+        app.manual_add_open,
+        "dialog tetap terbuka setelah klik latar"
+    );
 }
 
 /// `U-P4-01` — mode Inggris diuji dengan **asersi keras**: pesan status yang dihasilkan aksi

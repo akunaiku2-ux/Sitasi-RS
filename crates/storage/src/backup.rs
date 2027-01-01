@@ -6,9 +6,7 @@ use sitasirs_core_model::{
     Attachment, Collection, Note, Reference, SmartFolder, atomic_write_text, now_iso8601,
 };
 
-use crate::helpers::{
-    REF_COLS, hydrate_references, read_reference_row, tx_refresh_fts, tx_write_reference,
-};
+use crate::helpers::{REF_COLS, hydrate_references, read_reference_row, tx_write_reference};
 use crate::{LibraryDb, StorageError};
 
 const BACKUP_SCHEMA_VERSION: u32 = 1;
@@ -281,14 +279,10 @@ impl LibraryDb {
             )?;
         }
 
-        let ids: Vec<String> = {
-            let mut stmt = tx.prepare("SELECT id FROM \"references\"")?;
-            let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-            rows.collect::<Result<Vec<_>, _>>()?
-        };
-        for id in ids {
-            tx_refresh_fts(&tx, &id)?;
-        }
+        // Indeks FTS dibangun ulang sekali jalan, bukan per baris: `DELETE ... WHERE
+        // reference_id = ?` pada kolom UNINDEXED membuat pola per baris menjadi O(N²) (lihat
+        // `tx_rebuild_fts_all`, audit A-P4-09).
+        crate::helpers::tx_rebuild_fts_all(&tx)?;
         tx.commit()?;
         Ok(count)
     }

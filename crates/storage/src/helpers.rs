@@ -383,6 +383,40 @@ pub(crate) fn tx_refresh_fts(tx: &Transaction<'_>, reference_id: &str) -> Result
     Ok(())
 }
 
+/// Membangun ulang **seluruh** indeks FTS dalam satu perintah set-based.
+///
+/// `tx_refresh_fts` memakai `DELETE ... WHERE reference_id = ?1`; karena `reference_id` adalah
+/// kolom `UNINDEXED`, FTS5 harus memindai seluruh tabel indeks pada setiap panggilan. Saat impor
+/// massal (mis. 10.000 referensi) pola per-baris itu menjadi O(N²): tolok ukur `A-P4-09` mencatat
+/// **185 detik** hanya untuk tahap indeks. Untuk impor, indeks dikosongkan lalu diisi sekali
+/// dengan satu `INSERT ... SELECT` sehingga biayanya linear. Hasil indeks identik dengan
+/// `tx_refresh_fts` per baris (kolom dan ekspresi sama).
+pub(crate) fn tx_rebuild_fts_all(tx: &Transaction<'_>) -> Result<(), StorageError> {
+    tx.execute("DELETE FROM references_fts", [])?;
+    tx.execute(
+        r#"INSERT INTO references_fts (
+            reference_id, title, authors, abstract_text, container_title, doi, citekey, tags, notes, pdf_text
+        )
+        SELECT
+            r.id,
+            r.title,
+            COALESCE((SELECT group_concat(
+                CASE WHEN COALESCE(literal_name, '') <> '' THEN literal_name
+                     ELSE (family_name || ' ' || given_name) END, ' ')
+                FROM reference_authors WHERE reference_id = r.id), ''),
+            r.abstract_text,
+            r.container_title,
+            r.doi,
+            r.citekey,
+            COALESCE((SELECT group_concat(t.name, ' ') FROM reference_tags rt JOIN tags t ON t.id = rt.tag_id WHERE rt.reference_id = r.id), ''),
+            COALESCE((SELECT group_concat(COALESCE(n.content_md, '') || ' ' || COALESCE(n.quoted_text, ''), ' ') FROM notes n WHERE n.reference_id = r.id), ''),
+            COALESCE((SELECT group_concat(pt.text_content, ' ') FROM pdf_texts pt JOIN attachments a ON a.id = pt.attachment_id WHERE a.reference_id = r.id), '')
+        FROM "references" r"#,
+        [],
+    )?;
+    Ok(())
+}
+
 /// Snapshot keadaan referensi + relasi koleksinya untuk mekanisme Undo/Redo.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct UndoEntry {

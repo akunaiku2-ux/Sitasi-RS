@@ -158,7 +158,7 @@
 | `A-P4-06` | Uji migrasi skema | ✅ uji `migrasi_skema_tercatat_dan_idempoten_saat_dibuka_ulang` (baris `schema_migrations` tidak berganda saat DB dibuka ulang) hijau di CI |
 | `A-P4-07` | Fuzzing parser | ✅ uji fuzz deterministik (LCG, tanpa dependensi `arbitrary`) atas 6 varian `ReferenceFormat` + `parse_auto`; parser tidak boleh panik. Hijau di CI |
 | `A-P4-08` | Uji konkurensi instance | ✅ |
-| `A-P4-09` | Tolok ukur 10k | ✅ | uji `tolok_ukur_10k_referensi` (impor 10.000, `list_references`, `search` FTS, `sidebar_counts`, filter pintar) + anggaran waktu eksplisit yang menangkap regresi orde besaran |
+| `A-P4-09` | Tolok ukur 10k | ⏳ | uji `tolok_ukur_10k_referensi` (impor 10.000, `list_references`, `search` FTS, `sidebar_counts`, filter pintar) dengan anggaran waktu. **Menemukan bug nyata:** impor 10k butuh **185 detik** karena `tx_refresh_fts` melakukan `DELETE ... WHERE reference_id = ?` pada kolom FTS `UNINDEXED` → O(N²). Diganti `helpers::tx_rebuild_fts_all` (satu `INSERT … SELECT`) + undo massal memakai rebuild di atas 32 id. Menunggu run pembuktian |
 | `A-P4-10` | `desktop-ui` di CI Ubuntu | ⏳ | langkah advisory `cargo test -p sitasirs-desktop-ui` + dependensi GUI di job `test-core-ubuntu`; outcome dicatat di ringkasan job. Gate resmi tetap Windows; keputusan promosi/exclusion setelah run ini terlihat |
 | `U-P4-01` | Uji "mode Inggris" tanpa asersi | ✅ | uji `mode_inggris_pesan_status_bebas_kata_indonesia`: aksi nyata (pindah ke Sampah, pulihkan, undo) + asersi keras daftar kata Indonesia terlarang, ditambah render teks penuh |
 | `U-P4-02` | Uji matriks kontras | ✅ 3 uji `audit_contrast_tests` hijau di CI |

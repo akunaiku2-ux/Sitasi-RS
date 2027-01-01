@@ -14,7 +14,11 @@
 > sama tidak berefek), uji **jangkauan `Tab`**, serta uji anggaran waktu frame. Sisi `storage`
 > mendapat uji **Empty Trash tidak menghapus PDF yang masih dipakai** (melengkapi uji rollback
 > transaksi) dan **tolok ukur 10.000 referensi** (impor, daftar, pencarian FTS, hitungan sidebar,
-> filter pintar) dengan anggaran yang menangkap regresi orde besaran. `desktop-ui` kini juga
+> filter pintar) dengan anggaran yang menangkap regresi orde besaran — tolok ukur itu langsung
+> menemukan **bug performa nyata**: impor 10.000 referensi butuh 185 detik karena indeks FTS
+> disegarkan per baris (`DELETE ... WHERE reference_id = ?` pada kolom `UNINDEXED` = O(N²));
+> kini diganti `helpers::tx_rebuild_fts_all` sekali jalan, dan undo massal (>32 id) memakai
+> rebuild yang sama. `desktop-ui` kini juga
 > dibangun + diuji di Ubuntu sebagai langkah **advisory** (non-gating); gate resmi tetap job
 > Windows — lihat `AUDIT_CHECKLIST.md` `A-P4-10`.
 >
