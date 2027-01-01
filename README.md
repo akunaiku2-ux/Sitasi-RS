@@ -10,6 +10,7 @@
   <a href="https://github.com/akunaiku2-ux/Sitasi-RS/releases">Unduh</a> ·
   <a href="#arsitektur">Arsitektur</a> ·
   <a href="#kemampuan">Kemampuan</a> ·
+  <a href="#batas-yang-diakui">Batas</a> ·
   <a href="#mulai-menggunakan">Mulai</a> ·
   <a href="#membangun-dari-sumber">Bangun dari sumber</a> ·
   <a href="#lisensi-dan-atribusi">Lisensi</a>
@@ -23,9 +24,11 @@
   <a href="LICENSE-MIT"><img alt="Lisensi MIT atau Apache-2.0" src="https://img.shields.io/badge/Lisensi-MIT%20OR%20Apache--2.0-1A6454?style=flat-square"></a>
 </p>
 
-Pukul sebelas lewat, draf masih separuh jalan. Dua halaman sudah rapi sejak sore, lalu satu artikel yang kemarin terasa begitu penting lenyap begitu saja dari ingatan. Judulnya mirip dengan tiga judul lain. DOI-nya tenggelam di antara tumpukan unduhan. Kalimat berikutnya berhenti mengetik. Kursor berkedip sendirian, menunggu seseorang yang mulai lupa sumbernya sendiri.
+Pukul sebelas lewat, draf masih separuh jalan. Dua halaman sudah rapi sejak sore, lalu satu artikel yang kemarin terasa begitu penting lenyap dari ingatan tanpa pamit. Judulnya kembar dengan tiga judul lain. DOI-nya tenggelam di antara tumpukan unduhan. Kursor berkedip sendirian di ujung kalimat yang menggantung, menunggu seseorang yang mulai lupa sumbernya sendiri.
 
-SitasiRS hadir untuk malam-malam seperti itu. Ia tinggal di folder yang sama denganmu, menyimpan referensi dan PDF di `data/` di samping `SitasiRS.exe`, dan siap kamu bawa pulang memakai flashdisk. Tidak ada server yang menampung ingatanmu. Saat `Alt+M` ditekan di Word, ia datang membawa catatan yang tepat, menyisipkannya sebagai field asli di tengah kalimatmu, lalu diam lagi tanpa drama. Field itu bahkan ikut berpindah saat dokumenmu disalin ke laptop lain, sebab data sitasi tinggal di dalam fieldnya sendiri, seperti surat kecil yang terbawa di dalam amplop.
+SitasiRS dibuat untuk malam-malam seperti itu. Ia tinggal di folder yang sama dengan tempatmu menyimpan naskah, menaruh seluruh catatan di `data/` di samping `SitasiRS.exe`, dan rela ikut pindah ke flashdisk kapan pun kamu mau. Tidak ada server yang menampung ingatanmu. Tidak ada akun yang harus dibuat lebih dulu.
+
+Tekan `Alt+M` di Word dan ia datang membawa daftar yang tepat. Satu pilihan, lalu sitasi masuk sebagai field asli di tengah kalimatmu. Field itu bukan tempelan gambar. Ia bagian dari dokumen, ikut berpindah saat naskah disalin ke laptop lain, dan masih bisa dibaca Word bertahun kemudian, seperti surat kecil yang tetap terlipat rapi di dalam amplopnya.
 
 Skripsi tetap harus kamu tulis sendiri sampai titik terakhir. SitasiRS hanya merapikan serpihan yang biasanya tercecer di meja, supaya pikiranmu bisa kembali ke kalimat yang sebenarnya penting.
 
@@ -48,11 +51,13 @@ Skripsi tetap harus kamu tulis sendiri sampai titik terakhir. SitasiRS hanya mer
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/arch-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset=".github/assets/arch-light.svg">
-    <img alt="Diagram alur data SitasiRS dari Word sampai penyimpanan" src=".github/assets/arch-light.svg" width="100%">
+    <img alt="Diagram dua jalur SitasiRS, jalur sitasi dari Word dan jalur pustaka menuju SQLite lokal" src=".github/assets/arch-light.svg" width="100%">
   </picture>
 </p>
 
-Pintasan `Alt+M` masuk lewat jembatan COM bertumpuk STA sebelum singgah di antarmuka desktop dan menemukan rumahnya di SQLite. Metadata dari PDF dan layanan online melengkapi catatan yang semula pincang. Mesin CSL merapikan sitasi menjadi gaya yang kamu pilih, lalu hasilnya kembali ke Word sebagai field `ADDIN CSL_CITATION` dan daftar pustaka `ADDIN CSL_BIBLIOGRAPHY`. Setiap perubahan dokumen dibungkus `UndoRecord`. Ketikan yang keliru selalu punya jalan pulang.
+Pintasan `Alt+M` masuk lewat jembatan COM bertumpuk STA, singgah sebentar di antarmuka desktop, lalu menemukan rumahnya di SQLite. Metadata dari PDF dan layanan daring melengkapi catatan yang semula pincang. Mesin CSL merapikan sitasi menjadi gaya yang kamu pilih, lalu hasilnya kembali ke Word sebagai field `ADDIN CSL_CITATION` dan daftar pustaka `ADDIN CSL_BIBLIOGRAPHY`. Setiap perubahan dokumen dibungkus `UndoRecord`. Ketikan yang keliru selalu punya jalan pulang.
+
+Di lantai bawah, `worker` mengambil alih pekerjaan yang berat. Satu thread latar menyimpan baris demi baris dalam satu transaksi, memperbarui indeks pencariannya di dalam transaksi yang sama, dan tidak pernah menahan jendela saat kamu sedang mengetik. Berkas yang baru diunduh turun lewat `pdf-pipeline` untuk dibaca teksnya, diambil DOI dan metadata XMP-nya, lalu dirapikan namanya sebelum mendarat di `data/`.
 
 ## Kemampuan
 
@@ -68,17 +73,17 @@ Pintasan `Alt+M` masuk lewat jembatan COM bertumpuk STA sebelum singgah di antar
 | Pemeriksaan pustaka | Deteksi duplikat dengan penggabungan, peringatan retraksi dari data Retraction Watch, dan audit dokumen `.docx` yang melaporkan field sitasi yang ditemukan. |
 | Antarmuka | Tema Terang, Gelap, dan Kertas Sepia dengan palet *Naskah* di `crates/desktop-ui/src/theme.rs`. Bahasa Indonesia dan English. Baki sistem dengan penjaga satu instans. |
 
-Suatu sore kamu membuka kembali dokumen lama dan bertanya diam-diam apakah semua rujukannya masih hidup. Auditor menyusuri `.docx` halaman demi halaman, membaca fieldnya satu per satu, lalu melaporkan berapa yang masih tertera dengan tenang.
+Suatu sore kamu membuka kembali dokumen lama dan bertanya diam-diam apakah semua rujukannya masih hidup. Auditor menyusuri `.docx` halaman demi halaman, membaca field satu per satu, lalu melaporkan berapa yang masih tertera dengan tenang. Tidak ada yang diubahnya. Ia hanya menghitung, karena dokumen setua itu pantas diperiksa tanpa luka.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/flow-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset=".github/assets/flow-light.svg">
-    <img alt="Diagram alur audit dokumen docx" src=".github/assets/flow-light.svg" width="100%">
+    <img alt="Diagram lima tahap impor berkas sampai tabel pustaka" src=".github/assets/flow-light.svg" width="100%">
   </picture>
 </p>
 
-Ada pula kabar yang tidak ingin didengar siapa pun. Artikel yang kamu sayangi ternyata sudah ditarik penerbitnya. SitasiRS menyampaikannya pelan lewat lencana retraksi, termasuk di pemilih sitasi. Kabar pahit dari diri sendiri tentu jauh lebih baik daripada kabar pahit itu dari penguji sidang.
+Ada pula kabar yang tidak ingin didengar siapa pun. Artikel yang kamu sayangi ternyata sudah ditarik penerbitnya. SitasiRS menyampaikannya pelan lewat lencana retraksi, termasuk di dalam pemilih sitasi, di tempat kamu masih bisa menggantinya sebelum kalimat itu selesai. Kabar pahit dari diri sendiri tentu jauh lebih baik daripada kabar pahit itu datang dari penguji sidang.
 
 ## Spesifikasi dan posisi keamanan
 
@@ -96,6 +101,19 @@ Ada pula kabar yang tidak ingin didengar siapa pun. Artikel yang kamu sayangi te
 | Word | COM di satu thread STA. Hotkey global hanya bereaksi saat jendela depan adalah `WINWORD.EXE`. Field memakai `wdFieldAddin = 81` (`ADDIN CSL_CITATION`, `ADDIN CSL_BIBLIOGRAPHY`). |
 | Kualitas kode | Tanpa `.unwrap()`/`panic!` di jalur berkas, PDF, XML, HTTP, SQL, dan COM menurut aturan `AGENTS.md`. CI menjalankan `cargo fmt --check`, Clippy `-D warnings`, `cargo deny check`, dan pemeriksaan Rust-only. |
 | Pelaporan kerentanan | Lihat [SECURITY.md](SECURITY.md). |
+
+## Batas yang diakui
+
+*Setiap alat punya pinggiran. Bagian ini menyebut pinggirannya lebih dulu, supaya kamu tidak menemukannya sendiri di tengah malam yang salah.*
+
+| Batas | Sejauh mana |
+| --- | --- |
+| Word Desktop asli | Interaksi visual seperti *Field Shading*, `Alt+F9`, `Alt+M` di atas KeyTip tab *Mailings*, dan `Ctrl+Z` satu tekan masih berstatus `needs-manual-uat`. CI hanya membuktikan kompilasi COM, protokol field, dan pembacaan `.docx` uji. |
+| Platform rilis | Biner resmi hanya untuk Windows 10/11 x64 MSVC. Crate inti diuji di Ubuntu, tetapi tidak ada GUI yang dipaketkan untuk Linux maupun macOS. |
+| Tanda tangan biner | Belum ada sertifikat code-signing komersial. SmartScreen boleh jadi memperingatkan, dan hash SHA-256 adalah bukti yang bisa kamu periksa sendiri. |
+| Toolbar mengambang | Opsi `mini_floating_toolbar` sudah tersimpan di `config.toml`, jendelanya belum dibuat. Statusnya `planned`. |
+| Data bersama | Satu folder data untuk satu pengguna. Tidak ada sinkronisasi ke awan, tidak ada penyuntingan bersama, dan tidak ada telemetri yang mengintip. |
+| Pratinjau PDF | PDFium menempel statis di dalam biner. Unduhan hanya dari sumber akses terbuka yang legal, tanpa menembus halaman login siapa pun. |
 
 ## Mulai menggunakan
 
@@ -210,4 +228,6 @@ Crate inti dapat diuji di Linux seperti pada CI. Antarmuka desktop dan jembatan 
 
 SitasiRS dilisensikan ganda di bawah [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE). Pemberitahuan lengkap untuk komponen pihak ketiga termasuk PDFium dengan lisensi BSD-3-Clause, gaya CSL dengan CC BY-SA 3.0, font JetBrains Mono dengan OFL-1.1, dan SQLite berstatus domain publik tersedia di [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-*Selamat menulis sampai paragraf terakhir. Drafmu malam ini jauh lebih dekat ke selesai daripada yang berani diakui oleh rasa kantukmu.*
+*Selamat menulis sampai paragraf terakhir. Draf malam ini jauh lebih dekat ke selesai daripada yang berani diakui rasa kantukmu.*
+
+*Dan kalau nanti ada yang bertanya dari mana angka-angka itu datang, kursor akan tahu jawabannya.*

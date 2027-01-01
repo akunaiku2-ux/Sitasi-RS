@@ -1,8 +1,9 @@
 name: README Guard
 
-# Hard validation: README.md and .github/assets/*.svg must stay well-formed and safe.
-# Advisory only: when high-signal project files change without a README.md change,
-# this workflow warns and never blocks (exit 0). See .agents/skills/repo-readme/SKILL.md.
+# Hard validation: README.md and .github/assets/*.svg must stay well-formed, safe, and paired.
+# Advisory only: voice drift (first-person pronoun, prose colon) and README sync reminders.
+# Nothing here blocks a merge by itself; it exits 1 only for genuinely broken assets.
+# See .agents/skills/repo-readme/SKILL.md for the locked identity this guard protects.
 
 on:
   pull_request:
@@ -10,6 +11,8 @@ on:
       - "README.md"
       - ".github/assets/**"
       - ".github/workflows/readme-guard.yml"
+      - ".agents/skills/repo-readme/SKILL.md"
+      - "AGENTS.md"
       - "Cargo.toml"
       - "Cargo.lock"
       - "crates/**"
@@ -27,6 +30,8 @@ on:
       - "README.md"
       - ".github/assets/**"
       - ".github/workflows/readme-guard.yml"
+      - ".agents/skills/repo-readme/SKILL.md"
+      - "AGENTS.md"
       - "Cargo.toml"
       - "Cargo.lock"
       - "crates/**"
@@ -57,7 +62,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Hard validation (XML, SVG safety, links, picture pairs, no video)
+      - name: Hard validation (SVG safety, pairs, picture blocks, links, no video)
         shell: bash
         run: |
           python3 - <<'PY'
@@ -68,16 +73,17 @@ jobs:
           root = Path(".")
           errors = []
 
-          # --- SVG checks ---
+          # --- SVG assets ---
           asset_dir = root / ".github" / "assets"
           svgs = sorted(asset_dir.glob("*.svg")) if asset_dir.is_dir() else []
           forbidden = [
               (r"<script", "script tag"),
               (r"<foreignobject", "foreignObject"),
-              (r"\bon[a-zA-Z]+\s*=", "event handler attribute"),
-              (r"(?:href|xlink:href)\s*=\s*\"https?://", "external href"),
+              (r"<animate", "SMIL animation element"),
+              (r"\bon[a-z]+\s*=", "event handler attribute"),
+              (r"(?:href|xlink:href)\s*=\s*[\"'](?:https?:)?//", "external href"),
               (r"@import", "CSS @import"),
-              (r"url\(", "external CSS url()"),
+              (r"url\(\s*[\"']?(?:https?:)?//", "external CSS url()"),
           ]
           for svg_path in svgs:
               raw = svg_path.read_bytes()
@@ -94,17 +100,33 @@ jobs:
                       errors.append(f"{svg_path}: forbidden {label}")
               if "@keyframes" in lower and "prefers-reduced-motion" not in lower:
                   errors.append(f"{svg_path}: animated SVG lacks prefers-reduced-motion")
-              if "xmlns=\"http://www.w3.org/2000/svg\"" not in text:
+              if 'xmlns="http://www.w3.org/2000/svg"' not in text:
                   errors.append(f"{svg_path}: missing SVG xmlns")
+              # Accessibility contract for every diagram asset.
+              for need, label in (
+                  ('role="img"', 'role="img"'),
+                  ("<title", "<title>"),
+                  ("<desc", "<desc>"),
+              ):
+                  if need not in text:
+                      errors.append(f"{svg_path}: missing {label}")
+              # Light/dark pairs must exist for every themed asset.
+              name = svg_path.name
+              for tone, other in (("-light.svg", "-dark.svg"), ("-dark.svg", "-light.svg")):
+                  if name.endswith(tone) and not (asset_dir / (name[: -len(tone)] + other)).exists():
+                      errors.append(f"{svg_path}: missing paired asset {name[: -len(tone)] + other}")
+              # Palette discipline: at most five hex colours per file.
+              colours = {c.upper() for c in re.findall(r"#[0-9A-Fa-f]{6}", text)}
+              if len(colours) > 5:
+                  errors.append(f"{svg_path}: {len(colours)} colours (max 5)")
 
-          # --- README checks ---
+          # --- README ---
           readme = root / "README.md"
           text = readme.read_text(encoding="utf-8") if readme.exists() else ""
           if not text:
               errors.append("README.md missing or empty")
 
           # Reject screenshot/video embeds added directly to README.
-          # (Deliberate policy; change here if the owner ever allows media embeds.)
           if re.search(r"\.(mp4|mov|webm|gif)(?:[)\"'\s]|$)", text, re.I):
               errors.append("README.md embeds video/GIF media (forbidden by policy)")
 
@@ -116,6 +138,8 @@ jobs:
                   errors.append(f"README.md picture #{i}: missing light source")
               if "<img" not in block:
                   errors.append(f"README.md picture #{i}: missing <img> fallback")
+              if not re.search(r"<img[^>]+alt=", block):
+                  errors.append(f"README.md picture #{i}: <img> without alt text")
 
           # Relative paths must exist; internal anchors must match heading slugs.
           refs = re.findall(r"\]\(([^)]+)\)", text)
@@ -146,6 +170,64 @@ jobs:
                   print(f" - {err}")
               sys.exit(1)
           print(f"README guard OK: {len(svgs)} SVG asset(s), picture blocks and links valid.")
+          PY
+
+      - name: Advisory voice check (never blocks)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re, os
+          from pathlib import Path
+
+          root = Path(".")
+          notes = []
+
+          readme = root / "README.md"
+          text = readme.read_text(encoding="utf-8") if readme.exists() else ""
+
+          pronoun = re.compile(r"\b(aku|akulah|akupun|diriku)\b", re.I)
+          for i, line in enumerate(text.splitlines(), 1):
+              if pronoun.search(line):
+                  notes.append(f"README.md:{i} memuat kata ganti orang pertama tunggal")
+          for svg in sorted((root / ".github" / "assets").glob("*.svg")):
+              raw = svg.read_text(encoding="utf-8", errors="replace")
+              for i, line in enumerate(raw.splitlines(), 1):
+                  if "<text" in line and pronoun.search(line):
+                      notes.append(f"{svg.name}:{i} label SVG memuat kata ganti orang pertama tunggal")
+
+          # Prose colon scan. Machine lines (code fences, tables, alerts, headings,
+          # ordered steps, HTML, URLs, inline code) are skipped on purpose.
+          in_fence = False
+          for i, line in enumerate(text.splitlines(), 1):
+              if line.lstrip().startswith("```"):
+                  in_fence = not in_fence
+                  continue
+              if in_fence:
+                  continue
+              stripped = line.lstrip()
+              if stripped.startswith(("|", ">", "#", "<", "$", "//")):
+                  continue
+              if re.match(r"^\d+\.\s", stripped) or stripped.startswith(("- ", "* ")):
+                  continue
+              if "http://" in line or "https://" in line:
+                  continue
+              if "`" in line:
+                  continue
+              # Only prose-shaped lines count. Machine tokens (0600, dpapi:hex, 12:30)
+              # carry a colon glued to a word or digit, so require a spaced colon.
+              if ": " in line and len(line.split()) >= 6:
+                  notes.append(f"README.md:{i} kemungkinan titik dua di prosa")
+
+          if notes:
+              print("::warning title=README voice advisory::Voice drift detected. See .agents/skills/repo-readme/SKILL.md.")
+              for note in notes:
+                  print(f" - {note}")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+                  fh.write("## README voice advisory (non-blocking)\n\n")
+                  for note in notes:
+                      fh.write(f"- {note}\n")
+          else:
+              print("Voice advisory OK: no first-person pronoun and no prose colon in README or SVG labels.")
           PY
 
       - name: Advisory README sync reminder (never blocks)
