@@ -272,11 +272,7 @@ impl StaBridgeHandle {
                 }
             })
             .ok();
-        Self {
-            tx,
-            join,
-            timeout,
-        }
+        Self { tx, join, timeout }
     }
 
     pub fn is_winword_foreground_now(&self) -> bool {

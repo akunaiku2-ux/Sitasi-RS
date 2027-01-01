@@ -1351,17 +1351,13 @@ impl LibraryDb {
 /// Klausa yang dihasilkan **selalu superset** dari hasil Rust: untuk filter berbasis tanggal
 /// (`AddedLastDays`) dipakai kelonggaran satu hari agar batas jam tidak memotong baris yang
 /// seharusnya lolos; sisa penyaringan tetap dilakukan oleh `SmartFilter::matches`.
-fn smart_filter_sql(
-    filter: &SmartFilter,
-    now_year: i32,
-) -> (String, Vec<rusqlite::types::Value>) {
+fn smart_filter_sql(filter: &SmartFilter, now_year: i32) -> (String, Vec<rusqlite::types::Value>) {
     use rusqlite::types::Value;
     let mut sql = String::new();
     let mut args: Vec<Value> = Vec::new();
     match filter {
-        SmartFilter::WithoutPdf => sql.push_str(
-            " AND NOT EXISTS (SELECT 1 FROM attachments a WHERE a.reference_id = r.id)",
-        ),
+        SmartFilter::WithoutPdf => sql
+            .push_str(" AND NOT EXISTS (SELECT 1 FROM attachments a WHERE a.reference_id = r.id)"),
         SmartFilter::NeedsVerification => {
             sql.push_str(" AND r.verification_status <> ?");
             args.push(Value::Text(
@@ -1442,10 +1438,7 @@ fn smart_filter_sql(
 }
 
 /// Himpunan id referensi yang punya lampiran, dibatasi pada `ids` (audit `A-P2-02`/`A-P2-06`).
-fn attachment_ids_for(
-    conn: &Connection,
-    ids: &[String],
-) -> Result<HashSet<String>, StorageError> {
+fn attachment_ids_for(conn: &Connection, ids: &[String]) -> Result<HashSet<String>, StorageError> {
     let mut out = HashSet::new();
     for chunk in ids.chunks(400) {
         let placeholders: Vec<String> = (1..=chunk.len()).map(|i| format!("?{i}")).collect();

@@ -999,7 +999,10 @@ fn smart_filter_diprafilter_di_sql_dengan_hasil_setara() {
     // penjaga terakhir. Hasil harus identik dengan semantik lama.
     let mut db = LibraryDb::open(&temp_root("smart_sql")).expect("open");
     let tahun_ini = sitasirs_core_model::current_utc_year();
-    for (i, tahun) in [tahun_ini - 20, tahun_ini - 1, tahun_ini].iter().enumerate() {
+    for (i, tahun) in [tahun_ini - 20, tahun_ini - 1, tahun_ini]
+        .iter()
+        .enumerate()
+    {
         let mut r = sample_ref(
             &format!("Item {i}"),
             &format!("10.1000/sf.{i}"),
@@ -1012,13 +1015,21 @@ fn smart_filter_diprafilter_di_sql_dengan_hasil_setara() {
     let terbaru = db
         .evaluate_smart_filter(&SmartFilter::RecentYears { years: 5 })
         .expect("filter 5 tahun");
-    assert_eq!(terbaru.len(), 2, "hanya tahun terkini yang masuk 5 tahun terakhir");
+    assert_eq!(
+        terbaru.len(),
+        2,
+        "hanya tahun terkini yang masuk 5 tahun terakhir"
+    );
     assert!(terbaru.iter().all(|r| r.year.unwrap_or(0) >= tahun_ini - 4));
 
     let belum_dibaca = db
         .evaluate_smart_filter(&SmartFilter::Unread)
         .expect("filter belum dibaca");
-    assert_eq!(belum_dibaca.len(), 3, "semua item baru berstatus belum dibaca");
+    assert_eq!(
+        belum_dibaca.len(),
+        3,
+        "semua item baru berstatus belum dibaca"
+    );
 
     let kustom = db
         .evaluate_smart_filter(&SmartFilter::Custom {
@@ -1043,7 +1054,12 @@ fn terima_verifikasi_massal_satu_transaksi_satu_undo() {
     let mut db = LibraryDb::open(&temp_root("bulk_verify")).expect("open");
     let mut ids = Vec::new();
     for i in 0..5 {
-        let mut r = sample_ref(&format!("Massal {i}"), &format!("10.1000/bv.{i}"), "Sari", 2024);
+        let mut r = sample_ref(
+            &format!("Massal {i}"),
+            &format!("10.1000/bv.{i}"),
+            "Sari",
+            2024,
+        );
         r.verification_status = VerificationStatus::NeedsReview;
         db.save_reference(&mut r).expect("simpan");
         ids.push(r.id.clone());

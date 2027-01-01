@@ -2254,10 +2254,10 @@ impl SitasiRsApp {
             .collect();
         // Satu transaksi + satu entri undo untuk seluruh penerimaan (audit A-P2-15).
         let ids: Vec<String> = candidates.iter().map(|r| r.id.clone()).collect();
-        let accepted = match self.db.set_verification_status_bulk(
-            &ids,
-            sitasirs_core_model::VerificationStatus::Verified,
-        ) {
+        let accepted = match self
+            .db
+            .set_verification_status_bulk(&ids, sitasirs_core_model::VerificationStatus::Verified)
+        {
             Ok(n) => n,
             Err(e) => {
                 let pesan = format!("Gagal menerima verifikasi massal: {e}");
