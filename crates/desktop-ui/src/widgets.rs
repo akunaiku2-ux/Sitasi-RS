@@ -1103,7 +1103,10 @@ mod pintasan_tests {
     fn label_seksi_uppercase_dan_bertracking() {
         let hasil = crate::widgets::label_seksi("Koleksi");
         assert!(hasil.starts_with('K'), "huruf besar: {hasil}");
-        assert!(hasil.contains('\u{200A}'), "harus memakai tracking hair space");
+        assert!(
+            hasil.contains('\u{200A}'),
+            "harus memakai tracking hair space"
+        );
         assert_eq!(hasil.chars().filter(|c| *c == '\u{200A}').count(), 6);
         // Karakter non-ASCII tetap dipetakan benar (bukan panik/terpotong).
         assert!(!crate::widgets::label_seksi("Ñandú").is_empty());

@@ -136,8 +136,7 @@ impl SitasiRsApp {
                                 .size(11.5)
                                 .color(pal.text_secondary),
                             );
-                            if secondary_button(ui, &pal, tr(lang, "Buang draf"), true).clicked()
-                            {
+                            if secondary_button(ui, &pal, tr(lang, "Buang draf"), true).clicked() {
                                 self.manual_cancel_confirm = false;
                                 self.manual_add_open = false;
                             }

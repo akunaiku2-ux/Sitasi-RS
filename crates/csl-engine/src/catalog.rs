@@ -45,6 +45,14 @@ pub fn catalog_len() -> usize {
     data().map(|d| d.entries.len()).unwrap_or(0)
 }
 
+/// Jumlah entri yang **dideklarasikan** berkas katalog (`total_count`).
+///
+/// Dipakai uji konsistensi: berkas rusak/terpotong membuat angka ini tidak sama dengan
+/// `catalog_len()` sehingga tidak lolos diam-diam.
+pub fn catalog_declared_len() -> usize {
+    data().map(|d| d.total_count).unwrap_or(0)
+}
+
 /// Jumlah gaya yang benar-benar disertakan di dalam biner (folder `assets/csl`).
 pub fn bundled_len() -> usize {
     data().map(|d| d.bundled_styles.len()).unwrap_or(0)
@@ -109,7 +117,7 @@ mod tests {
     fn katalog_terbaca_dan_konsisten() {
         assert_eq!(
             catalog_len(),
-            data().map(|d| d.total_count).unwrap_or(0),
+            catalog_declared_len(),
             "jumlah entri harus sama dengan total_count pada berkas"
         );
         assert!(
@@ -120,7 +128,10 @@ mod tests {
         assert_eq!(bundled_len(), 9, "sembilan gaya bawaan di biner");
         assert!(is_bundled("apa"), "apa termasuk gaya bawaan");
         assert!(is_bundled("APA"), "pencocokan tidak sensitif huruf");
-        assert!(!is_bundled("gaya-yang-tidak-ada"), "gaya asing bukan bawaan");
+        assert!(
+            !is_bundled("gaya-yang-tidak-ada"),
+            "gaya asing bukan bawaan"
+        );
     }
 
     #[test]
@@ -129,8 +140,10 @@ mod tests {
         assert_eq!(hasil.len(), 5, "limit dihormati");
         assert_eq!(hasil[0].id, "apa", "kecocokan id persis berada di depan");
         assert!(
-            hasil.iter().all(|e| e.id.to_lowercase().contains("apa")
-                || e.title.to_lowercase().contains("apa")),
+            hasil
+                .iter()
+                .all(|e| e.id.to_lowercase().contains("apa")
+                    || e.title.to_lowercase().contains("apa")),
             "semua hasil cocok dengan kueri"
         );
         assert!(search_catalog("", 5).is_empty(), "kueri kosong = kosong");

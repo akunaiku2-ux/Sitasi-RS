@@ -10,7 +10,9 @@ mod catalog;
 mod engine;
 mod rich;
 
-pub use catalog::{CatalogEntry, bundled_len, catalog_len, is_bundled, search_catalog};
+pub use catalog::{
+    CatalogEntry, bundled_len, catalog_declared_len, catalog_len, is_bundled, search_catalog,
+};
 
 pub use engine::{
     BibliographyRender, CitationInput, CitationOptions, CslEngine, FormattedText,
