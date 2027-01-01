@@ -165,7 +165,7 @@ pub(crate) fn icon_tool_button(
     let ic = Rect::from_center_size(rect.center(), Vec2::new(16.0, 16.0));
     paint_icon(ui.painter(), ic, icon, color);
     // Pohon aksesibilitas: tanpa label, pembaca layar melihat kanvas kosong (audit U-P1-06).
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, tooltip));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tooltip));
     paint_focus_ring(ui, pal, &resp);
     resp.on_hover_text(tooltip)
 }
@@ -235,7 +235,7 @@ pub(crate) fn label_tool_button(
         lg,
         fg,
     );
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
     paint_focus_ring(ui, pal, &resp);
     resp
 }
@@ -328,12 +328,7 @@ pub(crate) fn segmented_choice<T: Copy + PartialEq, L: AsRef<str>>(
         );
 
         resp.widget_info(|| {
-            egui::WidgetInfo::selected(
-                egui::WidgetType::RadioButton,
-                true,
-                is_sel,
-                lbl.as_ref(),
-            )
+            egui::WidgetInfo::selected(egui::Role::RadioButton, true, is_sel, lbl.as_ref())
         });
         paint_focus_ring(ui, pal, &resp);
         if resp.clicked() {
@@ -393,7 +388,7 @@ pub(crate) fn tab_button(ui: &mut Ui, pal: &AppPalette, label: &str, active: boo
         font,
         fg,
     );
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     paint_focus_ring(ui, pal, &resp);
     resp.clicked()
 }
@@ -453,7 +448,7 @@ pub(crate) fn section_header(
     }
 
     resp.widget_info(|| {
-        egui::WidgetInfo::selected(egui::WidgetType::CollapsingHeader, true, expanded, label)
+        egui::WidgetInfo::selected(egui::Role::Button, true, expanded, label)
     });
     paint_focus_ring(ui, pal, &resp);
     let row_toggled = resp.clicked()
@@ -559,7 +554,7 @@ pub(crate) fn tree_row(
     }
 
     resp.widget_info(|| {
-        egui::WidgetInfo::selected(egui::WidgetType::SelectableLabel, true, selected, label)
+        egui::WidgetInfo::selected(egui::Role::TreeItem, true, selected, label)
     });
     paint_focus_ring(ui, pal, &resp);
     let chev_clicked = has_chevron
@@ -840,7 +835,7 @@ pub(crate) fn menu_item_tip(
         );
     }
 
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
     paint_focus_ring(ui, pal, &resp);
     if !tip.is_empty() {
         resp.clone().on_hover_text(tip);
@@ -940,9 +935,7 @@ pub(crate) fn dialog_header(ui: &mut Ui, pal: &AppPalette, title: &str, open: &m
     );
     // Label pembaca layar untuk tombol tutup dialog (audit U-P1-06). Header dialog tidak
     // menerima parameter bahasa, jadi dipakai istilah baku yang juga tercatat di tabel i18n.
-    close_resp.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Tutup")
-    });
+    close_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Tutup"));
     paint_focus_ring(ui, pal, &close_resp);
     if close_resp.clicked() {
         *open = false;
