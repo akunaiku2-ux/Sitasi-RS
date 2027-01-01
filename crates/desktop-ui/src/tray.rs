@@ -86,6 +86,7 @@ mod win {
     use std::time::Duration;
 
     use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, POINT, WPARAM};
+    use windows::Win32::Graphics::Gdi::HBRUSH;
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows::Win32::UI::Shell::{
         NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_INFO, NIM_ADD, NIM_DELETE, NIM_MODIFY,
@@ -93,8 +94,8 @@ mod win {
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
-        DispatchMessageW, GetCursorPos, GetMessageW, HBRUSH, HCURSOR, HICON, MENU_ITEM_FLAGS, MSG,
-        PEEK_MESSAGE_REMOVE_TYPE, PeekMessageW, PostMessageW, PostQuitMessage, RegisterClassW,
+        DispatchMessageW, GetCursorPos, GetMessageW, HCURSOR, HICON, LoadIconW, MENU_ITEM_FLAGS,
+        MSG, PEEK_MESSAGE_REMOVE_TYPE, PeekMessageW, PostMessageW, PostQuitMessage, RegisterClassW,
         SetForegroundWindow, TRACK_POPUP_MENU_FLAGS, TrackPopupMenu, WINDOW_EX_STYLE, WINDOW_STYLE,
         WNDCLASSW, WNDCLASS_STYLES,
     };
