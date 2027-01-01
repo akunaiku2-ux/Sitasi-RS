@@ -7,62 +7,75 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .draw { stroke-dasharray: 1000; stroke-dashoffset: 0; animation: drawLine 4.2s cubic-bezier(.22,.61,.36,1) both; }
 @keyframes drawLine { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
-.bead { transform-box: fill-box; transform-origin: center; animation: beadGlide 7.4s cubic-bezier(.37,0,.63,1) infinite; }
-.bead-b { transform-box: fill-box; transform-origin: center; animation: beadGlideB 9.1s cubic-bezier(.37,0,.63,1) infinite; }
-.hush { animation: hushSoft 9s cubic-bezier(.37,0,.63,1) infinite; }
-.breathe { transform-box: fill-box; transform-origin: center; animation: breath 6.2s cubic-bezier(.37,0,.63,1) infinite; }
-.corner { transform-box: fill-box; transform-origin: center; animation: cornerBreathe 8.5s cubic-bezier(.37,0,.63,1) infinite; }
-.aura { animation: auraSoft 13s cubic-bezier(.37,0,.63,1) infinite; opacity: .5; }
+.bead { opacity: .55; transform-box: fill-box; transform-origin: center; animation: beadGlide 7.4s cubic-bezier(.37,0,.63,1) infinite; }
+.bead-b { opacity: .5; transform-box: fill-box; transform-origin: center; animation: beadGlideB 9.1s cubic-bezier(.37,0,.63,1) infinite; }
+.hush { opacity: .34; animation: hushSoft 9s cubic-bezier(.37,0,.63,1) infinite; }
+.aura { opacity: .4; animation: auraSoft 13s cubic-bezier(.37,0,.63,1) infinite; }
+.glow { opacity: .3; animation: glowSoft 10.4s cubic-bezier(.37,0,.63,1) infinite; animation-delay: -4.6s; }
+.breathe { opacity: .85; transform-box: fill-box; transform-origin: center; animation: breath 6.2s cubic-bezier(.37,0,.63,1) infinite; }
+.corner { opacity: .5; animation: cornerBreathe 8.5s cubic-bezier(.37,0,.63,1) infinite; }
 .ribbon { transform-box: fill-box; transform-origin: top center; animation: ribbonDrift 6.8s cubic-bezier(.37,0,.63,1) infinite; }
-.gleam { stroke-dasharray: 20 300; animation: gleamSweep 11s cubic-bezier(.4,0,.2,1) infinite; }
-.twinkle { transform-box: fill-box; transform-origin: center; animation: twinkleDot 5.8s ease-in-out infinite; }
-.twinkle-b { transform-box: fill-box; transform-origin: center; animation: twinkleDot 7.2s ease-in-out infinite; animation-delay: -2.4s; }
-.twinkle-c { transform-box: fill-box; transform-origin: center; animation: twinkleDot 8.6s ease-in-out infinite; animation-delay: -4.8s; }
-.rip { transform-box: fill-box; transform-origin: center; animation: ripOut 4.6s cubic-bezier(.22,.61,.36,1) infinite; }
+.gleam { stroke-dasharray: 20 300; opacity: 0; animation: gleamSweep 11s cubic-bezier(.4,0,.2,1) infinite; }
+.twinkle { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 5.8s ease-in-out infinite; }
+.twinkle-b { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 7.2s ease-in-out infinite; animation-delay: -2.4s; }
+.twinkle-c { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 8.6s ease-in-out infinite; animation-delay: -4.8s; }
+.rip { opacity: 0; transform-box: fill-box; transform-origin: center; animation: ripOut 4.6s cubic-bezier(.22,.61,.36,1) infinite; }
 @keyframes beadGlide { 0%,100% { transform: translateX(-132px); opacity: .2; } 18% { opacity: .95; } 50% { transform: translateX(132px); opacity: .55; } 82% { opacity: .75; } }
 @keyframes beadGlideB { 0%,100% { transform: translateX(-92px); opacity: .16; } 22% { opacity: .9; } 50% { transform: translateX(92px); opacity: .5; } 84% { opacity: .8; } }
-@keyframes hushSoft { 0%,100% { opacity: .5; } 50% { opacity: .88; } }
+@keyframes hushSoft { 0%,100% { opacity: .22; } 50% { opacity: .5; } }
+@keyframes auraSoft { 0%,100% { opacity: .26; } 50% { opacity: .58; } }
+@keyframes glowSoft { 0%,100% { opacity: .18; } 50% { opacity: .42; } }
 @keyframes breath { 0%,100% { opacity: .55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.016); } }
 @keyframes ribbonDrift { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(6px) rotate(1.6deg); } }
 @keyframes gleamSweep { 0% { stroke-dashoffset: 0; opacity: 0; } 8% { opacity: .95; } 58% { stroke-dashoffset: -140px; opacity: .95; } 66%, 100% { stroke-dashoffset: -140px; opacity: 0; } }
 @keyframes twinkleDot { 0%,100% { opacity: .18; transform: scale(.85); } 50% { opacity: .95; transform: scale(1.18); } }
-@keyframes cornerBreathe { 0%,100% { opacity: .26; } 50% { opacity: .85; } }
-@keyframes auraSoft { 0%,100% { opacity: .34; } 50% { opacity: .72; } }
+@keyframes cornerBreathe { 0%,100% { opacity: .24; } 50% { opacity: .8; } }
 @keyframes ripOut { 0% { transform: scale(.6); opacity: .5; } 70% { transform: scale(1.6); opacity: 0; } 100% { transform: scale(1.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .draw, .bead, .bead-b, .hush, .breathe, .ribbon, .gleam, .twinkle, .twinkle-b, .twinkle-c, .rip, .corner, .aura { animation: none; }
+  .draw, .bead, .bead-b, .hush, .aura, .glow, .breathe, .ribbon, .gleam, .twinkle, .twinkle-b, .twinkle-c, .rip, .corner { animation: none; }
   .draw { stroke-dashoffset: 0; }
   .gleam, .rip { opacity: 0; }
   .twinkle, .twinkle-b, .twinkle-c { opacity: .45; transform: none; }
+  .bead, .bead-b { opacity: .55; transform: none; }
+  .hush { opacity: .34; }
+  .aura { opacity: .4; }
+  .glow { opacity: .3; }
   .corner { opacity: .5; }
-  .aura { opacity: .5; }
+  .breathe { opacity: .85; transform: none; }
 }
 </style>
-<rect x="1" y="1" width="638" height="638" rx="26" fill="#FBF7F2" stroke="#E4DCD2" stroke-width="2"/>
-<defs><radialGradient id="hush" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#EDF3EE" stop-opacity="0.95"/><stop offset="65%" stop-color="#EDF3EE" stop-opacity="0.55"/><stop offset="100%" stop-color="#EDF3EE" stop-opacity="0"/></radialGradient><radialGradient id="aura" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#EDF3EE" stop-opacity="0.85"/><stop offset="55%" stop-color="#EDF3EE" stop-opacity="0.45"/><stop offset="100%" stop-color="#EDF3EE" stop-opacity="0"/></radialGradient></defs>
-<g class="hush"><ellipse cx="320" cy="168" rx="250" ry="118" fill="url(#hush)"/></g>
-<g class="aura"><ellipse cx="528" cy="132" rx="150" ry="104" fill="url(#aura)"/></g>
+<defs>
+<linearGradient id="bingkai" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5F87AE" stop-opacity="0.5"/><stop offset="52%" stop-color="#3F7767" stop-opacity="0.36"/><stop offset="100%" stop-color="#C2707C" stop-opacity="0.5"/></linearGradient>
+<radialGradient id="hush" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#C2707C" stop-opacity="0.8"/><stop offset="58%" stop-color="#C2707C" stop-opacity="0.34"/><stop offset="100%" stop-color="#C2707C" stop-opacity="0"/></radialGradient>
+<radialGradient id="aura" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#5F87AE" stop-opacity="0.72"/><stop offset="58%" stop-color="#5F87AE" stop-opacity="0.3"/><stop offset="100%" stop-color="#5F87AE" stop-opacity="0"/></radialGradient>
+<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#B0812E" stop-opacity="0.68"/><stop offset="58%" stop-color="#B0812E" stop-opacity="0.28"/><stop offset="100%" stop-color="#B0812E" stop-opacity="0"/></radialGradient>
+</defs>
+<rect x="1" y="1" width="638" height="638" rx="26" fill="#FBF7F2" stroke="url(#bingkai)" stroke-width="2"/>
+<g class="hush"><ellipse cx="316" cy="166" rx="252" ry="120" fill="url(#hush)"/></g>
+<g class="aura"><ellipse cx="528" cy="128" rx="150" ry="104" fill="url(#aura)"/></g>
+<g class="glow"><ellipse cx="152" cy="502" rx="154" ry="112" fill="url(#glow)"/></g>
 <text class="mono" x="320" y="104" font-size="15" letter-spacing="2.4" fill="#2F3634" fill-opacity="0.66" text-anchor="middle">MANAJER REFERENSI LOKAL</text>
 <text x="320" y="212" font-size="86" font-weight="700" fill="#2F3634" letter-spacing="-2.6" text-anchor="middle">SitasiRS</text>
 <text x="320" y="264" font-size="23" fill="#2F3634" fill-opacity="0.8" text-anchor="middle">Manajer referensi untuk draf yang belum selesai</text>
-<path class="draw" d="M262 302 H378" stroke="#437B6B" stroke-width="2.6" stroke-linecap="round"/>
-<path class="gleam" d="M262 302 H378" stroke="#437B6B" stroke-width="2.6" stroke-linecap="round"/>
+<path class="draw" d="M262 302 H378" stroke="#3F7767" stroke-width="2.6" stroke-linecap="round"/>
+<path class="gleam" d="M262 302 H378" stroke="#C2707C" stroke-width="2.6" stroke-linecap="round"/>
 <rect x="64" y="350" width="512" height="226" rx="20" fill="#EDF3EE" stroke="#E4DCD2" stroke-width="1.5"/>
-<path class="draw" style="animation-delay:.20s" d="M94 378 V548" stroke="#437B6B" stroke-width="2" opacity="0.45"/>
-<path class="draw" style="animation-delay:0.00s" d="M106 400 H450" stroke="#E4DCD2" stroke-width="1.6"/>
-<path class="draw" style="animation-delay:0.16s" d="M106 432 H450" stroke="#E4DCD2" stroke-width="1.6"/>
-<path class="draw" style="animation-delay:0.32s" d="M106 464 H450" stroke="#E4DCD2" stroke-width="1.6"/>
-<path class="draw" style="animation-delay:0.48s" d="M106 496 H450" stroke="#E4DCD2" stroke-width="1.6"/>
-<path class="draw" style="animation-delay:0.64s" d="M106 524 H450" stroke="#E4DCD2" stroke-width="1.6"/>
-<g class="breathe"><path d="M164 478 h-14 v36 h14" stroke="#437B6B" stroke-width="2.6" stroke-linecap="round"/><path d="M422 478 h14 v36 h-14" stroke="#437B6B" stroke-width="2.6" stroke-linecap="round"/></g>
-<text class="mono" x="293" y="504" font-size="19" fill="#437B6B" text-anchor="middle">ADDIN CSL_CITATION</text>
-<g class="rip"><circle cx="494" cy="390" r="18" stroke="#437B6B" stroke-width="1.2" opacity="0.4"/></g>
-<g class="ribbon"><path d="M472 366 h44 v104 l-22 -16 l-22 16 z" fill="#437B6B" opacity="0.9"/><circle cx="494" cy="390" r="5" fill="#EDF3EE"/></g>
-<g class="bead"><circle cx="300" cy="400" r="5.5" fill="#437B6B"/><circle cx="300" cy="400" r="12" stroke="#437B6B" stroke-width="1.2" opacity="0.4"/></g>
-<g class="bead-b"><circle cx="250" cy="464" r="4.6" fill="#437B6B"/><circle cx="250" cy="464" r="10" stroke="#437B6B" stroke-width="1.2" opacity="0.35"/></g>
-<circle class="twinkle" cx="140" cy="432" r="2.6" fill="#437B6B"/>
-<circle class="twinkle-b" cx="398" cy="464" r="2.6" fill="#437B6B"/>
-<circle class="twinkle-c" cx="300" cy="524" r="2.6" fill="#437B6B"/>
-<path class="corner" d="M44 88 A44 44 0 0 1 88 44" stroke="#E4DCD2" stroke-width="1.6" stroke-linecap="round"/>
-<path class="corner" style="animation-delay:-3.4s" d="M596 552 A44 44 0 0 1 552 596" stroke="#E4DCD2" stroke-width="1.6" stroke-linecap="round"/>
-<text class="mono" x="320" y="610" font-size="14.5" letter-spacing="1.2" fill="#2F3634" fill-opacity="0.66" text-anchor="middle">RUST &#183; SQLITE LOKAL &#183; MIT OR APACHE-2.0</text></svg>
+<path class="draw" style="animation-delay:.20s" d="M94 378 V548" stroke="#3F7767" stroke-width="2" opacity="0.45"/>
+<path class="draw" style="animation-delay:0.00s" d="M106 400 H450" stroke="#C2707C" stroke-width="1.6" stroke-opacity="0.42"/>
+<path class="draw" style="animation-delay:0.16s" d="M106 432 H450" stroke="#B0812E" stroke-width="1.6" stroke-opacity="0.42"/>
+<path class="draw" style="animation-delay:0.32s" d="M106 464 H450" stroke="#5F87AE" stroke-width="1.6" stroke-opacity="0.42"/>
+<path class="draw" style="animation-delay:0.48s" d="M106 496 H450" stroke="#3F7767" stroke-width="1.6" stroke-opacity="0.4"/>
+<path class="draw" style="animation-delay:0.64s" d="M106 524 H450" stroke="#C2707C" stroke-width="1.6" stroke-opacity="0.42"/>
+<g class="breathe"><path d="M164 478 h-14 v36 h14" stroke="#3F7767" stroke-width="2.6" stroke-linecap="round"/><path d="M422 478 h14 v36 h-14" stroke="#3F7767" stroke-width="2.6" stroke-linecap="round"/></g>
+<text class="mono" x="293" y="504" font-size="19" fill="#3F7767" text-anchor="middle">ADDIN CSL_CITATION</text>
+<g class="rip"><circle cx="494" cy="390" r="18" stroke="#C2707C" stroke-width="1.2" opacity="0.4"/></g>
+<g class="ribbon"><path d="M472 366 h44 v104 l-22 -16 l-22 16 z" fill="#3F7767" opacity="0.9"/><circle cx="494" cy="390" r="5" fill="#EDF3EE"/></g>
+<g class="bead"><circle cx="300" cy="400" r="5.5" fill="#3F7767"/><circle cx="300" cy="400" r="12" stroke="#3F7767" stroke-width="1.2" opacity="0.4"/></g>
+<g class="bead-b"><circle cx="250" cy="464" r="4.6" fill="#5F87AE"/><circle cx="250" cy="464" r="10" stroke="#5F87AE" stroke-width="1.2" opacity="0.35"/></g>
+<circle class="twinkle" cx="140" cy="432" r="2.6" fill="#C2707C"/>
+<circle class="twinkle-b" cx="398" cy="464" r="2.6" fill="#B0812E"/>
+<circle class="twinkle-c" cx="300" cy="524" r="2.6" fill="#5F87AE"/>
+<path class="corner" d="M44 88 A44 44 0 0 1 88 44" stroke="#5F87AE" stroke-width="1.6" stroke-linecap="round"/>
+<path class="corner" style="animation-delay:-3.4s" d="M596 552 A44 44 0 0 1 552 596" stroke="#C2707C" stroke-width="1.6" stroke-linecap="round"/>
+<text class="mono" x="320" y="610" font-size="14.5" letter-spacing="1.2" fill="#2F3634" fill-opacity="0.66" text-anchor="middle">RUST &#183; SQLITE LOKAL &#183; MIT OR APACHE-2.0</text>
+</svg>

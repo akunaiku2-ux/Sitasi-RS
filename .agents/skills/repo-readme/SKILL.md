@@ -3,7 +3,7 @@ name: repo-readme
 description: "Wajib dievaluasi setiap agen SELESAI mengerjakan tugas/PR di SitasiRS. Menentukan apakah README.md (dan diagram .github/assets/*.svg bila arsitektur berubah) harus diperbarui pada commit/PR yang sama, atau dilewati dengan alasan README: N/A. Gunakan sebelum menutup tugas apa pun di repo ini."
 license: MIT
 metadata:
-  version: "1.5"
+  version: "1.6"
   repository: "akunaiku2-ux/Sitasi-RS"
 ---
 
@@ -35,13 +35,24 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
   jadi tekstur. Tata letak vertikal, kartu penuh atau dua kolom maksimal, dan rapat ke bawah.
   Di README, kartu dilampirkan dengan `width="640"` supaya di laptop tidak melar melebihi ukuran
   aslinya, sementara di ponsel ia mengisi kolom.
-- **Palet aset README (v1.3, pastel lembut):** lima warna hex per berkas, sisanya lahir dari
-  opacity. Light kanvas `#FBF7F2`, panel `#EDF3EE`, garis rambut `#E4DCD2`, tinta `#2F3634`,
-  aksen `#437B6B`. Dark kanvas `#1B2023`, panel `#232B2D`, garis rambut `#364043`, tinta
-  `#E7EDEA`, aksen `#9ACFB9`. Kontras tinta di atas kanvas 11,6:1 (Light) dan 13,9:1 (Dark),
-  aksen Light 4,6:1 supaya tetap nyaman dibaca, bukan pastel yang tenggelam. Palet aplikasi di
-  `crates/desktop-ui/src/theme.rs` tidak diubah oleh keputusan ini; palet pastel hanya berlaku
-  untuk aset `.github/assets/*.svg`. Jangan menyisipkan ungu, neon, atau gradien pelangi.
+- **Palet aset README (v1.6, pastel berlapis):** delapan warna hex per berkas, sisanya lahir dari
+  opacity dan tumpukan bentuk, bukan hex baru. Tiga netral, satu tinta, satu aksen, tiga pastel.
+  Light kanvas `#FBF7F2`, panel `#EDF3EE`, garis rambut `#E4DCD2`, tinta `#2F3634`, aksen
+  `#3F7767`, rose `#C2707C`, ochre `#B0812E`, mist `#5F87AE`. Dark kanvas `#1B2023`, panel
+  `#232B2D`, garis rambut `#364043`, tinta `#E7EDEA`, aksen `#9ACFB9`, rose `#D9A0A7`, ochre
+  `#E0B77F`, mist `#A3BEDC`. Kontras tinta di atas kanvas 11,6:1 (Light) dan 13,9:1 (Dark),
+  aksen Light 4,9:1, dan aksen tetap di bawah ambang 4,5:1 begitu ia berdiri di atas tint pastel,
+  karena itu teks aksen hanya boleh duduk di atas panel polos atau kanvas. Tiga pastel adalah
+  warna benda, bukan warna huruf. Rose dan ochre Light ada di kisaran 3,3:1 dan mist 3,5:1,
+  jadi ketiganya hanya untuk bidang, garis, simpul, paket, dan cincin, tidak pernah untuk `<text>`
+  kecuali sebagai titik tinta kecil. Kekayaan warna datang dari tiga lapis. Pertama, tint panel
+  beropasitas `0.16` di belakang isi kartu, sehingga panel berwarna pastel tanpa hex baru. Kedua,
+  konektor, penanda panah, lampu simpul, paket, dan cincin memakai warna yang sama dengan jalurnya,
+  jalur sitasi memakai mist, jalur pustaka memakai ochre, simpul fokus dan tabel penyimpanan memakai
+  aksen. Ketiga, tiga gradasi radial pastel lembut di kanvas, dua di antaranya bergerak pelan.
+  Palet aplikasi di `crates/desktop-ui/src/theme.rs` tidak diubah oleh keputusan ini; palet pastel
+  hanya berlaku untuk aset `.github/assets/*.svg`. Jangan menyisipkan ungu, neon, atau gradien
+  pelangi, dan jangan memakai lebih dari delapan hex dalam satu berkas.
 - **Voice Persona:** bucin yang diam-diam setia dan protektif, melankolis 0.7 / playful 0.3.
   Ritme: kalimat panjang yang bernapas, lalu satu kalimat pendek yang jatuh pelan.
   Prosa dramatis dan puitis dengan majas yang tumbuh dari fitur nyata repo ini, tetap alami dan tidak memaksa.
@@ -90,6 +101,7 @@ Animasi hanya boleh memakai satu blok `<style>` dengan CSS `@keyframes`. Tidak a
 | Sudut folio bernapas | `.corner` | `8.5s` `cubic-bezier(.37,0,.63,1)` | dua busur sudut di hero, `opacity` `0.26` sampai `0.85`, jeda `-3.4s` |
 | Pendar kedua di hero | `.aura` | `13s` `cubic-bezier(.37,0,.63,1)` | gradien radial panel di sudut kanan atas, `opacity` `0.34` sampai `0.72`, periode paling lambat di seluruh suite |
 | Pendar pelan di tepi simpul fokus | `.beam` | `5.2s` `cubic-bezier(.37,0,.63,1)` | rect gradien di belakang `desktop-ui` dan `worker`, `opacity` `0.035` sampai `0.1`, niat utamanya menggenapkan `.rim` |
+| Pendar ochre di sudut kiri bawah hero | `.glow` | `10.4s` `cubic-bezier(.37,0,.63,1)` | gradien radial ochre, `opacity` `0.18` sampai `0.42`, jeda `-4.6s`, mengimbangi `.aura` di sudut kanan atas |
 | Garis putus-putus lajur tahap | `.track` | `3.2s` linear | `stroke-dashoffset` `-24px`, garis `x=75` dari `y=108` ke `y=700`, jatuh di kolom nomor |
 | Lingkar nomor tahap bernapas | `.chip` | `5.2s` `cubic-bezier(.37,0,.63,1)` | `scale(1)` ke `scale(1.07)` dan `opacity` `0.12` ke `0.3`, jeda `-1.3s`, radius `18px` di seputar nomor |
 | Wajik sayap berayun | `.dia-b` | `8.2s` `cubic-bezier(.37,0,.63,1)` | dua wajik kecil di ujung rambut divider, `rotate(6deg)` ke `rotate(-6deg)` dan `scale(.9)` ke `1.05`, jeda `-2.1s` |
@@ -103,9 +115,17 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
   yang sama dengan transformasi tata letak.
 - Jeda antar elemen tidak boleh seragam. Animasi yang bergerak bersamaan persis terlihat seperti
   template, bukan seperti benda yang hidup.
-- Anggaran gerak per kartu maksimal 34 elemen beranimasi. Hitungan sekarang, hero 20, arch 31
-  (termasuk tujuh belas garis, sembilan lampu simpul, dan dua pendar `.beam`), flow 26, divider 11.
-  Kalau mau menambah, kurangi dulu yang lain supaya tidak jadi hingar.
+- Anggaran gerak per kartu maksimal 34 elemen beranimasi. Hitungan sekarang, hero 21, arch 34
+  (termasuk tujuh belas garis, sembilan lampu simpul, dua pendar `.beam`, dan dua pendar `.hush`),
+  flow 32, divider 13. Kalau mau menambah, kurangi dulu yang lain supaya tidak jadi hingar.
+- Tiga pastel tidak pernah dipakai sebagai warna huruf. Rose, ochre, dan mist hanya mengisi bidang,
+  garis, simpul, paket, dan cincin; `<text>` memakai tinta, atau aksen hanya di atas panel polos.
+  Di divider, dua titik tinta kecil di kiri-kanan wajik tengah memakai warna tinta supaya berkas
+  tetap membawa tinta dan tetap di bawah delapan hex.
+- Lapisan warna di belakang isi kartu selalu berupa rect `<rect>` pastel beropasitas `0.16` dengan
+  radius sama seperti kartunya, digambar setelah panel dan sebelum teks. Opasitas panel kartu
+  dinaikkan ke `0.94` supaya tint tetap terlihat, dan di level itu kontras tinta di atas tint
+  terendah masih 9,1:1.
 - Setiap kelas yang menganimasikan `opacity` atau `scale` wajib menulis nilai dasarnya di aturan
   kelas itu (`opacity: .06`, `opacity: .5`), bukan hanya di dalam `@keyframes`. Bingkai diam yang
   dirender tanpa animasi, atau renderer yang mengabaikan keyframes, akan menggambar nilai dasarnya,
@@ -183,9 +203,10 @@ Aturan mesin yang wajib dipenuhi setiap berkas beranimasi.
    spam emoji, klaim tanpa bukti di kode/CI, dan kata-kata marketing kosong.
 4. Penulisan mengikuti anti-slop: kalimat langsung dengan subjek manusia, fakta spesifik,
    variasi panjang kalimat, hindari em dash dan kontras formulaic "bukan X, melainkan Y".
-5. Token desain SVG wajib mengikuti palet pastel lembut v1.3 di atas (Light `#FBF7F2` /
-   `#437B6B`, Dark `#1B2023` / `#9ACFB9`). Jangan karang palet baru, dan jangan kembali ke
-   palet gelap pekat atau gradien.
+5. Token desain SVG wajib mengikuti palet pastel berlapis v1.6 di atas (Light `#FBF7F2` /
+   `#3F7767` plus rose `#C2707C`, ochre `#B0812E`, mist `#5F87AE`, Dark `#1B2023` / `#9ACFB9`
+   plus rose `#D9A0A7`, ochre `#E0B77F`, mist `#A3BEDC`). Jangan karang palet baru, dan jangan
+   kembali ke palet gelap pekat atau gradien pelangi.
 6. Setelah edit, jalankan pemeriksaan yang sama dengan workflow
    `.github/workflows/readme-guard.yml`: XML SVG valid, tanpa `<script>`/`on*=`/SMIL,
    `prefers-reduced-motion` ada pada SVG beranimasi, ukuran SVG maksimal 80 KB,

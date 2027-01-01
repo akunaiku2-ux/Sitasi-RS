@@ -3,18 +3,18 @@
 <title id="judul">Garis pembatas</title>
 <desc id="ringkas">Garis rambut dua sisi dengan satu wajik kecil di tengah sebagai penanda folio.</desc>
 <style>
-text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .draw { stroke-dasharray: 1000; stroke-dashoffset: 0; animation: drawLine 4.2s cubic-bezier(.22,.61,.36,1) both; }
 @keyframes drawLine { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
-.dia { transform-box: fill-box; transform-origin: center; animation: diaSway 9.6s cubic-bezier(.37,0,.63,1) infinite; }
-.dia-b { transform-box: fill-box; transform-origin: center; animation: diaSwayB 8.2s cubic-bezier(.37,0,.63,1) infinite; animation-delay: -2.1s; }
-.spark { stroke-dasharray: 14 400; animation: sparkRun 6.4s cubic-bezier(.4,0,.2,1) infinite; }
-.spark-b { stroke-dasharray: 14 400; animation: sparkRun 6.4s cubic-bezier(.4,0,.2,1) infinite; animation-delay: -3.2s; }
-.rip { transform-box: fill-box; transform-origin: center; animation: ripOut 5.4s cubic-bezier(.22,.61,.36,1) infinite; }
-.bead { transform-box: fill-box; transform-origin: center; animation: beadGlide 7.4s cubic-bezier(.37,0,.63,1) infinite; }
-.bead-b { transform-box: fill-box; transform-origin: center; animation: beadGlideB 9.1s cubic-bezier(.37,0,.63,1) infinite; }
-.bead-c { transform-box: fill-box; transform-origin: center; animation: beadGlideC 8.2s cubic-bezier(.37,0,.63,1) infinite; }
+.dia { opacity: .8; transform-box: fill-box; transform-origin: center; animation: diaSway 9.6s cubic-bezier(.37,0,.63,1) infinite; }
+.dia-b { opacity: .72; transform-box: fill-box; transform-origin: center; animation: diaSwayB 8.2s cubic-bezier(.37,0,.63,1) infinite; animation-delay: -2.1s; }
+.spark { stroke-dasharray: 14 400; opacity: 0; animation: sparkRun 6.4s cubic-bezier(.4,0,.2,1) infinite; }
+.spark-b { stroke-dasharray: 14 400; opacity: 0; animation: sparkRun 6.4s cubic-bezier(.4,0,.2,1) infinite; animation-delay: -3.2s; }
+.rip { opacity: 0; transform-box: fill-box; transform-origin: center; animation: ripOut 5.4s cubic-bezier(.22,.61,.36,1) infinite; }
+.bead { opacity: .5; transform-box: fill-box; transform-origin: center; animation: beadGlide 7.4s cubic-bezier(.37,0,.63,1) infinite; }
+.bead-b { opacity: .5; transform-box: fill-box; transform-origin: center; animation: beadGlideB 9.1s cubic-bezier(.37,0,.63,1) infinite; }
+.bead-c { opacity: .5; transform-box: fill-box; transform-origin: center; animation: beadGlideC 8.2s cubic-bezier(.37,0,.63,1) infinite; }
+.twinkle { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 5.8s ease-in-out infinite; }
+.twinkle-b { opacity: .45; transform-box: fill-box; transform-origin: center; animation: twinkleDot 7.2s ease-in-out infinite; animation-delay: -2.4s; }
 @keyframes diaSway { 0%,100% { transform: rotate(-7deg) scale(.94); opacity: .62; } 50% { transform: rotate(7deg) scale(1.06); opacity: 1; } }
 @keyframes diaSwayB { 0%,100% { transform: rotate(6deg) scale(.9); opacity: .5; } 50% { transform: rotate(-6deg) scale(1.05); opacity: .95; } }
 @keyframes sparkRun { 0% { stroke-dashoffset: 0; opacity: 0; } 10% { opacity: .9; } 62% { stroke-dashoffset: -270px; opacity: .9; } 70%, 100% { stroke-dashoffset: -270px; opacity: 0; } }
@@ -22,20 +22,27 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 @keyframes beadGlide { 0%,100% { transform: translateX(-72px); opacity: .18; } 18% { opacity: .9; } 50% { transform: translateX(72px); opacity: .5; } 82% { opacity: .78; } }
 @keyframes beadGlideB { 0%,100% { transform: translateX(64px); opacity: .16; } 22% { opacity: .88; } 50% { transform: translateX(-64px); opacity: .45; } 84% { opacity: .8; } }
 @keyframes beadGlideC { 0%,100% { transform: translateX(-56px); opacity: .2; } 26% { opacity: .92; } 50% { transform: translateX(56px); opacity: .52; } 80% { opacity: .7; } }
+@keyframes twinkleDot { 0%,100% { opacity: .18; transform: scale(.85); } 50% { opacity: .95; transform: scale(1.18); } }
 @media (prefers-reduced-motion: reduce) {
-  .draw, .dia, .dia-b, .rip, .spark, .spark-b, .bead, .bead-b, .bead-c { animation: none; }
+  .draw, .dia, .dia-b, .rip, .spark, .spark-b, .bead, .bead-b, .bead-c, .twinkle, .twinkle-b { animation: none; }
   .draw { stroke-dashoffset: 0; }
   .rip, .spark, .spark-b { opacity: 0; }
+  .bead, .bead-b, .bead-c { opacity: .5; transform: none; }
+  .dia { opacity: .8; transform: none; }
+  .dia-b { opacity: .72; transform: none; }
+  .twinkle, .twinkle-b { opacity: .45; transform: none; }
 }
 </style>
-<path class="draw" d="M24 16 H270" stroke="#364043" stroke-width="1.6"/>
-<path class="draw" d="M370 16 H616" stroke="#364043" stroke-width="1.6"/>
-<g class="rip"><circle cx="320" cy="16" r="10" stroke="#9ACFB9" stroke-width="1.2" opacity="0.35"/></g>
+<path class="draw" d="M24 16 H270" stroke="#A3BEDC" stroke-width="1.6" stroke-opacity="0.55"/>
+<path class="draw" d="M370 16 H616" stroke="#E0B77F" stroke-width="1.6" stroke-opacity="0.55"/>
+<g class="rip"><circle cx="320" cy="16" r="10" stroke="#D9A0A7" stroke-width="1.2" opacity="0.35"/></g>
 <g class="dia"><path d="M320 6 l10 10 l-10 10 l-10 -10 z" fill="#9ACFB9"/></g>
-<g class="dia-b"><path d="M34 11 l5 5 l-5 5 l-5 -5 z" fill="#9ACFB9"/></g>
-<g class="dia-b"><path d="M606 11 l5 5 l-5 5 l-5 -5 z" fill="#9ACFB9"/></g>
-<path class="spark" d="M24 16 H270" stroke="#9ACFB9" stroke-width="2.2" stroke-linecap="round"/>
-<path class="spark-b" d="M370 16 H616" stroke="#9ACFB9" stroke-width="2.2" stroke-linecap="round"/>
-<g class="bead"><circle cx="200" cy="16" r="3.4" fill="#9ACFB9"/></g>
-<g class="bead-b"><circle cx="440" cy="16" r="3.4" fill="#9ACFB9"/></g>
-<g class="bead-c"><circle cx="500" cy="16" r="3.2" fill="#9ACFB9"/></g></svg>
+<g class="dia-b"><path d="M34 11 l5 5 l-5 5 l-5 -5 z" fill="#D9A0A7"/></g>
+<g class="dia-b"><path d="M606 11 l5 5 l-5 5 l-5 -5 z" fill="#D9A0A7"/></g>
+<circle class="twinkle" cx="286" cy="16" r="2.4" fill="#E7EDEA"/>
+<circle class="twinkle-b" cx="354" cy="16" r="2.4" fill="#E7EDEA"/>
+<path class="spark" d="M24 16 H270" stroke="#D9A0A7" stroke-width="2.2" stroke-linecap="round"/>
+<path class="spark-b" d="M370 16 H616" stroke="#A3BEDC" stroke-width="2.2" stroke-linecap="round"/>
+<g class="bead"><circle cx="200" cy="16" r="3.4" fill="#A3BEDC"/></g>
+<g class="bead-b"><circle cx="440" cy="16" r="3.4" fill="#E0B77F"/></g>
+<g class="bead-c"><circle cx="500" cy="16" r="3.2" fill="#D9A0A7"/></g></svg>
