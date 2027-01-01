@@ -97,7 +97,7 @@ mod win {
         DispatchMessageW, GetCursorPos, GetMessageW, HCURSOR, HICON, LoadIconW, MENU_ITEM_FLAGS,
         MSG, PEEK_MESSAGE_REMOVE_TYPE, PeekMessageW, PostMessageW, PostQuitMessage, RegisterClassW,
         SetForegroundWindow, TRACK_POPUP_MENU_FLAGS, TrackPopupMenu, WINDOW_EX_STYLE, WINDOW_STYLE,
-        WNDCLASSW, WNDCLASS_STYLES,
+        WNDCLASS_STYLES, WNDCLASSW,
     };
     use windows::core::PCWSTR;
 
