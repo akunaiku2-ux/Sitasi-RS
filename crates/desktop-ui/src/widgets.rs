@@ -1216,10 +1216,7 @@ mod pintasan_tests {
                 "views_dialogs/merger.rs",
                 include_str!("views_dialogs/merger.rs"),
             ),
-            (
-                "views_dialogs/mod.rs",
-                include_str!("views_dialogs/mod.rs"),
-            ),
+            ("views_dialogs/mod.rs", include_str!("views_dialogs/mod.rs")),
             (
                 "views_dialogs/pdf_reader.rs",
                 include_str!("views_dialogs/pdf_reader.rs"),
