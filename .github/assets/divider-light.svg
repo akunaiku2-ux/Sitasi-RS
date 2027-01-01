@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="16" viewBox="0 0 960 16" fill="none" role="img" aria-labelledby="t d">
+<title id="t">Pembatas</title>
+<desc id="d">Garis pembatas tipis dengan titik aksen yang bergerak pelan.</desc>
+<style>
+.bead { animation: travel 9s cubic-bezier(.45,.05,.35,.95) infinite; }
+@keyframes travel {
+  0% { transform: translateX(0px); opacity: 0; }
+  10% { opacity: 1; }
+  90% { transform: translateX(896px); opacity: 1; }
+  100% { transform: translateX(896px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .bead { animation: none; opacity: 0; } }
+</style>
+<path d="M32 8 H928" stroke="#DEDAD0" stroke-width="1.5"/>
+<circle class="bead" cx="32" cy="8" r="3.5" fill="#1A6454"/>
+</svg>
