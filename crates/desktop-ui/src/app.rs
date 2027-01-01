@@ -12,12 +12,21 @@ use sitasirs_storage::{LibraryDb, ListScope, attachment_disk_path};
 use sitasirs_word_bridge_win::{ContextualHotkey, WordBridge};
 
 use crate::i18n::tr;
+use crate::msgs;
 use crate::state::{
     EditForm, ListViewMode, NavSelection, PdfReaderState, PickerMode, PreviewKind, RightTab,
     SortCol, StatusFilter, ToolsModal, VerifyDialogState,
 };
 use crate::worker::{WorkerEvent, WorkerHandle, WorkerJob};
 use crate::{filter_references_local, preview_bibtex_for, preview_ris_for};
+
+mod events;
+mod files;
+mod lookup;
+mod preview;
+mod sync;
+mod toast;
+mod ui;
 
 pub struct SitasiRsApp {
     pub(crate) data_root: PathBuf,
@@ -67,6 +76,8 @@ pub struct SitasiRsApp {
 
     pub(crate) quick_add_input: String,
     pub(crate) manual_add_open: bool,
+    /// Permintaan konfirmasi sebelum draf formulir manual dibuang (audit `U-P3-11`).
+    pub(crate) manual_cancel_confirm: bool,
     pub(crate) manual_form: EditForm,
     pub(crate) attach_pdf_path_input: String,
 
@@ -91,6 +102,17 @@ pub struct SitasiRsApp {
     pub(crate) settings_epoch: u32,
     pub(crate) settings_draft: AppConfig,
     pub(crate) status_message: String,
+    /// Kapan `status_message` terakhir berubah (audit U-P2-03: pesan harus kedaluwarsa).
+    pub(crate) status_message_at: std::time::Instant,
+    /// Salinan pesan terakhir yang sudah dicatat waktunya.
+    pub(crate) status_message_seen: String,
+    /// Cache daftar baris panel tengah + revisi data (audit U-P1-02).
+    pub(crate) rows_cache: Option<(
+        crate::views_center::RowsCacheKey,
+        std::sync::Arc<Vec<crate::views_center::RowData>>,
+    )>,
+    /// Dinaikkan setiap data tampilan berubah sehingga cache baris otomatis tidak valid.
+    pub(crate) rows_revision: u64,
 
     pub(crate) show_left_panel: bool,
     pub(crate) show_right_panel: bool,
@@ -106,6 +128,11 @@ pub struct SitasiRsApp {
     pub(crate) trash_count: usize,
     pub(crate) pdf_ref_ids: BTreeSet<String>,
     pub(crate) available_styles: Vec<(String, String)>,
+    /// Kueri pencarian katalog CSL 10.876 gaya (audit `A-P3-01`).
+    pub(crate) catalog_query: String,
+    /// Hasil pencarian terakhir beserta kunci kuerinya agar tidak dihitung tiap frame.
+    pub(crate) catalog_hits: Vec<sitasirs_csl_engine::CatalogEntry>,
+    pub(crate) catalog_hits_key: String,
     pub(crate) sel_anchor: Option<usize>,
     pub(crate) pending_scroll_row: Option<usize>,
     pub(crate) focus_search_requested: bool,
@@ -123,14 +150,34 @@ pub struct SitasiRsApp {
     pub(crate) empty_trash_confirm_open: bool,
     pub(crate) about_open: bool,
     pub(crate) shortcuts_open: bool,
+    /// Command palette (`Ctrl+Shift+P`) — jalur "cari fitur" untuk 60+ aksi (audit `U-P3-07`).
+    pub(crate) palette_open: bool,
+    pub(crate) palette_query: String,
+    pub(crate) palette_index: usize,
+    /// Permintaan fokus ke kolom pencarian palette saat baru dibuka.
+    pub(crate) focus_palette_requested: bool,
     pub(crate) quick_add_target_col: Option<String>,
+    /// Permintaan Quick Add masih berjalan di worker (audit `U-P2-01`).
+    ///
+    /// Selama bernilai `true`, dialog **tetap terbuka**, kolom isian **tidak** dikosongkan, dan
+    /// tombol utama diganti indikator putar + tombol Batal sehingga pengguna melihat prosesnya.
+    pub(crate) quick_add_busy: bool,
+    /// Galat Quick Add terakhir yang ditampilkan **di dalam dialog** (bukan hanya status bar).
+    pub(crate) quick_add_error: Option<String>,
     pub(crate) pdf_import_queue: VecDeque<PathBuf>,
     pub(crate) pdf_analyze_in_flight: bool,
+    /// Berapa berkas dari antrean impor PDF yang sudah selesai dianalisis pada batch ini
+    /// (audit `U-P1-04`: progres harus terlihat sebagai angka, bukan hanya titik berwarna).
+    pub(crate) pdf_import_done: usize,
+    /// Apakah alasan jeda antrean impor sudah dilaporkan (audit `U-P2-12`).
+    pub(crate) pdf_queue_pause_reported: bool,
     pub(crate) preview_layout_note: String,
     pub(crate) confirm_perm_delete_ids: Vec<String>,
     pub(crate) sync_rx: Option<Receiver<Result<String, String>>>,
     pub(crate) sync_in_flight: bool,
     pub(crate) toast: Option<(String, std::time::Instant)>,
+    /// Antrean toast agar pesan beruntun tidak saling menimpa (audit U-P2-04).
+    pub(crate) toast_queue: std::collections::VecDeque<String>,
     pub(crate) tray: crate::tray::TrayHandle,
     pub(crate) hidden_to_tray: bool,
     pub(crate) force_quit: bool,
@@ -206,7 +253,19 @@ impl SitasiRsApp {
         );
         let (htx, hrx) = channel::<()>();
 
-        let scope_refs = db.list_references(ListScope::All).unwrap_or_default();
+        // Kegagalan baca awal tidak boleh tampil sebagai pustaka kosong (audit A-P2-13).
+        let scope_refs = match db.list_references(ListScope::All) {
+            Ok(v) => v,
+            Err(e) => {
+                sitasirs_core_model::append_log(
+                    &data_root,
+                    "ERROR",
+                    "startup",
+                    &format!("Gagal memuat pustaka awal: {e}"),
+                );
+                return Err(format!("Gagal memuat pustaka awal: {e}"));
+            }
+        };
         let init_show_left = cfg.show_left_panel;
         let init_show_right = cfg.show_right_panel;
         let init_list_mode = if cfg.compact_table_view {
@@ -257,6 +316,7 @@ impl SitasiRsApp {
             note_edit_id: None,
             quick_add_input: String::new(),
             manual_add_open: false,
+            manual_cancel_confirm: false,
             manual_form: EditForm::blank(),
             attach_pdf_path_input: String::new(),
             pdf_reader: PdfReaderState::empty(),
@@ -278,6 +338,10 @@ impl SitasiRsApp {
             settings_open: false,
             settings_epoch: 0,
             status_message: warn_cfg.unwrap_or_else(|| "SitasiRS siap digunakan.".to_string()),
+            status_message_at: std::time::Instant::now(),
+            status_message_seen: String::new(),
+            rows_cache: None,
+            rows_revision: 0,
             show_left_panel: init_show_left,
             show_right_panel: init_show_right,
             list_view_mode: init_list_mode,
@@ -292,6 +356,9 @@ impl SitasiRsApp {
             trash_count: 0,
             pdf_ref_ids: BTreeSet::new(),
             available_styles: Vec::new(),
+            catalog_query: String::new(),
+            catalog_hits: Vec::new(),
+            catalog_hits_key: String::new(),
             sel_anchor: None,
             pending_scroll_row: None,
             focus_search_requested: false,
@@ -309,14 +376,23 @@ impl SitasiRsApp {
             empty_trash_confirm_open: false,
             about_open: false,
             shortcuts_open: false,
+            palette_open: false,
+            palette_query: String::new(),
+            palette_index: 0,
+            focus_palette_requested: false,
             quick_add_target_col: None,
+            quick_add_busy: false,
+            quick_add_error: None,
             pdf_import_queue: VecDeque::new(),
             pdf_analyze_in_flight: false,
+            pdf_import_done: 0,
+            pdf_queue_pause_reported: false,
             preview_layout_note: String::new(),
             confirm_perm_delete_ids: Vec::new(),
             sync_rx: None,
             sync_in_flight: false,
             toast: None,
+            toast_queue: std::collections::VecDeque::new(),
             tray: crate::tray::TrayHandle::new(),
             hidden_to_tray: false,
             force_quit: false,
@@ -361,33 +437,46 @@ impl SitasiRsApp {
         }
     }
 
-    pub(crate) fn refresh_sidebar(&mut self) {
-        self.collections = self.db.list_collections().unwrap_or_default();
-        self.smart_folders = self.db.list_smart_folders().unwrap_or_default();
-        self.tags = self.db.list_tags().unwrap_or_default();
-        self.total_active_count = self.db.count_references().unwrap_or(0).max(0) as usize;
-        self.unfiled_count = self
-            .db
-            .list_references(ListScope::Unfiled)
-            .map(|v| v.len())
-            .unwrap_or(0);
-        self.trash_count = self
-            .db
-            .list_references(ListScope::Trash)
-            .map(|v| v.len())
-            .unwrap_or(0);
+    /// Menjalankan pembacaan yang boleh gagal tanpa menutupi kerusakan basis data.
+    ///
+    /// Sebelumnya seluruh angka sidebar diambil lewat `unwrap_or_default()` sehingga pustaka
+    /// yang rusak tampil sebagai "0 referensi" (audit `A-P2-13`). Sekarang galat dilaporkan ke
+    /// bilah status sementara nilai terakhir yang diketahui tetap dipakai.
+    fn ambil_atau_lapor<T, E: std::fmt::Display>(
+        &mut self,
+        prefix: &str,
+        hasil: Result<T, E>,
+    ) -> Option<T> {
+        match hasil {
+            Ok(v) => Some(v),
+            Err(e) => {
+                self.status_message = format!("{} {e}", tr(self.cfg.language, prefix));
+                self.status_message_at = std::time::Instant::now();
+                None
+            }
+        }
+    }
 
-        self.collection_counts.clear();
-        for col in &self.collections {
-            let n = self
-                .db
-                .list_references(ListScope::Collection {
-                    collection_id: col.id.clone(),
-                    include_subfolders: true,
-                })
-                .map(|v| v.len())
-                .unwrap_or(0);
-            self.collection_counts.insert(col.id.clone(), n);
+    pub(crate) fn refresh_sidebar(&mut self) {
+        let koleksi = self.db.list_collections();
+        if let Some(c) = self.ambil_atau_lapor("Gagal memuat koleksi:", koleksi) {
+            self.collections = c;
+        }
+        let pintar = self.db.list_smart_folders();
+        if let Some(c) = self.ambil_atau_lapor("Gagal memuat Smart Folder:", pintar) {
+            self.smart_folders = c;
+        }
+        let tag = self.db.list_tags();
+        if let Some(c) = self.ambil_atau_lapor("Gagal memuat tag:", tag) {
+            self.tags = c;
+        }
+        // Satu baca agregat untuk seluruh angka sidebar (audit A-P2-01).
+        let angka = self.db.sidebar_counts();
+        if let Some(counts) = self.ambil_atau_lapor("Gagal membaca statistik pustaka:", angka) {
+            self.total_active_count = counts.active_total;
+            self.unfiled_count = counts.unfiled;
+            self.trash_count = counts.trash;
+            self.collection_counts = counts.recursive;
         }
 
         self.pdf_ref_ids = self
@@ -451,6 +540,7 @@ impl SitasiRsApp {
     }
 
     pub(crate) fn recompute_visible(&mut self) {
+        self.rows_revision = self.rows_revision.wrapping_add(1);
         let mut items = filter_references_local(&self.scope_refs, &self.search_query);
         let wanted_verif = match self.status_filter {
             StatusFilter::All => None,
@@ -494,6 +584,14 @@ impl SitasiRsApp {
         if self.selected_id != next_primary {
             self.select_reference(next_primary);
         }
+    }
+
+    /// Apakah ada pekerjaan panjang yang perlu indikator progres (audit `U-P1-04`).
+    pub(crate) fn ada_pekerjaan_panjang(&self) -> bool {
+        let total_pdf = self.pdf_import_done
+            + self.pdf_import_queue.len()
+            + usize::from(self.pdf_analyze_in_flight);
+        total_pdf > 0 || self.worker.pending > 0 || self.sync_in_flight
     }
 
     pub(crate) fn refresh_library_view(&mut self) {
@@ -554,7 +652,7 @@ impl SitasiRsApp {
             Ok(()) => {
                 if let Err(e) = self.db.set_reference_tags(&id, &tags) {
                     self.status_message =
-                        format!("Metadata tersimpan, tetapi tag gagal diperbarui: {e}");
+                        msgs::tag_gagal_diperbarui(self.cfg.language, &e.to_string());
                 } else {
                     self.status_message = format!(
                         "{} '{}'.",
@@ -565,9 +663,8 @@ impl SitasiRsApp {
                 if self.cfg.auto_rename_pdf {
                     let (renamed, errs) = self.rename_attachments_for(&updated);
                     if renamed > 0 {
-                        self.status_message.push_str(&format!(
-                            " {renamed} nama file PDF disesuaikan dengan template."
-                        ));
+                        self.status_message
+                            .push_str(&msgs::pdf_dinamai_ulang(self.cfg.language, renamed));
                     }
                     if let Some(first_err) = errs.first() {
                         self.status_message.push_str(&format!(" ({first_err})"));
@@ -604,7 +701,7 @@ impl SitasiRsApp {
             Ok(()) => {
                 if let Err(e) = self.db.set_reference_tags(&r.id, &tags) {
                     self.status_message =
-                        format!("Referensi tersimpan, tetapi tag gagal disimpan: {e}");
+                        msgs::tag_gagal_disimpan(self.cfg.language, &e.to_string());
                 }
                 if let Some(cid) = &target_cid {
                     if let Err(e) = self
@@ -612,7 +709,7 @@ impl SitasiRsApp {
                         .add_to_collections(std::slice::from_ref(&r.id), std::slice::from_ref(cid))
                     {
                         self.status_message =
-                            format!("Referensi tersimpan, tetapi gagal masuk koleksi: {e}");
+                            msgs::koleksi_gagal_disimpan(self.cfg.language, &e.to_string());
                     }
                 }
                 let rid = r.id.clone();
@@ -798,10 +895,8 @@ impl SitasiRsApp {
                 Ok(path_disk) => match self.pdf_reader.open_file(&path_disk, &r.title) {
                     Ok(()) => {
                         self.note_page_input = self.pdf_reader.current_page_1;
-                        self.status_message = format!(
-                            "Membuka PDF: {} ({} halaman)",
-                            r.title, self.pdf_reader.page_count
-                        );
+                        self.status_message =
+                            msgs::buka_pdf(self.cfg.language, &r.title, self.pdf_reader.page_count);
                     }
                     Err(e) => {
                         self.status_message = e;
@@ -996,16 +1091,37 @@ impl SitasiRsApp {
         self.picker_query_key = self.picker_query.clone();
         let q = self.picker_query.trim();
         if q.is_empty() {
-            let mut items = self.db.list_references(ListScope::All).unwrap_or_default();
-            items.truncate(300);
-            self.picker_results = items;
+            match self.db.list_references(ListScope::All) {
+                Ok(mut items) => {
+                    items.truncate(300);
+                    self.picker_results = items;
+                }
+                Err(e) => {
+                    self.picker_results.clear();
+                    self.status_message =
+                        format!("{} {e}", tr(self.cfg.language, "Gagal memuat referensi:"));
+                    self.status_message_at = std::time::Instant::now();
+                }
+            }
         } else {
             let via_db = self.db.search(q, 200);
             self.picker_results = match via_db {
                 Ok(list) if !list.is_empty() => list,
-                _ => {
-                    let all = self.db.list_references(ListScope::All).unwrap_or_default();
-                    filter_references_local(&all, q)
+                Ok(_) => match self.db.list_references(ListScope::All) {
+                    Ok(all) => filter_references_local(&all, q),
+                    Err(e) => {
+                        self.status_message =
+                            format!("{} {e}", tr(self.cfg.language, "Gagal memuat referensi:"));
+                        self.status_message_at = std::time::Instant::now();
+                        Vec::new()
+                    }
+                },
+                Err(e) => {
+                    // Galat pencarian tidak lagi disamarkan menjadi "tidak ada hasil".
+                    self.status_message =
+                        format!("{} {e}", tr(self.cfg.language, "Pencarian gagal:"));
+                    self.status_message_at = std::time::Instant::now();
+                    Vec::new()
                 }
             };
         }
@@ -1038,21 +1154,31 @@ impl SitasiRsApp {
         });
     }
 
+    /// Mengirim permintaan metadata ke worker **tanpa** menutup dialog (audit `U-P2-01`).
+    ///
+    /// Perilaku lama menghapus isian dan menutup dialog segera setelah mengirim job, sehingga
+    /// kegagalan jaringan 2–30 detik kemudian hanya terlihat sebagai toast yang mudah terlewat dan
+    /// pengguna harus mengetik ulang. Sekarang dialog tetap terbuka dengan status "Mencari…" dan
+    /// pesan galat tampil di dalamnya; dialog baru ditutup ketika hasilnya sukses.
     pub(crate) fn submit_quick_add(&mut self) {
         let q = self.quick_add_input.trim().to_string();
         if q.is_empty() {
-            self.status_message = tr(self.cfg.language, "Ketik DOI, PMID, ISBN, arXiv ID, atau judul di kolom 'Tambah DOI/PMID/ISBN/URL' lalu tekan Tambah.")
-                .to_string();
+            let pesan = tr(self.cfg.language, "Isi DOI/PMID/ISBN/URL atau judul dulu.");
+            self.quick_add_error = Some(pesan.to_string());
+            self.status_message =
+                tr(self.cfg.language, "Ketik DOI, PMID, ISBN, arXiv ID, atau judul di kolom 'Tambah DOI/PMID/ISBN/URL' lalu tekan Tambah.")
+                    .to_string();
             return;
         }
-        self.quick_add_input.clear();
+        if self.quick_add_busy {
+            return;
+        }
+        self.quick_add_busy = true;
+        self.quick_add_error = None;
         if self.quick_add_target_col.is_none() {
             self.quick_add_target_col = self.target_collection_for_insert();
         }
-        self.quick_add_dialog_open = false;
-        self.status_message = format!(
-            "Mengambil metadata untuk '{q}' dari Crossref/DataCite/OpenAlex... (latar belakang)"
-        );
+        self.status_message = msgs::ambil_metadata(self.cfg.language, &q);
         self.worker.submit(WorkerJob::LookupAdd {
             query: q,
             creds: self.lookup_creds(),
@@ -1066,10 +1192,7 @@ impl SitasiRsApp {
 
     pub(crate) fn submit_pdf_import(&mut self, path: PathBuf) {
         self.pdf_analyze_in_flight = true;
-        self.status_message = format!(
-            "Menganalisis PDF {} secara lokal & memverifikasi metadata online...",
-            path.display()
-        );
+        self.status_message = msgs::analisis_pdf(self.cfg.language, &path.display().to_string());
         self.worker.submit(WorkerJob::AnalyzePdf {
             path,
             creds: self.lookup_creds(),
@@ -1087,10 +1210,8 @@ impl SitasiRsApp {
                     self.status_message =
                         "Tidak ada pasangan duplikat yang ditemukan di pustaka.".to_string();
                 } else {
-                    self.status_message = format!(
-                        "Ditemukan {} pasangan duplikat. Silakan tinjau di jendela Smart Duplicate Merger.",
-                        self.merger_sugs.len()
-                    );
+                    self.status_message =
+                        msgs::duplikat_ditemukan(self.cfg.language, self.merger_sugs.len());
                 }
             }
             Err(e) => {
@@ -1102,6 +1223,8 @@ impl SitasiRsApp {
 
     pub(crate) fn save_settings_draft(&mut self) {
         let preset_changed = self.cfg.word_hotkey != self.settings_draft.word_hotkey;
+        let autostart_changed =
+            self.cfg.auto_start_with_windows != self.settings_draft.auto_start_with_windows;
         let keep_table = self.cfg.compact_table_view;
         let keep_left = self.cfg.show_left_panel;
         let keep_right = self.cfg.show_right_panel;
@@ -1116,6 +1239,23 @@ impl SitasiRsApp {
                 self.preview_cache_key.clear();
                 if preset_changed {
                     self.rebind_hotkey();
+                }
+                if autostart_changed {
+                    // Preferensi "mulai saat Windows menyala" benar-benar didaftarkan
+                    // (audit A-P3-02), bukan sekadar disimpan di config.
+                    match crate::autostart::terapkan(self.cfg.auto_start_with_windows) {
+                        Ok(()) => {}
+                        Err(e) => {
+                            sitasirs_core_model::append_log(
+                                &self.data_root,
+                                "WARN",
+                                "autostart",
+                                &e,
+                            );
+                            self.status_message =
+                                format!("{} {e}", tr(self.cfg.language, "Autostart gagal:"));
+                        }
+                    }
                 }
                 let lang = self.cfg.language;
                 self.show_toast(crate::i18n::tr(lang, "Pengaturan disimpan").to_string());
@@ -1150,7 +1290,7 @@ impl SitasiRsApp {
     /// Menyembunyikan jendela ke baki sistem Windows (jika ikon baki terpasang), atau jika ikon
     /// baki tidak tersedia maka jendela diminimalkan ke taskbar agar selalu bisa dipulihkan.
     pub(crate) fn hide_to_tray(&mut self, ctx: &egui::Context) {
-        if self.tray.ensure_tray_icon(ctx) {
+        if self.tray.ensure_tray_icon(ctx, self.cfg.language) {
             self.hidden_to_tray = true;
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
             ctx.request_repaint();
@@ -1163,934 +1303,6 @@ impl SitasiRsApp {
             self.status_message = msg.to_string();
         }
     }
-
-    pub(crate) fn preview_kind_label(&self) -> &'static str {
-        match self.preview_kind {
-            PreviewKind::Citation => "Sitasi (in-text)",
-            PreviewKind::Bibliography => "Daftar Pustaka",
-            PreviewKind::BibTeX => "BibTeX",
-            PreviewKind::Ris => "RIS",
-        }
-    }
-
-    pub(crate) fn rebuild_preview_cache(&mut self, reference: &Reference) {
-        let engine_style = self.cfg.csl_style_id.clone();
-        let locale = self.cfg.csl_locale.clone();
-        let key = format!(
-            "{}|{}|{}|{}|{}|doi_url={}|lang={:?}",
-            reference.id,
-            reference.updated_at,
-            engine_style,
-            locale,
-            self.preview_kind_label(),
-            self.cfg.doi_as_url,
-            self.cfg.language
-        );
-        if self.preview_cache_key == key {
-            return;
-        }
-        self.preview_cache_key = key;
-        self.preview_layout_note.clear();
-        let custom_dir = self.layout.csl_styles_dir();
-        let text = match self.preview_kind {
-            PreviewKind::BibTeX => preview_bibtex_for(reference),
-            PreviewKind::Ris => preview_ris_for(reference),
-            PreviewKind::Citation => {
-                match sitasirs_csl_engine::CslEngine::load(
-                    &engine_style,
-                    Some(custom_dir.as_path()),
-                    &locale,
-                ) {
-                    Ok(engine) => match engine.format_single_in_text(reference) {
-                        Ok(t) => t.plain,
-                        Err(e) => {
-                            format!("{} {e}", tr(self.cfg.language, "Gagal memformat sitasi:"))
-                        }
-                    },
-                    Err(e) => format!(
-                        "{} '{engine_style}': {e}",
-                        tr(self.cfg.language, "Gagal memuat gaya CSL:")
-                    ),
-                }
-            }
-            PreviewKind::Bibliography => {
-                match sitasirs_csl_engine::CslEngine::load(
-                    &engine_style,
-                    Some(custom_dir.as_path()),
-                    &locale,
-                ) {
-                    Ok(engine) => match engine.format_bibliography(std::slice::from_ref(reference))
-                    {
-                        Ok(b) => {
-                            self.preview_layout_note = format!(
-                                "{} {engine_style}. {}",
-                                tr(self.cfg.language, "Gaya sitasi aktif:"),
-                                tr(
-                                    self.cfg.language,
-                                    "Salin sitasi ke dokumen untuk mendapatkan format paragraf lengkap."
-                                )
-                            );
-                            b.plain_text()
-                        }
-                        Err(e) => format!(
-                            "{} {e}",
-                            tr(self.cfg.language, "Gagal memformat daftar pustaka:")
-                        ),
-                    },
-                    Err(e) => format!(
-                        "{} '{engine_style}': {e}",
-                        tr(self.cfg.language, "Gagal memuat gaya CSL:")
-                    ),
-                }
-            }
-        };
-        self.preview_text = if matches!(
-            self.preview_kind,
-            PreviewKind::Citation | PreviewKind::Bibliography
-        ) {
-            crate::logic::format_doi_display(&text, self.cfg.doi_as_url)
-        } else {
-            text
-        };
-    }
-
-    pub(crate) fn handle_worker_events(&mut self) {
-        let mut batch = Vec::new();
-        while let Ok(ev) = self.worker.rx.try_recv() {
-            batch.push(ev);
-        }
-        for ev in batch {
-            self.worker.pending = self.worker.pending.saturating_sub(1);
-            match ev {
-                WorkerEvent::LookupAddDone {
-                    query,
-                    result,
-                    pdf_file,
-                    oa_note,
-                } => match result {
-                    Ok(items) if items.len() == 1 => {
-                        let target_cid = self.quick_add_target_col.take();
-                        let mut r = items[0].clone();
-                        let existing_id = if !r.doi.trim().is_empty() {
-                            self.db
-                                .list_by_exact_doi(&r.doi)
-                                .ok()
-                                .and_then(|v| v.into_iter().next().map(|x| x.id))
-                        } else {
-                            None
-                        };
-                        let final_id = if let Some(eid) = existing_id {
-                            self.status_message =
-                                format!("DOI '{query}' sudah ada di pustaka — item dibuka.");
-                            eid
-                        } else {
-                            match self.db.save_reference(&mut r) {
-                                Ok(()) => r.id.clone(),
-                                Err(e) => {
-                                    self.status_message = format!(
-                                        "{} {e}",
-                                        tr(self.cfg.language, "Gagal menyimpan metadata:")
-                                    );
-                                    continue;
-                                }
-                            }
-                        };
-                        if let Some(cid) = &target_cid {
-                            if let Err(e) = self.db.add_to_collections(
-                                std::slice::from_ref(&final_id),
-                                std::slice::from_ref(cid),
-                            ) {
-                                self.status_message
-                                    .push_str(&format!(" (Gagal memasukkan ke koleksi: {e})"));
-                            }
-                        }
-                        if let Some(pf) = pdf_file {
-                            if let Ok(att) = self.db.attach_pdf_from_disk(
-                                &final_id,
-                                &pf,
-                                self.cfg.pdf_subfolder_by_year,
-                                None,
-                                false,
-                            ) {
-                                if self.cfg.auto_rename_pdf {
-                                    if let Ok(Some(r_pdf)) = self.db.get_reference(&final_id) {
-                                        if let Err(e) = self.rename_pdf_attachment(&att, &r_pdf) {
-                                            self.status_message.push_str(&format!(
-                                                " (Gagal ganti nama PDF otomatis: {e})"
-                                            ));
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        if !oa_note.is_empty() {
-                            self.status_message.push(' ');
-                            self.status_message.push_str(&oa_note);
-                        }
-                        self.reveal_added_item(&final_id, target_cid);
-                    }
-                    Ok(items) if !items.is_empty() => {
-                        // Kandidat hasil pencarian judul: tampilkan dialog side-by-side agar user memilih.
-                        self.verify.left_local = items[0].clone();
-                        self.verify.right_cand = items[0].clone();
-                        self.verify.candidates = items;
-                        self.verify.cand_index = 0;
-                        self.verify.source_pdf = pdf_file;
-                        self.verify.attach_pdf_after = self.verify.source_pdf.is_some();
-                        self.verify.page_count = 0;
-                        self.verify.is_scanned = false;
-                        self.verify.is_new_item = true;
-                        self.verify.pdf_tex = None;
-                        self.verify.tex_attempted = true;
-                        self.verify.note = format!(
-                            "{oa_note} Hasil pencarian untuk '{query}' — pilih kandidat yang tepat pada bagian kandidat online, lalu simpan."
-                        );
-                        self.verify.choices = crate::state::FieldChoices::all_right();
-                        self.verify.open = true;
-                    }
-                    Ok(_) => {
-                        self.quick_add_target_col = None;
-                        self.status_message = format!(
-                            "{} '{query}'.",
-                            tr(self.cfg.language, "Tidak ada hasil untuk:")
-                        );
-                    }
-                    Err(msg) => {
-                        self.quick_add_target_col = None;
-                        self.status_message = format!(
-                            "{} '{query}': {msg}",
-                            tr(self.cfg.language, "Pencarian gagal:")
-                        );
-                    }
-                },
-                WorkerEvent::PdfAnalyzed {
-                    source_path,
-                    local_ref,
-                    online_ref,
-                    page_count,
-                    is_scanned,
-                    note,
-                } => {
-                    self.pdf_analyze_in_flight = false;
-                    self.verify.left_local = local_ref.clone();
-                    self.verify.right_cand =
-                        online_ref.clone().unwrap_or_else(|| local_ref.clone());
-                    self.verify.candidates = online_ref.into_iter().collect();
-                    self.verify.cand_index = 0;
-                    self.verify.source_pdf = Some(source_path);
-                    self.verify.page_count = page_count;
-                    self.verify.is_scanned = is_scanned;
-                    self.verify.is_new_item = true;
-                    self.verify.attach_pdf_after = true;
-                    self.verify.pdf_tex = None;
-                    self.verify.tex_attempted = false;
-                    self.verify.note = note;
-                    self.verify.choices = crate::state::FieldChoices {
-                        title: true,
-                        authors: self.verify.right_cand.authors.len() >= local_ref.authors.len()
-                            && !self.verify.right_cand.authors.is_empty(),
-                        year: self.verify.right_cand.year.is_some(),
-                        container: !self.verify.right_cand.container_title.trim().is_empty(),
-                        volume: !self.verify.right_cand.volume.trim().is_empty(),
-                        issue: !self.verify.right_cand.issue.trim().is_empty(),
-                        pages: !self.verify.right_cand.pages.trim().is_empty(),
-                        doi: !self.verify.right_cand.doi.trim().is_empty(),
-                        publisher: !self.verify.right_cand.publisher.trim().is_empty(),
-                        abstract_text: !self.verify.right_cand.abstract_text.trim().is_empty(),
-                    };
-                    self.verify.open = true;
-                }
-                WorkerEvent::VerifyCandidates {
-                    reference_id,
-                    candidates,
-                    error,
-                } => {
-                    if reference_id != self.verify.left_local.id {
-                        continue;
-                    }
-                    if !candidates.is_empty() {
-                        self.verify.cand_index = 0;
-                        self.verify.right_cand = candidates[0].clone();
-                        self.verify.candidates = candidates;
-                        let c = &self.verify.right_cand;
-                        self.verify.choices = crate::state::FieldChoices {
-                            title: !c.title.trim().is_empty(),
-                            authors: !c.authors.is_empty(),
-                            year: c.year.is_some(),
-                            container: !c.container_title.trim().is_empty(),
-                            volume: !c.volume.trim().is_empty(),
-                            issue: !c.issue.trim().is_empty(),
-                            pages: !c.pages.trim().is_empty(),
-                            doi: !c.doi.trim().is_empty(),
-                            publisher: !c.publisher.trim().is_empty(),
-                            abstract_text: !c.abstract_text.trim().is_empty(),
-                        };
-                        self.verify.note = format!(
-                            "Ditemukan {} kandidat online. Gunakan pemilih kandidat untuk memilih yang paling sesuai.",
-                            self.verify.candidates.len()
-                        );
-                        self.verify.open = true;
-                    } else if let Some(err) = error {
-                        self.verify.note = format!(
-                            "{} {err}",
-                            tr(self.cfg.language, "Gagal mengambil metadata online:")
-                        );
-                        self.verify.open = true;
-                    } else {
-                        self.verify.note =
-                            "Tidak ada kandidat online ditemukan untuk DOI/judul tersebut."
-                                .to_string();
-                        self.verify.open = true;
-                    }
-                }
-                WorkerEvent::OaDownloaded {
-                    reference_id,
-                    dest_pdf,
-                    result,
-                } => match result {
-                    Ok(msg) => match self.db.attach_pdf_from_disk(
-                        &reference_id,
-                        &dest_pdf,
-                        self.cfg.pdf_subfolder_by_year,
-                        None,
-                        false,
-                    ) {
-                        Ok(att) => {
-                            let mut extra = String::new();
-                            if self.cfg.auto_rename_pdf {
-                                if let Ok(Some(r_pdf)) = self.db.get_reference(&reference_id) {
-                                    if let Ok(Some(a2)) = self.rename_pdf_attachment(&att, &r_pdf) {
-                                        extra = format!(" Nama PDF: {}", a2.original_filename);
-                                    }
-                                }
-                            }
-                            self.show_toast(format!("{msg}{extra}"));
-                            self.refresh_library_view();
-                        }
-                        Err(e) => {
-                            self.status_message =
-                                format!("PDF terunduh namun gagal ditautkan: {e}");
-                        }
-                    },
-                    Err(e) => {
-                        self.status_message = format!(
-                            "{} {e}",
-                            tr(self.cfg.language, "Unduh PDF Open Access gagal:")
-                        );
-                    }
-                },
-                WorkerEvent::ImportFileParsed { path, result } => match result {
-                    Ok((fmt, refs)) => {
-                        let cid = self.target_collection_for_insert();
-                        match self.db.import_references_batch(&refs, cid.as_deref()) {
-                            Ok(s) => {
-                                self.tools.import_status = format!(
-                                    "Impor '{}' ({}) berhasil: {} referensi baru, {} digabung dengan entri DOI yang sudah ada, {} dilewati.",
-                                    path.display(),
-                                    fmt.label(),
-                                    s.inserted,
-                                    s.merged_into_existing,
-                                    s.skipped_invalid
-                                );
-                                self.status_message = self.tools.import_status.clone();
-                                self.search_query.clear();
-                                self.status_filter = StatusFilter::All;
-                                self.nav = match &cid {
-                                    Some(c) => {
-                                        self.expand_collection_ancestors(c);
-                                        self.expanded_collection_ids.insert(c.clone());
-                                        NavSelection::Collection(c.clone())
-                                    }
-                                    None => NavSelection::All,
-                                };
-                                self.checked_ids.clear();
-                                self.refresh_library_view();
-                                let doi_set: BTreeSet<String> = refs
-                                    .iter()
-                                    .filter_map(|r| sitasirs_id_norm::normalize_doi(&r.doi))
-                                    .collect();
-                                let imported_idx: Vec<usize> = self
-                                    .visible_refs
-                                    .iter()
-                                    .enumerate()
-                                    .filter_map(|(i, r)| {
-                                        let d = sitasirs_id_norm::normalize_doi(&r.doi)?;
-                                        if doi_set.contains(&d) { Some(i) } else { None }
-                                    })
-                                    .collect();
-                                if !imported_idx.is_empty() {
-                                    for i in &imported_idx {
-                                        if let Some(ir) = self.visible_refs.get(*i) {
-                                            self.checked_ids.insert(ir.id.clone());
-                                        }
-                                    }
-                                    if let Some(first_i) = imported_idx.first().copied() {
-                                        self.sel_anchor = Some(first_i);
-                                        self.pending_scroll_row = Some(first_i);
-                                        let first_id =
-                                            self.visible_refs.get(first_i).map(|r| r.id.clone());
-                                        self.select_reference(first_id);
-                                    }
-                                }
-                            }
-                            Err(e) => {
-                                self.tools.import_status = format!(
-                                    "{} {e}",
-                                    tr(
-                                        self.cfg.language,
-                                        "Gagal menyimpan hasil impor ke database:"
-                                    )
-                                );
-                            }
-                        }
-                    }
-                    Err(e) => {
-                        self.tools.import_status = format!(
-                            "{} '{}': {e}",
-                            tr(self.cfg.language, "Gagal membaca file:"),
-                            path.display()
-                        );
-                    }
-                },
-                WorkerEvent::SqliteMigrated { path, result } => match result {
-                    Ok((refs, pdfs, label)) => {
-                        let doi_by_old: std::collections::HashMap<String, String> =
-                            refs.iter().map(|r| (r.id.clone(), r.doi.clone())).collect();
-                        let s = self.db.import_references_batch(&refs, None);
-                        let mut attached_count = 0_usize;
-                        for cand in &pdfs {
-                            if !cand.source_path.is_file() {
-                                continue;
-                            }
-                            let found_id = doi_by_old
-                                .get(&cand.reference_id)
-                                .filter(|d| !d.trim().is_empty())
-                                .and_then(|d| {
-                                    self.db
-                                        .list_by_exact_doi(d)
-                                        .ok()
-                                        .and_then(|v| v.into_iter().next().map(|r| r.id))
-                                })
-                                .or_else(|| {
-                                    self.db
-                                        .get_reference(&cand.reference_id)
-                                        .ok()
-                                        .flatten()
-                                        .map(|r| r.id)
-                                });
-                            if let Some(fid) = found_id {
-                                if self
-                                    .db
-                                    .attach_pdf_from_disk(
-                                        &fid,
-                                        &cand.source_path,
-                                        self.cfg.pdf_subfolder_by_year,
-                                        None,
-                                        false,
-                                    )
-                                    .is_ok()
-                                {
-                                    attached_count += 1;
-                                }
-                            }
-                        }
-                        match s {
-                            Ok(sum) => {
-                                self.tools.import_status = format!(
-                                    "{label} dari '{}'. Hasil simpan: {} baru, {} sudah ada, {} PDF lokal berhasil disalin ke folder pdfs/ (file sumber tidak diubah).",
-                                    path.display(),
-                                    sum.inserted,
-                                    sum.merged_into_existing,
-                                    attached_count
-                                );
-                                self.status_message = self.tools.import_status.clone();
-                                self.nav = NavSelection::All;
-                                self.checked_ids.clear();
-                                self.refresh_library_view();
-                            }
-                            Err(e) => {
-                                self.tools.import_status = format!(
-                                    "{} {e}",
-                                    tr(self.cfg.language, "Gagal menyimpan ke DB:")
-                                );
-                            }
-                        }
-                    }
-                    Err(e) => {
-                        self.tools.import_status = format!(
-                            "{} {e}",
-                            tr(self.cfg.language, "Gagal membaca salinan SQLite:")
-                        );
-                    }
-                },
-            }
-        }
-    }
-    /// Mengganti nama file PDF lampiran pada disk sesuai `cfg.pdf_rename_template` dan menyimpan path
-    /// relatif baru ke tabel `attachments`. Mengembalikan `Ok(Some(att_baru))` bila benar-benar dipindah,
-    /// `Ok(None)` bila nama sudah sesuai / file tidak ditemukan, `Err` bila operasi gagal.
-    pub(crate) fn rename_pdf_attachment(
-        &mut self,
-        att: &Attachment,
-        reference: &Reference,
-    ) -> Result<Option<Attachment>, String> {
-        let disk = attachment_disk_path(&self.layout, att)
-            .map_err(|e| format!("Path lampiran tidak sah: {e}"))?;
-        let stem = sitasirs_pdf_pipeline::build_pdf_stem_from_template(
-            &self.cfg.pdf_rename_template,
-            reference,
-        );
-        let ideal_name = format!("{stem}.pdf");
-        // PENTING: bila nama file sudah sama dengan target ideal, jangan panggil
-        // `unique_pdf_target_on_disk` karena fungsi itu menghitung file lama itu sendiri sebagai bentrok (`_2`).
-        if disk.file_name().map(|n| n.to_string_lossy().into_owned()) == Some(ideal_name.clone()) {
-            return Ok(None);
-        }
-        if !disk.is_file() {
-            return Ok(None);
-        }
-        let fallback_dir = self.layout.pdfs_dir();
-        let dir = disk.parent().unwrap_or(&fallback_dir);
-        let target = sitasirs_pdf_pipeline::unique_pdf_target_on_disk(dir, &stem);
-        if target == disk {
-            return Ok(None);
-        }
-        std::fs::rename(&disk, &target).map_err(|e| {
-            format!(
-                "Gagal mengganti nama PDF '{}' menjadi '{}': {e}",
-                disk.display(),
-                target.display()
-            )
-        })?;
-
-        let new_name = target
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or(ideal_name);
-        let mut updated = att.clone();
-        let mut rel = PathBuf::from(&att.relative_path);
-        rel.set_file_name(&new_name);
-        updated.relative_path = rel.to_string_lossy().replace('\\', "/");
-        updated.original_filename = new_name;
-
-        if let Err(e) = self.db.save_attachment(&updated) {
-            // Batalkan rename fisik bila update DB gagal supaya file di disk tetap cocok dengan SQLite.
-            let _ = std::fs::rename(&target, &disk);
-            return Err(format!(
-                "Gagal menyimpan path lampiran PDF ke basis data: {e}"
-            ));
-        }
-
-        if self
-            .pdf_reader
-            .pdf_path
-            .as_ref()
-            .is_some_and(|p| p == &disk)
-        {
-            self.pdf_reader.pdf_path = Some(target);
-        }
-        Ok(Some(updated))
-    }
-
-    pub(crate) fn rename_attachments_for(&mut self, reference: &Reference) -> (usize, Vec<String>) {
-        let atts = self.db.attachments_for(&reference.id).unwrap_or_default();
-        let mut renamed = 0_usize;
-        let mut errors = Vec::new();
-        for att in &atts {
-            if !(att.kind.eq_ignore_ascii_case("pdf")
-                || att.relative_path.to_ascii_lowercase().ends_with(".pdf"))
-            {
-                continue;
-            }
-            match self.rename_pdf_attachment(att, reference) {
-                Ok(Some(_)) => renamed += 1,
-                Ok(None) => {}
-                Err(e) => errors.push(e),
-            }
-        }
-        if renamed > 0 {
-            self.refresh_library_view();
-            if self.selected_id.as_deref() == Some(reference.id.as_str()) {
-                self.select_reference(Some(reference.id.clone()));
-            }
-        }
-        (renamed, errors)
-    }
-
-    pub(crate) fn reveal_in_file_manager(&mut self, path: &Path) {
-        #[cfg(windows)]
-        {
-            let res = std::process::Command::new("explorer")
-                .arg(format!("/select,{}", path.display()))
-                .spawn();
-            if let Err(e) = res {
-                self.status_message = format!(
-                    "{} {e}",
-                    tr(self.cfg.language, "Gagal membuka File Explorer:")
-                );
-            }
-        }
-        #[cfg(not(windows))]
-        {
-            let dir = path.parent().unwrap_or(&self.data_root);
-            let _ = std::process::Command::new("xdg-open").arg(dir).spawn();
-        }
-    }
-
-    /// Membuka folder di berkas pengelola file OS (dipakai untuk folder gaya sitasi kustom).
-    pub(crate) fn open_folder_in_file_manager(&mut self, dir: &std::path::Path) {
-        let _ = std::fs::create_dir_all(dir);
-        #[cfg(windows)]
-        {
-            if std::process::Command::new("explorer")
-                .arg(dir)
-                .spawn()
-                .is_err()
-            {
-                self.status_message = crate::i18n::tr(
-                    self.cfg.language,
-                    "Folder tidak dapat dibuka di perangkat ini.",
-                )
-                .to_string();
-            }
-        }
-        #[cfg(not(windows))]
-        {
-            let _ = std::process::Command::new("xdg-open").arg(dir).spawn();
-        }
-    }
-
-    pub(crate) fn trigger_auto_sync(&mut self, force_manual: bool) {
-        let do_bib = force_manual || self.cfg.auto_sync_bib;
-        let do_yml = force_manual || self.cfg.auto_sync_yml;
-        if self.sync_in_flight || (!do_bib && !do_yml) {
-            if force_manual && self.sync_in_flight {
-                self.status_message = tr(
-                    self.cfg.language,
-                    "Sinkronisasi auto-sync sedang berjalan di latar belakang — mohon tunggu.",
-                )
-                .to_string();
-            }
-            return;
-        }
-
-        let data_root = self.data_root.clone();
-        let lang = self.cfg.language;
-        let (tx, rx) = channel::<Result<String, String>>();
-        let ctx = self.egui_ctx.clone();
-        match std::thread::Builder::new()
-            .name("sitasirs-auto-sync".to_string())
-            .spawn(move || {
-                let res = (|| -> Result<String, String> {
-                    // Buka handle SQLite baru di thread ini (LibraryDb tidak boleh dibawa lintas thread).
-                    let db = LibraryDb::open(&data_root).map_err(|e| {
-                        format!(
-                            "{} {e}",
-                            tr(lang, "Gagal membuka basis data untuk auto-sync:")
-                        )
-                    })?;
-                    let layout = DataLayout::new(&data_root);
-                    let sp = sitasirs_auditor::sync_bib_and_yml(&db, &layout, do_bib, do_yml)
-                        .map_err(|e| format!("{} {e}", tr(lang, "Auto-sync gagal:")))?;
-                    let mut targets = Vec::new();
-                    if do_bib {
-                        targets.push(sp.bib_path.display().to_string());
-                    }
-                    if do_yml {
-                        targets.push(sp.yml_path.display().to_string());
-                    }
-                    Ok(format!(
-                        "{} {} → {}.",
-                        tr(lang, "Sinkronisasi selesai (entri ditulis):"),
-                        sp.exported_count,
-                        targets.join(", ")
-                    ))
-                })();
-                let _ = tx.send(res);
-                ctx.request_repaint();
-            }) {
-            Ok(_) => {
-                self.sync_in_flight = true;
-                self.sync_rx = Some(rx);
-                if force_manual {
-                    self.tools.export_status = tr(
-                        lang,
-                        "Menyinkronkan references.bib & references.yml di latar belakang...",
-                    )
-                    .to_string();
-                    self.status_message = self.tools.export_status.clone();
-                }
-            }
-            Err(e) => {
-                let msg = format!("{} {e}", tr(lang, "Gagal memulai thread auto-sync:"));
-                self.tools.export_status = msg.clone();
-                self.show_toast(msg);
-            }
-        }
-    }
-
-    pub(crate) fn poll_auto_sync(&mut self) {
-        if !self.sync_in_flight {
-            return;
-        }
-        let mut finished: Option<Result<String, String>> = None;
-        if let Some(rx) = &self.sync_rx {
-            match rx.try_recv() {
-                Ok(res) => finished = Some(res),
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    finished = Some(Err(
-                        "Thread auto-sync terputus tanpa mengirim hasil.".to_string()
-                    ));
-                }
-                Err(std::sync::mpsc::TryRecvError::Empty) => {}
-            }
-        }
-        if let Some(res) = finished {
-            self.sync_in_flight = false;
-            self.sync_rx = None;
-            match res {
-                Ok(msg) => {
-                    self.tools.export_status = msg.clone();
-                    self.show_toast(msg);
-                }
-                Err(msg) => {
-                    self.tools.export_status = msg.clone();
-                    self.show_toast(msg);
-                }
-            }
-        }
-    }
-
-    pub(crate) fn show_toast(&mut self, msg: String) {
-        self.toast = Some((msg, std::time::Instant::now()));
-    }
-
-    pub(crate) fn render_toast(&mut self, ctx: &egui::Context) {
-        let pal = crate::theme::palette_for(self.cfg.theme);
-        let Some((msg, started)) = self.toast.clone() else {
-            return;
-        };
-        if started.elapsed().as_secs_f32() >= 3.0 {
-            self.toast = None;
-            return;
-        }
-        egui::Area::new(egui::Id::unique("sitasi_notification_toast"))
-            .order(egui::Order::Foreground)
-            .anchor(egui::Align2::CENTER_BOTTOM, egui::vec2(0.0, -38.0))
-            .interactable(false)
-            .show(ctx, |ui| {
-                egui::Frame::NONE
-                    .fill(pal.bg_sidebar)
-                    .stroke(egui::Stroke::new(1.5, pal.accent))
-                    .corner_radius(6_u8)
-                    .inner_margin(egui::Margin::symmetric(14, 8))
-                    .show(ui, |ui| {
-                        ui.set_max_width(640.0);
-                        ui.add(
-                            egui::Label::new(
-                                egui::RichText::new(&msg)
-                                    .size(12.5)
-                                    .strong()
-                                    .color(pal.text_main),
-                            )
-                            .wrap(),
-                        );
-                    });
-            });
-        ctx.request_repaint_after(std::time::Duration::from_millis(200));
-    }
-}
-
-impl SitasiRsApp {
-    /// Menggambar seluruh isi jendela utama (title bar, menu, toolbar, 3 panel, dialog modal,
-    /// overlay drag-and-drop, resize handle, dan toast) ke `ui` root viewport.
-    ///
-    /// Dipisahkan dari `eframe::App::ui` supaya test integrasi dapat menjalankan frame UI lengkap
-    /// pada `egui::Context` headless (`ctx.run_ui`) tanpa membuka jendela OS maupun membuat
-    /// `eframe::Frame` yang konstruktornya tidak publik.
-    pub(crate) fn ui_contents(&mut self, ui: &mut egui::Ui) {
-        let ctx = ui.ctx().clone();
-        if self.applied_theme != Some(self.cfg.theme) {
-            crate::theme::apply_theme(&ctx, self.cfg.theme);
-            self.applied_theme = Some(self.cfg.theme);
-        }
-
-        if self.tray.take_quit_requested() {
-            self.request_quit(&ctx);
-        }
-        if self.tray.poll_restored() && (self.hidden_to_tray || !self.picker_open) {
-            self.restore_from_tray(&ctx);
-        }
-        if self
-            .external_focus_flag
-            .as_ref()
-            .is_some_and(|f| f.swap(false, std::sync::atomic::Ordering::AcqRel))
-        {
-            self.restore_from_tray(&ctx);
-            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
-        }
-
-        let mut hotkey_triggered = false;
-        while self.hotkey_rx.try_recv().is_ok() {
-            hotkey_triggered = true;
-        }
-        if hotkey_triggered {
-            self.restore_from_tray(&ctx);
-            self.open_quick_picker();
-        }
-        if self.picker_open != self.picker_level_synced {
-            let lvl = if self.picker_open {
-                egui::WindowLevel::AlwaysOnTop
-            } else {
-                egui::WindowLevel::Normal
-            };
-            ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(lvl));
-            self.picker_level_synced = self.picker_open;
-            ctx.request_repaint();
-        }
-
-        self.handle_worker_events();
-        self.poll_auto_sync();
-        if self.sync_in_flight {
-            ctx.request_repaint_after(std::time::Duration::from_millis(150));
-        }
-        if self.filter_dirty {
-            self.recompute_visible();
-        }
-
-        self.pump_pdf_import_queue();
-        self.handle_keyboard_shortcuts(&ctx);
-
-        // Pengaturan `minimize_to_tray`: saat jendela diminta ditutup (tombol X / klik tutup jendela OS),
-        // batalkan penutupan aplikasi, pasang ikon baki sistem, lalu sembunyikan jendela secara nyata.
-        // Bila ikon baki gagal dibuat, jendela diminimalkan ke taskbar agar aplikasi tidak pernah "hilang" tanpa kendali.
-        if ctx.input(|i| i.viewport().close_requested()) {
-            if self.force_quit || !self.cfg.minimize_to_tray {
-                self.tray.remove_tray_icon();
-            } else {
-                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-                self.hide_to_tray(&ctx);
-            }
-        }
-
-        let pal = crate::theme::palette_for(self.cfg.theme);
-
-        egui::Panel::top("sitasi_titlebar")
-            .resizable(false)
-            .exact_size(crate::widgets::TITLE_BAR_HEIGHT)
-            .frame(
-                egui::Frame::NONE
-                    .fill(pal.bg_sidebar)
-                    .stroke(egui::Stroke::new(1.0, pal.border))
-                    .inner_margin(egui::Margin::symmetric(0, 0)),
-            )
-            .show(ui, |ui| {
-                self.ui_title_bar(ui);
-            });
-
-        egui::Panel::bottom("sitasi_status_bar")
-            .resizable(false)
-            .exact_size(28.0)
-            .frame(
-                egui::Frame::NONE
-                    .fill(pal.bg_sidebar)
-                    .stroke(egui::Stroke::new(1.0, pal.border))
-                    .inner_margin(egui::Margin::symmetric(12, 4)),
-            )
-            .show(ui, |ui| {
-                self.ui_status_bar(ui);
-            });
-
-        egui::Panel::left("sitasi_activity_rail")
-            .resizable(false)
-            .exact_size(52.0)
-            .frame(
-                egui::Frame::NONE
-                    .fill(crate::widgets::mix_color(
-                        pal.bg_sidebar,
-                        pal.text_main,
-                        0.03,
-                    ))
-                    .stroke(egui::Stroke::new(1.0, pal.border))
-                    .inner_margin(egui::Margin::symmetric(4, 6)),
-            )
-            .show(ui, |ui| {
-                self.ui_activity_rail(ui);
-            });
-
-        egui::Panel::top("sitasi_main_toolbar")
-            .resizable(false)
-            .exact_size(44.0)
-            .frame(
-                egui::Frame::NONE
-                    .fill(pal.bg_main)
-                    .stroke(egui::Stroke::new(1.0, pal.border))
-                    .inner_margin(egui::Margin::symmetric(12, 8)),
-            )
-            .show(ui, |ui| {
-                self.ui_main_toolbar(ui);
-            });
-
-        let mut left_open = self.show_left_panel;
-        let _ = egui::Panel::left("sitasi_left_nav")
-            .default_size(238.0)
-            .min_size(185.0)
-            .max_size(400.0)
-            .resizable(true)
-            .frame(
-                egui::Frame::NONE
-                    .fill(pal.bg_sidebar)
-                    .stroke(egui::Stroke::new(1.0, pal.border))
-                    .inner_margin(egui::Margin::symmetric(8, 6)),
-            )
-            .show_collapsible(ui, &mut left_open, |ui| {
-                self.ui_left_nav(ui);
-            });
-        self.show_left_panel = left_open;
-
-        let mut right_open = self.show_right_panel;
-        let _ = egui::Panel::right("sitasi_right_detail")
-            .default_size(368.0)
-            .min_size(300.0)
-            .max_size(600.0)
-            .resizable(true)
-            .frame(
-                egui::Frame::NONE
-                    .fill(pal.bg_main)
-                    .stroke(egui::Stroke::new(1.0, pal.border))
-                    .inner_margin(egui::Margin::symmetric(12, 8)),
-            )
-            .show_collapsible(ui, &mut right_open, |ui| {
-                self.ui_right_panel(ui);
-            });
-        self.show_right_panel = right_open;
-
-        egui::CentralPanel::default_margins()
-            .frame(
-                egui::Frame::NONE
-                    .fill(pal.bg_main)
-                    .inner_margin(egui::Margin::symmetric(10, 6)),
-            )
-            .show(ui, |ui| {
-                self.ui_center_panel(ui);
-            });
-
-        self.update_file_drop_overlay(&ctx);
-        self.show_manual_add_window(&ctx);
-        self.show_quick_picker_window(&ctx);
-        self.show_pdf_reader_window(&ctx);
-        self.show_verify_window(&ctx);
-        self.show_merger_window(&ctx);
-        self.show_tools_window(&ctx);
-        self.show_settings_window(&ctx);
-        self.show_quick_add_window(&ctx);
-        self.show_collection_dialogs(&ctx);
-        self.show_smart_folder_dialog(&ctx);
-        self.show_confirm_dialogs(&ctx);
-        self.show_about_and_shortcuts(&ctx);
-        self.show_window_resize_handles(ui);
-        self.render_toast(&ctx);
-    }
 }
 
 impl eframe::App for SitasiRsApp {
@@ -2102,116 +1314,5 @@ impl eframe::App for SitasiRsApp {
         self.tray.shutdown();
         let _ = self.db.checkpoint_wal();
         sitasirs_core_model::append_log(&self.data_root, "INFO", "shutdown", "SitasiRS ditutup.");
-    }
-}
-
-impl SitasiRsApp {
-    /// Menerima massal referensi `NeedsReview` yang sudah memiliki DOI dan judul lengkap
-    /// menjadi `Verified` (tidak menyentuh entri tanpa DOI agar status tetap jujur).
-    pub(crate) fn accept_all_green_references(&mut self) {
-        let candidates: Vec<_> = self
-            .scope_refs
-            .iter()
-            .filter(|r| {
-                r.verification_status == sitasirs_core_model::VerificationStatus::NeedsReview
-                    && !r.doi.trim().is_empty()
-                    && !r.title.trim().is_empty()
-            })
-            .cloned()
-            .collect();
-        let mut accepted = 0_usize;
-        for mut item in candidates {
-            item.verification_status = sitasirs_core_model::VerificationStatus::Verified;
-            if self.db.save_reference(&mut item).is_ok() {
-                accepted += 1;
-            }
-        }
-        let msg = if accepted > 0 {
-            format!("{accepted} referensi ber-DOI diterima sebagai Terverifikasi.")
-        } else {
-            "Tidak ada referensi Perlu Tinjau yang memiliki DOI lengkap.".to_string()
-        };
-        sitasirs_core_model::append_log(&self.data_root, "INFO", "verify", &msg);
-        self.show_toast(msg);
-        self.refresh_library_view();
-    }
-
-    /// Menangkap berkas `.pdf` terbaru dari folder Downloads pengguna lalu memasukkannya ke antrean impor.
-    pub(crate) fn capture_latest_pdf_from_downloads(&mut self) {
-        let lang = self.cfg.language;
-        let Some(dl_dir) = sitasirs_core_model::default_downloads_dir() else {
-            self.show_toast(crate::i18n::tr(lang, "Folder Downloads tidak ditemukan.").to_string());
-            return;
-        };
-        let Some(latest) = sitasirs_core_model::find_latest_pdf_in_dir(&dl_dir) else {
-            self.show_toast(
-                crate::i18n::tr(lang, "Tidak ada berkas PDF di folder Downloads.").to_string(),
-            );
-            return;
-        };
-        let name = latest
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("berkas.pdf")
-            .to_string();
-        self.enqueue_pdf_paths(&[latest]);
-        sitasirs_core_model::append_log(
-            &self.data_root,
-            "INFO",
-            "pdf",
-            &format!("PDF terbaru ditangkap dari Downloads: {name}"),
-        );
-        self.show_toast(format!(
-            "{} {name}",
-            tr(self.cfg.language, "PDF terbaru diantrekan:")
-        ));
-    }
-
-    /// Mengantrekan pemeriksaan metadata online (maks. 10 item) untuk item terpilih atau `NeedsReview`.
-    pub(crate) fn batch_lookup_selected_or_needs_review(&mut self) {
-        let selected_ids: BTreeSet<String> = self.action_ids().into_iter().collect();
-        let targets: Vec<_> = if !selected_ids.is_empty() {
-            self.scope_refs
-                .iter()
-                .filter(|r| selected_ids.contains(&r.id))
-                .cloned()
-                .collect()
-        } else {
-            self.scope_refs
-                .iter()
-                .filter(|r| {
-                    r.verification_status != sitasirs_core_model::VerificationStatus::Verified
-                        && (!r.doi.trim().is_empty() || !r.title.trim().is_empty())
-                })
-                .cloned()
-                .collect()
-        };
-        let batch: Vec<_> = targets.into_iter().take(10).collect();
-        if batch.is_empty() {
-            self.show_toast(
-                "Tidak ada referensi yang memenuhi syarat untuk lookup massal.".to_string(),
-            );
-            return;
-        }
-        let creds = self.lookup_creds();
-        let count = batch.len();
-        for item in batch {
-            self.worker.submit(WorkerJob::VerifyOnline {
-                reference: item,
-                creds: creds.clone(),
-                max_http_response_mb: self.cfg.max_http_response_mb,
-                http_timeout_seconds: self.cfg.http_timeout_seconds,
-            });
-        }
-        sitasirs_core_model::append_log(
-            &self.data_root,
-            "INFO",
-            "lookup",
-            &format!("Lookup massal dimulai untuk {count} referensi."),
-        );
-        self.show_toast(format!(
-            "{} {count}",
-            tr(self.cfg.language, "Lookup metadata dimulai untuk:"),
-        ));
     }
 }

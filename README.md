@@ -91,6 +91,7 @@ Ada pula kabar yang tidak ingin didengar siapa pun. Artikel yang kamu sayangi te
 | Penyimpanan | SQLite (`rusqlite`, bundled, FTS5). Penulisan atomik lewat berkas `.tmp` lalu rename. Path PDF relatif, path traversal ditolak. |
 | Mode data | `--data-dir <PATH>` menang atas semua mode. Jika `PORTABLE_MODE.txt` ada di samping `.exe`, data berada di `<folder exe>/data/`. Tanpa penanda itu, data berada di `%LOCALAPPDATA%/SitasiRS`. Aplikasi tidak menulis Registry Windows secara otomatis. |
 | Jaringan | HTTPS ke API metadata publik dan unduhan PDF akses terbuka. Respons dibatasi ukurannya. Unduhan PDF wajib diawali header `%PDF-`, sehingga halaman login HTML tidak tersimpan sebagai PDF. |
+| Rahasia | API key OpenAlex dan Semantic Scholar ditulis terenkripsi DPAPI (`dpapi:<hex>`) di `config.toml` pada Windows. Kunci enkripsinya milik akun Windows yang sedang aktif, jadi berkas hasil salin tidak terbuka di akun atau mesin lain. Berkas `config.toml`, salinan DB migrasi, dan `instance.lock` dibuat `0600` di Unix. |
 | Telemetri | Tidak ada. Pencarian di kode sumber tidak menemukan telemetri, analitik, atau pelaporan error pihak ketiga. |
 | Word | COM di satu thread STA. Hotkey global hanya bereaksi saat jendela depan adalah `WINWORD.EXE`. Field memakai `wdFieldAddin = 81` (`ADDIN CSL_CITATION`, `ADDIN CSL_BIBLIOGRAPHY`). |
 | Kualitas kode | Tanpa `.unwrap()`/`panic!` di jalur berkas, PDF, XML, HTTP, SQL, dan COM menurut aturan `AGENTS.md`. CI menjalankan `cargo fmt --check`, Clippy `-D warnings`, `cargo deny check`, dan pemeriksaan Rust-only. |
@@ -175,7 +176,9 @@ Mode perintah lain dari biner ini meliputi `--data-dir <folder>` untuk memilih r
 | `crates/desktop-ui` | Aplikasi `SitasiRS.exe`, antarmuka egui, baki sistem, dan CLI |
 | `tools/verify_rust_only` | Pemeriksaan repositori tetap Rust saja |
 
-Dokumen pendukung tersimpan di [docs/STATE.md](docs/STATE.md), [docs/PROGRESS.md](docs/PROGRESS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), dan [CHANGELOG.md](CHANGELOG.md).
+Dokumen pendukung tersimpan di [docs/STATE.md](docs/STATE.md), [docs/PROGRESS.md](docs/PROGRESS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [AUDIT_CHECKLIST.md](AUDIT_CHECKLIST.md) untuk status per temuan audit beserta bukti run CI, dan [CHANGELOG.md](CHANGELOG.md).
+
+Modul `crates/desktop-ui` dipecah per fitur (`app/`, `views_dialogs/`, dan `headless_ui_tests/`) supaya tidak ada berkas yang menumpuk jadi ribuan baris. Baki sistem Windows memakai crate `windows` resmi, tanpa deklarasi FFI buatan sendiri.
 
 </details>
 

@@ -506,7 +506,14 @@ fn field_to_ooxml_fragment(pf: &ParsedDocxField) -> String {
 }
 
 /// Menulis `.docx` (OOXML valid) dari daftar blok berurutan. `extra_paragraphs` opsional untuk paragraf penutup.
-pub fn write_clean_docx(blocks: &[BodyBlock], extra_paragraphs: &[Vec<RichSpan>]) -> Vec<u8> {
+/// Menyusun paket `.docx` bersih dari blok isi dokumen.
+///
+/// Setiap langkah zip dipropagasikan sebagai galat dan hasilnya dibaca ulang sebagai zip sebelum
+/// diserahkan ke Word, sehingga dokumen rusak tidak pernah dilaporkan sebagai sukses (audit A-P0-05).
+pub fn write_clean_docx(
+    blocks: &[BodyBlock],
+    extra_paragraphs: &[Vec<RichSpan>],
+) -> Result<Vec<u8>, WordPortError> {
     let mut doc_xml = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
          <w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>",
@@ -548,12 +555,26 @@ pub fn write_clean_docx(blocks: &[BodyBlock], extra_paragraphs: &[Vec<RichSpan>]
         let mut zw = ZipWriter::new(&mut cursor);
         let opts =
             SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-        let _ = write_zip_entry(&mut zw, "[Content_Types].xml", content_types, &opts);
-        let _ = write_zip_entry(&mut zw, "_rels/.rels", rels_xml, &opts);
-        let _ = write_zip_entry(&mut zw, "word/document.xml", &doc_xml, &opts);
-        let _ = zw.finish();
+        write_zip_entry(&mut zw, "[Content_Types].xml", content_types, &opts)?;
+        write_zip_entry(&mut zw, "_rels/.rels", rels_xml, &opts)?;
+        write_zip_entry(&mut zw, "word/document.xml", &doc_xml, &opts)?;
+        zw.finish()
+            .map_err(|e| WordPortError::InvalidDocx(format!("gagal menutup paket zip: {e}")))?;
     }
-    cursor.into_inner()
+    let bytes = cursor.into_inner();
+
+    // Verifikasi: paket harus dapat dibuka kembali dan memuat bagian dokumen utama.
+    {
+        let mut ar = ZipArchive::new(Cursor::new(bytes.as_slice())).map_err(|e| {
+            WordPortError::InvalidDocx(format!("paket .docx hasil penulisan tidak valid: {e}"))
+        })?;
+        if ar.by_name("word/document.xml").is_err() {
+            return Err(WordPortError::InvalidDocx(
+                "paket .docx hasil penulisan tidak memuat word/document.xml".to_string(),
+            ));
+        }
+    }
+    Ok(bytes)
 }
 
 pub fn inspect_docx(path: &Path) -> Result<DocxInspection, WordPortError> {

@@ -49,7 +49,13 @@ impl Drop for ComApartmentGuard {
 pub(crate) struct StaBridgeHandle {
     tx: Sender<BridgeMessage>,
     join: Option<JoinHandle<()>>,
+    /// Batas waktu satu job COM (audit `A-P2-09`): Word yang tidak merespons tidak boleh
+    /// memblokir thread UI tanpa batas.
+    timeout: std::time::Duration,
 }
+
+/// Batas waktu bawaan untuk satu operasi COM terhadap Word.
+pub(crate) const DEFAULT_JOB_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 fn v_bool(b: bool) -> VARIANT {
     VARIANT {
@@ -241,6 +247,11 @@ fn read_process_image_name(h: HANDLE) -> Option<String> {
 
 impl StaBridgeHandle {
     pub fn spawn() -> Self {
+        Self::spawn_with_timeout(DEFAULT_JOB_TIMEOUT)
+    }
+
+    /// Varian dengan batas waktu eksplisit (dipakai uji dan pemanggil yang butuh tenggat lain).
+    pub fn spawn_with_timeout(timeout: std::time::Duration) -> Self {
         let (tx, rx) = mpsc::channel::<BridgeMessage>();
         let join = thread::Builder::new()
             .name("sitasirs-word-com-sta".to_string())
@@ -261,29 +272,60 @@ impl StaBridgeHandle {
                 }
             })
             .ok();
-        Self { tx, join }
+        Self { tx, join, timeout }
     }
 
     pub fn is_winword_foreground_now(&self) -> bool {
         winword_is_foreground()
     }
 
-    pub fn run_sync<R, F>(&self, mut f: F) -> Result<R, WordPortError>
+    /// Menjalankan operasi **baca** dengan retry terbatas (aman diulang: tidak mengubah dokumen).
+    pub fn run_sync<R, F>(&self, f: F) -> Result<R, WordPortError>
+    where
+        R: Send + 'static,
+        F: FnMut(&mut ComSession) -> Result<R, WordPortError> + Send + 'static,
+    {
+        self.run_sync_with(crate::RetryPolicy::default(), f)
+    }
+
+    /// Menjalankan operasi **mutasi** dokumen tanpa pengulangan otomatis (audit A-P0-06).
+    ///
+    /// Word dapat menolak panggilan COM (`RPC_E_CALL_REJECTED`) setelah sebagian pekerjaan berjalan;
+    /// mengulang seluruh job akan menyisipkan sitasi/field ganda. Karena itu mutasi bersifat
+    /// *at-most-once*: kegagalan dilaporkan ke UI, lalu UI membaca ulang keadaan dokumen.
+    pub fn run_sync_once<R, F>(&self, f: F) -> Result<R, WordPortError>
+    where
+        R: Send + 'static,
+        F: FnMut(&mut ComSession) -> Result<R, WordPortError> + Send + 'static,
+    {
+        self.run_sync_with(crate::RetryPolicy::once(), f)
+    }
+
+    fn run_sync_with<R, F>(&self, policy: crate::RetryPolicy, mut f: F) -> Result<R, WordPortError>
     where
         R: Send + 'static,
         F: FnMut(&mut ComSession) -> Result<R, WordPortError> + Send + 'static,
     {
         let (otx, orx) = mpsc::sync_channel::<Result<R, WordPortError>>(1);
         let job: Job = Box::new(move |s| {
-            let res = crate::run_with_retry(crate::RetryPolicy::default(), || f(s));
+            let res = crate::run_with_retry(policy, || f(s));
             let _ = otx.send(res);
         });
         self.tx
             .send(BridgeMessage::Run(job))
             .map_err(|_| WordPortError::ComError("Worker COM STA sudah berhenti.".to_string()))?;
-        orx.recv().map_err(|_| {
-            WordPortError::ComError("Tidak ada respons dari worker COM STA.".to_string())
-        })?
+        // Word dapat berhenti merespons (dialog modal, dokumen rusak, atau proses menggantung).
+        // Tanpa batas waktu, thread UI ikut membeku selamanya (audit A-P2-09).
+        match orx.recv_timeout(self.timeout) {
+            Ok(res) => res,
+            Err(mpsc::RecvTimeoutError::Timeout) => Err(WordPortError::ComError(format!(
+                "Word tidak merespons dalam {} detik; operasi dibatalkan. Simpan dokumen lalu coba lagi.",
+                self.timeout.as_secs()
+            ))),
+            Err(mpsc::RecvTimeoutError::Disconnected) => Err(WordPortError::ComError(
+                "Tidak ada respons dari worker COM STA.".to_string(),
+            )),
+        }
     }
 }
 

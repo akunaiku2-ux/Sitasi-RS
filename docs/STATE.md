@@ -1,6 +1,60 @@
 # STATE — Status Real-Time SitasiRS
 
-> **Status terbaru (`2026-12-25` — Rilis `v0.13.0`):** Rilis `v0.12.0` telah terbit (`64436c0`, release run [`51778658881`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/51778658881), SHA-256 `03bae4cb34ac8bb51f118339d3c00184f40ebfb530f001b44ed19f119537dfa8`). Pembaruan **`v0.13.0`** menuntaskan lokalisasi Bahasa Inggris pada *left sidebar*, *center empty state*/tooltip retraksi, *right inspector*, *Verify Metadata*, *Duplicate Merger*, *Pembaca PDF*, *Alat SitasiRS*, dan *auto-sync* (**717 kunci unik**).
+> **Status remediasi audit (`2026-12-31`, cabang `arena/8310f7f9-sitasi-rs`):** 91 temuan
+> `AUDIT_REPORT.md` ditutup bertahap; tabel per temuan + bukti run CI ada di
+> [`AUDIT_CHECKLIST.md`](../AUDIT_CHECKLIST.md). Katalog CSL 10.876 gaya kini benar-benar
+> tersambung ke kode (`csl-engine::search_catalog`, dipakai Pengaturan → Gaya Sitasi), autostart
+> Windows didaftarkan lewat `autostart.rs`, dan istilah UI dibakukan di
+> [`docs/GLOSARIUM.md`](GLOSARIUM.md).
+>
+> **Gelombang uji P4 (uji penjaga yang tadinya tidak ada):** ambang target ketuk dipusatkan pada
+> `widgets::MIN_HIT` (28 px, ≥ batas WCAG 2.5.8 24 px) dan dikunci uji unit; harness headless
+> mendapat uji **mode Inggris berasersi** (pesan status aksi nyata harus bebas kata Indonesia),
+> uji **blokir input latar saat modal** (dua fase: prasyarat klik mengubah seleksi, lalu klik yang
+> sama tidak berefek), uji **jangkauan `Tab`**, serta uji anggaran waktu frame. Sisi `storage`
+> mendapat uji **Empty Trash tidak menghapus PDF yang masih dipakai** (melengkapi uji rollback
+> transaksi) dan **tolok ukur 10.000 referensi** (impor, daftar, pencarian FTS, hitungan sidebar,
+> filter pintar) dengan anggaran yang menangkap regresi orde besaran — tolok ukur itu langsung
+> menemukan **bug performa nyata**: impor 10.000 referensi butuh 185 detik karena indeks FTS
+> disegarkan per baris (`DELETE ... WHERE reference_id = ?` pada kolom `UNINDEXED` = O(N²));
+> kini diganti `helpers::tx_rebuild_fts_all` sekali jalan, dan undo massal (>32 id) memakai
+> rebuild yang sama. `desktop-ui` kini juga
+> dibangun + diuji di Ubuntu sebagai langkah **advisory** (non-gating); gate resmi tetap job
+> Windows — lihat `AUDIT_CHECKLIST.md` `A-P4-10`.
+>
+> **Palet Perintah (`U-P3-07`) & indikator progres (`U-P1-04`):** `Ctrl+Shift+P` membuka palet
+> perintah dengan pencarian dua bahasa (Indonesia/Inggris) dan 11 perintah bawaan; strip progres di
+> bawah toolbar menampilkan antrean impor PDF sebagai `n/total` yang dapat dibatalkan serta
+> indikator putar untuk lookup massal dan sinkronisasi Word.
+>
+> **Impor berkas tanpa membekukan UI (`A-P2-03`):** pembacaan berkas (`.bib`/`.ris`/JSON) **dan**
+> penulisan ke SQLite kini berjalan di thread pekerja (`WorkerJob::ImportAndSave` membuka koneksi
+> `LibraryDb` sendiri; `WorkerEvent::ImportSaved` membawa label format, jumlah tersimpan/digabung/
+> dilewati, dan DOI ternormalisasi). Thread UI hanya memperbarui tampilan — status, koleksi aktif,
+> muat ulang tabel, sorotan baris baru — saat hasil tiba, jadi impor 10.000 entri tidak lagi membekukan
+> jendela. Dikunci uji `impor_berkas_dijalankan_di_worker_tanpa_memblokir_ui`.
+>
+> **Pemecahan berkas besar & tray memakai crate `windows` (`A-P5-03`, `A-P5-04`):** tiga berkas terbesar dipecah
+> menjadi submodul per fitur — `views_dialogs/` (8 berkas dialog), `app/` (7 berkas: `events`, `files`, `lookup`,
+> `preview`, `sync`, `toast`, `ui`), dan `headless_ui_tests/` (7 berkas, 41 uji utuh) — dengan nama 51 metode dan
+> 41 uji diverifikasi identik sebelum/sesudah. `tray.rs` tidak lagi mendeklarasikan FFI manual: seluruh pemanggilan
+> Win32 memakai crate `windows` 0.101 (`Shell_NotifyIconW`, `RegisterClassW`/`CreateWindowExW`, `CreatePopupMenu`/
+> `TrackPopupMenu`), dengan fitur `Win32_System_LibraryLoader` dan `Win32_Graphics_Gdi` diaktifkan (gerbang cfg,
+> bukan crate baru). **Batas jujur:** ikon baki, menu klik kanan, serta aksi Buka/Keluar tetap butuh UAT visual di
+> Windows nyata; CI hanya membuktikan kompilasi, lint, dan seluruh uji headless lulus.
+>
+> **API key terenkripsi at-rest (`A-P1-04`):** di Windows kunci OpenAlex/Semantic Scholar ditulis ke
+> `config.toml` sebagai `dpapi:<hex>` hasil `CryptProtectData` (kunci milik akun Windows aktif), dipanggil
+> lewat FFI langsung ke `crypt32.dll` tanpa dependensi Cargo baru. Bentuk lama tanpa awalan tetap terbaca
+> dan dimigrasikan sekali saat `load_config`. Di luar Windows DPAPI tidak tersedia (tidak ada API setara
+> tanpa dependensi baru) sehingga hanya izin berkas `0600` yang melindungi — dilaporkan lewat
+> `secret::proteksi_tersedia()` dan diuji dengan cabang per platform, bukan diklaim setara.
+>
+> **Quick Add (`U-P2-01`):** dialog tidak lagi menutup diri sebelum hasil tiba. Selama worker
+> mencari, dialog menampilkan status "Mencari metadata…" + tombol Batal dan isian tetap utuh;
+> galat jaringan/metadata tampil **di dalam** dialog; dialog hanya ditutup pada jalur sukses.
+>
+> **Status terbaru (`2026-12-25` — Rilis `v0.13.0`):** Rilis `v0.12.0` telah terbit (`64436c0`, release run [`51778658881`](https://github.com/akunaiku2-ux/Sitasi-RS/actions/runs/51778658881), SHA-256 `03bae4cb34ac8bb51f118339d3c00184f40ebfb530f001b44ed19f119537dfa8`). Pembaruan **`v0.13.0`** menuntaskan lokalisasi Bahasa Inggris pada *left sidebar*, *center empty state*/tooltip retraksi, *right inspector*, *Verify Metadata*, *Duplicate Merger*, *Pembaca PDF*, *Alat SitasiRS*, dan *auto-sync* (**717 kunci unik**). **Audit menyeluruh (91 temuan, `AUDIT_REPORT.md`)** diremediasi bertahap; status per temuan dan bukti CI ada di `AUDIT_CHECKLIST.md`.
 >
 > | Area (`v0.10.0`) | Status | Catatan |
 > |---|---|---|

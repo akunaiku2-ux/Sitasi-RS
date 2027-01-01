@@ -9,6 +9,14 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# DESAIN DUA TINGKAT (audit A-P5-01) — bukan duplikasi yang bisa lolos diam-diam:
+#   1. Langkah "gate" (mis. `clippy ... -- -D warnings`, `cargo test --workspace`) menentukan hasil
+#      resmi; langkah ini memakai `continue-on-error: true` HANYA agar langkah diagnostik sesudahnya
+#      tetap berjalan dan mengunggah log.
+#   2. Langkah "keep-going" + "Enforce job gate" membandingkan `steps.<id>.outcome` (bukan
+#      `conclusion`) sehingga kegagalan bertopeng `continue-on-error` tetap memerahkan job.
+# Bukti empiris: run 53049714615 gagal tepat karena gate membaca outcome `clippy_win` = failure
+# padahal seluruh langkah tampak success — jadi tidak ada jalur lolos diam-diam.
 permissions:
   contents: read
   # Dipakai hanya saat CI gagal oleh langkah diagnostik (`if: failure()`) untuk menerbitkan ringkasan log
@@ -80,7 +88,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core.log"
+          cargo clippy --locked --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core.log"
 
       - name: Clippy all core crates keep-going (diagnostic discovery; clippy_core gate remains exact)
         id: clippy_core_keepgoing
@@ -90,7 +98,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets --keep-going -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core_keepgoing.log"
+          cargo clippy --locked --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets --keep-going -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core_keepgoing.log"
 
 
       - name: Enforce job gate (all required CI checks must pass)
@@ -128,7 +136,7 @@ jobs:
           DIAG_JOB_ID: lint-audit-ubuntu
         run: |
           $ErrorActionPreference = "Continue"
-          $jobId = $env:DIAG_JOB_ID
+          $jobId = $env:DIAG_JOB_ID + " #" + $env:GITHUB_RUN_ID + " #" + $env:GITHUB_RUN_ID
           $logDir = Join-Path $env:RUNNER_TEMP "sitasirs-ci-logs"
           if (-not (Test-Path $logDir)) { exit 0 }
           $files = Get-ChildItem -Path $logDir -Filter "*.log" | Sort-Object Name
@@ -241,7 +249,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo test --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui 2>&1 | tee "${LOG_DIR}/test_core.log"
+          cargo test --locked --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui 2>&1 | tee "${LOG_DIR}/test_core.log"
 
       - name: Also run clippy on core crates with -D warnings
         id: clippy_core_on_test
@@ -261,7 +269,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo test --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --no-fail-fast 2>&1 | tee "${LOG_DIR}/test_core_keepgoing.log"
+          cargo test --locked --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --no-fail-fast 2>&1 | tee "${LOG_DIR}/test_core_keepgoing.log"
 
 
       - name: Clippy core crates keep-going (diagnostic discovery)
@@ -272,8 +280,86 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets --keep-going -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core_kg2.log"
+          cargo clippy --locked --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-desktop-ui --all-targets --keep-going -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_core_kg2.log"
 
+
+      - name: Pasang dependensi GUI Linux untuk build desktop-ui (advisory)
+        id: desktop_ui_linux_deps
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-dev libxi-dev \
+            libgl1-mesa-dev libfontconfig1-dev libegl1-mesa-dev
+
+      # Audit A-P4-10: `desktop-ui` sebelumnya hanya dibangun/diuji di Windows sehingga galat
+      # lintas platform (`cfg(windows)`) tidak terlihat. Di Ubuntu, `desktop-ui` dijalankan sebagai
+      # langkah **advisory** (non-gating) dalam dua tahap terpisah — build dan test — supaya
+      # hasilnya dapat diverifikasi lewat check run tersendiri, bukan diasumsikan.
+      - name: Build desktop-ui di Linux (advisory, non-gating)
+        id: build_desktop_ui_linux
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo build --locked -p sitasirs-desktop-ui --all-targets 2>&1 | tee "${LOG_DIR}/build_desktop_ui_linux.log"
+
+      - name: Uji desktop-ui di Linux (advisory, non-gating)
+        id: test_desktop_ui_linux
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
+          mkdir -p "$LOG_DIR"
+          cargo test --locked -p sitasirs-desktop-ui --no-fail-fast 2>&1 | tee "${LOG_DIR}/test_desktop_ui_linux.log"
+
+      - name: Catat hasil advisory desktop-ui di ringkasan job
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          OUT_build_desktop_ui_linux: ${{ steps.build_desktop_ui_linux.outcome }}
+          OUT_test_desktop_ui_linux: ${{ steps.test_desktop_ui_linux.outcome }}
+          OUT_desktop_ui_linux_deps: ${{ steps.desktop_ui_linux_deps.outcome }}
+        run: |
+          {
+            echo "### desktop-ui di Ubuntu (advisory, audit A-P4-10)"
+            echo ""
+            echo "- dependensi GUI: ${OUT_desktop_ui_linux_deps}"
+            echo "- \`cargo build -p sitasirs-desktop-ui --all-targets\`: ${OUT_build_desktop_ui_linux}"
+            echo "- \`cargo test -p sitasirs-desktop-ui\`: ${OUT_test_desktop_ui_linux}"
+            echo "- Gate resmi tetap job Windows (\`build-and-test-windows\`)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Hasil langkah advisory di atas tidak terlihat dari kesimpulan job (karena
+      # `continue-on-error`), jadi hasilnya diterbitkan sebagai check run tersendiri yang bisa
+      # dibaca lewat REST API — dengan begitu klaim `A-P4-10` dapat diverifikasi, bukan diasumsikan.
+      - name: Terbitkan check run advisory desktop-ui Ubuntu
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUT_build_desktop_ui_linux: ${{ steps.build_desktop_ui_linux.outcome }}
+          OUT_test_desktop_ui_linux: ${{ steps.test_desktop_ui_linux.outcome }}
+        run: |
+          set -euo pipefail
+          terbit() {
+            local nama="$1" hasil="$2" judul="$3"
+            local kesimpulan
+            if [ "${hasil}" = "success" ]; then kesimpulan="success"; else kesimpulan="failure"; fi
+            local body
+            body="$(mktemp)"
+            printf '{"name":"%s","head_sha":"%s","status":"completed","conclusion":"%s","output":{"title":"%s","summary":"outcome=%s. Gate resmi tetap job build-and-test-windows."}}' \
+              "${nama}" "${GITHUB_SHA}" "${kesimpulan}" "${judul}" "${hasil}" > "${body}"
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/check-runs" --input "${body}" > /dev/null
+          }
+          terbit "CI Advisory desktop-ui Ubuntu (build)" "${OUT_build_desktop_ui_linux}" "desktop-ui build di Ubuntu (advisory, A-P4-10)"
+          terbit "CI Advisory desktop-ui Ubuntu (test)" "${OUT_test_desktop_ui_linux}" "desktop-ui test di Ubuntu (advisory, A-P4-10)"
 
       - name: Enforce job gate (all required CI checks must pass)
         if: ${{ !cancelled() }}
@@ -306,7 +392,7 @@ jobs:
           DIAG_JOB_ID: test-core-ubuntu
         run: |
           $ErrorActionPreference = "Continue"
-          $jobId = $env:DIAG_JOB_ID
+          $jobId = $env:DIAG_JOB_ID + " #" + $env:GITHUB_RUN_ID
           $logDir = Join-Path $env:RUNNER_TEMP "sitasirs-ci-logs"
           if (-not (Test-Path $logDir)) { exit 0 }
           $files = Get-ChildItem -Path $logDir -Filter "*.log" | Sort-Object Name
@@ -451,7 +537,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_win.log"
+          cargo clippy --locked --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_win.log"
 
       - name: Clippy entire workspace keep-going on Windows MSVC (diagnostic discovery)
         id: clippy_win_keepgoing
@@ -461,7 +547,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc --keep-going -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_win_keepgoing.log"
+          cargo clippy --locked --workspace --all-targets --target x86_64-pc-windows-msvc --keep-going -- -D warnings 2>&1 | tee "${LOG_DIR}/clippy_win_keepgoing.log"
 
 
       - name: Run entire workspace test suite on Windows MSVC
@@ -472,7 +558,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo test --workspace --target x86_64-pc-windows-msvc 2>&1 | tee "${LOG_DIR}/test_win.log"
+          cargo test --locked --workspace --target x86_64-pc-windows-msvc 2>&1 | tee "${LOG_DIR}/test_win.log"
 
       - name: Build release desktop binary SitasiRS.exe
         id: build_release
@@ -482,7 +568,7 @@ jobs:
         run: |
           LOG_DIR="${RUNNER_TEMP//\\//}/sitasirs-ci-logs"
           mkdir -p "$LOG_DIR"
-          cargo build --release --package sitasirs-desktop-ui --target x86_64-pc-windows-msvc 2>&1 | tee "${LOG_DIR}/build_release.log"
+          cargo build --locked --release --package sitasirs-desktop-ui --target x86_64-pc-windows-msvc 2>&1 | tee "${LOG_DIR}/build_release.log"
 
       - name: Headless smoke test (--version, --self-check tanpa DLL, portable ./data/)
         id: smoke
@@ -675,7 +761,7 @@ jobs:
           DIAG_JOB_ID: build-and-test-windows
         run: |
           $ErrorActionPreference = "Continue"
-          $jobId = $env:DIAG_JOB_ID
+          $jobId = $env:DIAG_JOB_ID + " #" + $env:GITHUB_RUN_ID
           $logDir = Join-Path $env:RUNNER_TEMP "sitasirs-ci-logs"
           if (-not (Test-Path $logDir)) { exit 0 }
           $files = Get-ChildItem -Path $logDir -Filter "*.log" | Sort-Object Name

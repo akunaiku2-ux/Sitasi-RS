@@ -7,6 +7,7 @@ mod ids;
 mod item;
 mod logger;
 mod paths;
+pub mod secret;
 mod single_instance;
 mod time;
 
@@ -26,6 +27,7 @@ pub use paths::{
     DataDirSource, DataLayout, DataRootDecision, default_downloads_dir, find_latest_pdf_in_dir,
     normalize_relative_pdf_path, resolve_data_root,
 };
+pub use secret::{baca_secret, proteksi_tersedia, simpan_secret};
 pub use single_instance::{InstanceDecision, SingleInstanceGuard};
 pub use time::{
     civil_from_days, current_utc_year, days_from_civil, days_since_iso_date,

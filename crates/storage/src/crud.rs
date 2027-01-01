@@ -2,20 +2,22 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use rusqlite::{Connection, OptionalExtension, params};
 use sitasirs_core_model::{
     Collection, FilterContext, Note, ReadingStatus, Reference, RetractionStatus, SmartFilter,
-    SmartFolder, builtin_smart_folders, current_utc_year, normalize_relative_pdf_path, now_iso8601,
+    SmartFolder, VerificationStatus, builtin_smart_folders, current_utc_year,
+    normalize_relative_pdf_path, now_iso8601,
 };
 
 use crate::helpers::{
     BulkImportSummary, DuplicatePair, ListScope, REF_COLS, build_undo_snapshot,
     collect_descendant_ids, duplicate_reference_ids, hydrate_references, load_all_collections_map,
     load_collection_ids_for, load_reference_by_id, notes_for_ref_conn, push_undo_entry,
-    read_reference_row, reserve_unique_citekey, tx_refresh_fts, tx_write_reference,
+    read_reference_row, reserve_unique_citekey, tx_rebuild_fts_all, tx_refresh_fts,
+    tx_write_reference,
 };
 use crate::schema::{apply_pragmas, run_migrations};
 use crate::{LibraryDb, StorageError};
@@ -30,10 +32,13 @@ impl LibraryDb {
         apply_pragmas(&conn)?;
         run_migrations(&conn)?;
         seed_builtin_smart_folders(&conn)?;
+        // Riwayat undo dipulihkan dari `undo_log` agar "Batalkan" tetap bekerja setelah
+        // aplikasi dibuka ulang (audit A-P2-04).
+        let undo_stack = crate::helpers::load_recent_undo_snapshots(&conn, 200)?;
         Ok(Self {
             conn,
             data_root: data_root.to_path_buf(),
-            undo_stack: Vec::new(),
+            undo_stack,
             redo_stack: Vec::new(),
         })
     }
@@ -76,6 +81,16 @@ impl LibraryDb {
 
     pub fn can_redo(&self) -> bool {
         !self.redo_stack.is_empty()
+    }
+
+    /// Jumlah langkah undo yang tersedia (dipakai uji regresi operasi massal dan tombol Batalkan pada toast).
+    pub fn undo_depth(&self) -> usize {
+        self.undo_stack.len()
+    }
+
+    /// Jumlah langkah redo yang tersedia.
+    pub fn redo_depth(&self) -> usize {
+        self.redo_stack.len()
     }
 
     pub fn undo(&mut self) -> Result<Option<String>, StorageError> {
@@ -159,8 +174,16 @@ impl LibraryDb {
                 )?;
             }
         }
-        for id in &snap.affected_ids {
-            tx_refresh_fts(&tx, id)?;
+        // Undo/redo massal: menyegarkan FTS per id berarti O(ids × ukuran indeks) karena
+        // `DELETE ... WHERE reference_id = ?` pada kolom `UNINDEXED` memindai seluruh tabel FTS.
+        // Di atas ambang ini, indeks dibangun ulang sekali jalan (audit A-P4-09).
+        const AMBANG_REBUILD_FTS: usize = 32;
+        if snap.affected_ids.len() > AMBANG_REBUILD_FTS {
+            tx_rebuild_fts_all(&tx)?;
+        } else {
+            for id in &snap.affected_ids {
+                tx_refresh_fts(&tx, id)?;
+            }
         }
         tx.commit()?;
         Ok(())
@@ -283,6 +306,9 @@ impl LibraryDb {
     }
 
     /// Menghapus satu referensi secara permanen (biasanya dipanggil setelah *Move to Trash* lalu *Empty Trash*).
+    ///
+    /// Fungsi ini **hanya** menghapus baris database. Untuk menghapus referensi *beserta* berkas
+    /// lampirannya, gunakan [`LibraryDb::purge_reference`] (audit A-P0-03).
     pub fn delete_reference_permanently(&mut self, id: &str) -> Result<(), StorageError> {
         let tx = self.conn.transaction()?;
         tx.execute("DELETE FROM \"references\" WHERE id = ?1", params![id])?;
@@ -292,6 +318,79 @@ impl LibraryDb {
         )?;
         tx.commit()?;
         Ok(())
+    }
+
+    /// Menghapus referensi secara permanen **dan** mengembalikan daftar berkas miliknya yang kini yatim.
+    ///
+    /// Pemanggil (lapisan UI) yang mengeksekusi penghapusan berkas fisik **setelah** transaksi commit,
+    /// sehingga kegagalan I/O tidak pernah membatalkan integritas database. Berkas yang masih dirujuk
+    /// baris `attachments` lain tidak ikut dikembalikan (audit A-P0-03).
+    pub fn purge_reference(&mut self, id: &str) -> Result<Vec<PathBuf>, StorageError> {
+        let rels = self.attachment_relative_paths_for(id)?;
+        self.delete_reference_permanently(id)?;
+        self.owned_files_from_relative_paths(&rels)
+    }
+
+    /// Versi massal [`LibraryDb::purge_reference`] — satu lintasan untuk banyak id (audit A-P0-03).
+    pub fn purge_references(&mut self, ids: &[String]) -> Result<Vec<PathBuf>, StorageError> {
+        let mut rels = Vec::new();
+        for id in ids {
+            rels.extend(self.attachment_relative_paths_for(id)?);
+        }
+        for id in ids {
+            self.delete_reference_permanently(id)?;
+        }
+        self.owned_files_from_relative_paths(&rels)
+    }
+
+    fn attachment_relative_paths_for(&self, id: &str) -> Result<Vec<String>, StorageError> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT relative_path FROM attachments WHERE reference_id = ?1")?;
+        let rows = stmt.query_map(params![id], |r| r.get::<_, String>(0))?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    fn owned_files_from_relative_paths(
+        &self,
+        rels: &[String],
+    ) -> Result<Vec<PathBuf>, StorageError> {
+        let mut files: Vec<PathBuf> = Vec::new();
+        for rel in rels {
+            if self.attachment_path_still_referenced(rel)? {
+                continue;
+            }
+            let Ok(clean_rel) = normalize_relative_pdf_path(rel) else {
+                continue;
+            };
+            let full = self.data_root.join(clean_rel);
+            if full.starts_with(&self.data_root) && !files.contains(&full) {
+                files.push(full);
+            }
+        }
+        Ok(files)
+    }
+
+    /// Memindai folder `pdfs/` dan mengembalikan berkas yang tidak lagi dirujuk tabel `attachments`.
+    ///
+    /// Dipakai tombol "Pindai berkas yatim" pada jendela Alat (audit A-P0-03): berkas hasil
+    /// penghapusan lama/manual dapat dibersihkan tanpa menyentuh berkas yang masih dipakai.
+    pub fn find_orphan_attachment_files(&self) -> Result<Vec<PathBuf>, StorageError> {
+        let mut known: HashSet<String> = HashSet::new();
+        {
+            let mut stmt = self.conn.prepare("SELECT relative_path FROM attachments")?;
+            let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+            for rel in rows {
+                if let Ok(clean) = normalize_relative_pdf_path(&rel?) {
+                    known.insert(clean);
+                }
+            }
+        }
+        let pdfs_root = self.data_root.join("pdfs");
+        let mut orphans = Vec::new();
+        collect_orphan_files(&pdfs_root, &self.data_root, &known, &mut orphans);
+        orphans.sort();
+        Ok(orphans)
     }
 
     pub fn get_reference(&self, id: &str) -> Result<Option<Reference>, StorageError> {
@@ -370,11 +469,14 @@ impl LibraryDb {
     /// Pencarian FTS5 (`references_fts`) untuk judul, penulis, abstrak, jurnal, DOI, citekey, tag, catatan, dan teks PDF.
     /// Semua kata pengguna di-escape aman ke tanda kutip ganda (`"kata"*`) sehingga karakter seperti `(` atau `"` tidak memicu error FTS5.
     pub fn search(&self, query: &str, limit: usize) -> Result<Vec<Reference>, StorageError> {
+        let limit_i64 = i64::try_from(limit).unwrap_or(500).clamp(1, 100_000);
         let q = query.trim();
         if q.is_empty() {
-            return self.list_references(ListScope::All);
+            // Kueri kosong tidak boleh memindai/mengembalikan seluruh pustaka (audit A-P2-05).
+            let mut semua = self.list_references(ListScope::All)?;
+            semua.truncate(usize::try_from(limit_i64).unwrap_or(500));
+            return Ok(semua);
         }
-        let limit_i64 = i64::try_from(limit).unwrap_or(500).clamp(1, 100_000);
         // Prioritas bila input adalah DOI persis.
         if let Some(doi) = sitasirs_id_norm::normalize_doi(q) {
             let by_doi = self.list_by_exact_doi(&doi)?;
@@ -443,6 +545,66 @@ impl LibraryDb {
             [],
             |r| r.get(0),
         )?)
+    }
+
+    /// Seluruh angka sidebar dalam satu rangkaian kueri agregat (audit `A-P2-01`).
+    ///
+    /// Menggantikan pola N+1 di `refresh_sidebar` (satu `list_references` per koleksi) dengan
+    /// satu `GROUP BY collection_id`; jumlah "termasuk subfolder" dihitung di Rust dari peta
+    /// induk yang sudah dimuat sekali. Galat dikembalikan apa adanya agar UI dapat membedakan
+    /// "pustaka kosong" dari "basis data rusak" (audit `A-P2-13`).
+    pub fn sidebar_counts(&self) -> Result<crate::helpers::SidebarCounts, StorageError> {
+        use crate::helpers::{SidebarCounts, collect_descendant_ids, load_all_collections_map};
+
+        let active_total: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM \"references\" WHERE is_trashed = 0",
+            [],
+            |r| r.get(0),
+        )?;
+        let trash: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM \"references\" WHERE is_trashed = 1",
+            [],
+            |r| r.get(0),
+        )?;
+        let unfiled: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM \"references\" r WHERE r.is_trashed = 0 AND NOT EXISTS (SELECT 1 FROM reference_collections rc WHERE rc.reference_id = r.id)",
+            [],
+            |r| r.get(0),
+        )?;
+
+        let mut per_collection: std::collections::BTreeMap<String, usize> =
+            std::collections::BTreeMap::new();
+        {
+            let mut stmt = self.conn.prepare(
+                "SELECT rc.collection_id, COUNT(DISTINCT rc.reference_id) FROM reference_collections rc JOIN \"references\" r ON r.id = rc.reference_id WHERE r.is_trashed = 0 GROUP BY rc.collection_id",
+            )?;
+            let rows = stmt.query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+            })?;
+            for row in rows {
+                let (cid, n) = row?;
+                per_collection.insert(cid, n.max(0) as usize);
+            }
+        }
+
+        let pairs = load_all_collections_map(&self.conn)?;
+        let mut recursive: std::collections::BTreeMap<String, usize> =
+            std::collections::BTreeMap::new();
+        for (cid, _) in &pairs {
+            let total: usize = collect_descendant_ids(&pairs, cid)
+                .iter()
+                .filter_map(|d| per_collection.get(d).copied())
+                .sum();
+            recursive.insert(cid.clone(), total);
+        }
+
+        Ok(SidebarCounts {
+            active_total: active_total.max(0) as usize,
+            unfiled: unfiled.max(0) as usize,
+            trash: trash.max(0) as usize,
+            per_collection,
+            recursive,
+        })
     }
 
     // -------------------------------------------------------------------
@@ -759,58 +921,52 @@ impl LibraryDb {
         self.evaluate_smart_filter(&filter)
     }
 
+    /// Mengevaluasi Smart Folder langsung di SQL, lalu menjalankan `matches` sebagai penjaga
+    /// terakhir (audit `A-P2-06`).
+    ///
+    /// Sebelumnya setiap filter memuat **seluruh** tabel `references` (plus himpunan lampiran
+    /// global) lalu menyaring di Rust; pada 10.000 item itu berarti ribuan baris dibaca untuk
+    /// filter yang seharusnya hanya menyentuh belasan. Sekarang bagian yang dapat dinyatakan di
+    /// SQL menjadi prafilter, sementara `SmartFilter::matches` tetap dijalankan agar kasus tepi
+    /// berperilaku identik dengan versi lama.
     pub fn evaluate_smart_filter(
         &self,
         filter: &SmartFilter,
     ) -> Result<Vec<Reference>, StorageError> {
-        let all = self.list_references(ListScope::All)?;
-        let has_pdf_set: HashSet<String> = {
-            let mut stmt = self
-                .conn
-                .prepare("SELECT DISTINCT reference_id FROM attachments")?;
-            let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-            rows.collect::<Result<HashSet<_>, _>>()?
-        };
-        let col_ids = match filter {
-            SmartFilter::Collection { collection_id } => {
-                self.reference_collection_ids_all(collection_id)?
-            }
-            _ => Vec::new(),
-        };
+        let now_year = current_utc_year();
+        let (where_sql, args) = smart_filter_sql(filter, now_year);
+        let sql = format!(
+            "SELECT {REF_COLS} FROM \"references\" r WHERE r.is_trashed = 0{where_sql} ORDER BY r.created_at DESC, r.rowid ASC"
+        );
+        let mut stmt = self.conn.prepare(&sql)?;
+        let mut refs: Vec<Reference> = stmt
+            .query_map(rusqlite::params_from_iter(args.iter()), read_reference_row)?
+            .collect::<Result<Vec<_>, _>>()?;
+        hydrate_references(&self.conn, &mut refs)?;
+
+        let ids: Vec<String> = refs.iter().map(|r| r.id.clone()).collect();
+        let has_pdf_set = attachment_ids_for(&self.conn, &ids)?;
         let dup_ids = if matches!(filter, SmartFilter::Duplicates) {
-            duplicate_reference_ids(&all)
+            duplicate_reference_ids(&refs)
         } else {
             HashSet::new()
         };
-        let now_year = current_utc_year();
-        let mut out = Vec::new();
-        for r in &all {
-            let keep = if matches!(filter, SmartFilter::Duplicates) {
-                dup_ids.contains(&r.id)
-            } else {
-                let ctx = FilterContext {
-                    has_pdf: has_pdf_set.contains(&r.id),
-                    now_year,
-                    reference_ids_in_collection: &col_ids,
-                };
-                filter.matches(r, &ctx)
-            };
-            if keep {
-                out.push(r.clone());
+        refs.retain(|r| {
+            if matches!(filter, SmartFilter::Duplicates) {
+                return dup_ids.contains(&r.id);
             }
-        }
-        Ok(out)
-    }
-
-    fn reference_collection_ids_all(
-        &self,
-        collection_id: &str,
-    ) -> Result<Vec<String>, StorageError> {
-        let mut stmt = self
-            .conn
-            .prepare("SELECT reference_id FROM reference_collections WHERE collection_id = ?1")?;
-        let rows = stmt.query_map(params![collection_id], |r| r.get::<_, String>(0))?;
-        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+            if matches!(filter, SmartFilter::Collection { .. }) {
+                // Sudah disaring tepat oleh SQL (klausa IN pada reference_collections).
+                return true;
+            }
+            let ctx = FilterContext {
+                has_pdf: has_pdf_set.contains(&r.id),
+                now_year,
+                reference_ids_in_collection: &[],
+            };
+            filter.matches(r, &ctx)
+        });
+        Ok(refs)
     }
 
     // -------------------------------------------------------------------
@@ -844,6 +1000,41 @@ impl LibraryDb {
         Ok(())
     }
 
+    /// Menandai banyak referensi sebagai `status` dalam **satu transaksi** dan **satu** entri undo
+    /// (audit `A-P2-15`, melengkapi `U-P1-03`).
+    ///
+    /// Versi lama memanggil `save_reference` per item sehingga ratusan transaksi dan ratusan
+    /// entri undo terbentuk untuk satu klik "terima semua"; membatalkannya butuh ratusan undo.
+    /// Mengembalikan jumlah baris yang benar-benar berubah.
+    pub fn set_verification_status_bulk(
+        &mut self,
+        ids: &[String],
+        status: VerificationStatus,
+    ) -> Result<usize, StorageError> {
+        let mut unique: Vec<String> = Vec::new();
+        for id in ids {
+            if !unique.iter().any(|x| x == id) {
+                unique.push(id.clone());
+            }
+        }
+        if unique.is_empty() {
+            return Ok(0);
+        }
+        self.record_undo("Terima verifikasi massal", &unique)?;
+        let tx = self.conn.unchecked_transaction()?;
+        let mut changed = 0_usize;
+        {
+            let mut stmt = tx.prepare(
+                "UPDATE \"references\" SET verification_status = ?1, updated_at = ?2 WHERE id = ?3 AND verification_status <> ?1",
+            )?;
+            for id in &unique {
+                changed += stmt.execute(params![status.as_str(), now_iso8601(), id])?;
+            }
+        }
+        tx.commit()?;
+        Ok(changed)
+    }
+
     pub fn trash_reference(&mut self, reference_id: &str) -> Result<(), StorageError> {
         self.record_undo("Pindahkan ke Trash", &[reference_id.to_string()])?;
         self.conn.execute(
@@ -863,33 +1054,34 @@ impl LibraryDb {
     }
 
     /// *Empty Trash* — satu-satunya jalur yang menghapus referensi dan file PDF yang tidak lagi dirujuk referensi lain!
+    ///
+    /// Perubahan basis data dijalankan dalam **satu transaksi** sehingga tidak pernah terjadi keadaan
+    /// campuran (sebagian baris terhapus). Berkas fisik baru dihapus *setelah* commit, dan kegagalan
+    /// penghapusan berkas tidak membatalkan hasil DB (audit A-P0-02).
     pub fn empty_trash(&mut self) -> Result<usize, StorageError> {
-        // Kumpulkan candidate relative_path hanya dari item di trash.
-        let mut stmt = self.conn.prepare(
-            "SELECT a.relative_path FROM attachments a JOIN \"references\" r ON r.id = a.reference_id WHERE r.is_trashed = 1",
-        )?;
-        let cand_rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-        let candidates: Vec<String> = cand_rows.collect::<Result<Vec<_>, _>>()?;
-
-        let count: i64 = self.conn.query_row(
+        let tx = self.conn.transaction()?;
+        let candidates: Vec<String> = {
+            let mut stmt = tx.prepare(
+                "SELECT a.relative_path FROM attachments a JOIN \"references\" r ON r.id = a.reference_id WHERE r.is_trashed = 1",
+            )?;
+            let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+            rows.collect::<Result<Vec<_>, _>>()?
+        };
+        let count: i64 = tx.query_row(
             "SELECT COUNT(*) FROM \"references\" WHERE is_trashed = 1",
             [],
             |r| r.get(0),
         )?;
-        self.conn
-            .execute("DELETE FROM \"references\" WHERE is_trashed = 1", [])?;
-        self.conn.execute(
+        tx.execute("DELETE FROM \"references\" WHERE is_trashed = 1", [])?;
+        tx.execute(
             "DELETE FROM references_fts WHERE reference_id NOT IN (SELECT id FROM \"references\")",
             [],
         )?;
+        tx.commit()?;
 
         // Hapus file PDF fisik hanya jika sudah tidak dirujuk baris attachment lain mana pun di database.
         for rel in candidates {
-            let still_used: bool = self.conn.query_row(
-                "SELECT EXISTS(SELECT 1 FROM attachments WHERE relative_path = ?1)",
-                params![rel],
-                |r| r.get(0),
-            )?;
+            let still_used = self.attachment_path_still_referenced(&rel)?;
             if still_used {
                 continue;
             }
@@ -901,6 +1093,59 @@ impl LibraryDb {
             }
         }
         Ok(usize::try_from(count).unwrap_or(0))
+    }
+
+    fn attachment_path_still_referenced(&self, rel: &str) -> Result<bool, StorageError> {
+        let still_used: bool = self.conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM attachments WHERE relative_path = ?1)",
+            params![rel],
+            |r| r.get(0),
+        )?;
+        Ok(still_used)
+    }
+
+    /// Memindahkan **banyak** referensi ke Sampah dengan **satu** entri undo.
+    ///
+    /// Ini memperbaiki perilaku lama yang mencatat satu entri undo per item sehingga satu
+    /// `Ctrl+Z` hanya memulihkan satu referensi dari operasi massal (audit U-P1-03).
+    pub fn trash_references(&mut self, ids: &[String]) -> Result<usize, StorageError> {
+        if ids.is_empty() {
+            return Ok(0);
+        }
+        self.record_undo("Pindahkan ke Trash", ids)?;
+        let now = now_iso8601();
+        let tx = self.conn.transaction()?;
+        let mut moved = 0_usize;
+        {
+            let mut stmt = tx.prepare(
+                "UPDATE \"references\" SET is_trashed = 1, trashed_at = ?1 WHERE id = ?2 AND is_trashed = 0",
+            )?;
+            for id in ids {
+                moved += stmt.execute(params![now, id])?;
+            }
+        }
+        tx.commit()?;
+        Ok(moved)
+    }
+
+    /// Memulihkan **banyak** referensi dari Sampah dengan **satu** entri undo.
+    pub fn restore_references(&mut self, ids: &[String]) -> Result<usize, StorageError> {
+        if ids.is_empty() {
+            return Ok(0);
+        }
+        self.record_undo("Pulihkan dari Trash", ids)?;
+        let tx = self.conn.transaction()?;
+        let mut restored = 0_usize;
+        {
+            let mut stmt = tx.prepare(
+                "UPDATE \"references\" SET is_trashed = 0, trashed_at = NULL WHERE id = ?1 AND is_trashed = 1",
+            )?;
+            for id in ids {
+                restored += stmt.execute(params![id])?;
+            }
+        }
+        tx.commit()?;
+        Ok(restored)
     }
 
     // -------------------------------------------------------------------
@@ -1063,6 +1308,9 @@ impl LibraryDb {
             params![now_iso8601(), merge_id],
         )?;
         tx_refresh_fts(&tx, merge_id)?;
+        // Metadata `keep_id` berubah karena penggabungan: indeks FTS-nya juga harus disegarkan
+        // agar pencarian tidak menunjuk judul/abstrak lama (audit A-P2-08).
+        tx_refresh_fts(&tx, keep_id)?;
         tx.commit()?;
         Ok(())
     }
@@ -1106,6 +1354,120 @@ impl LibraryDb {
     }
 }
 
+/// Menerjemahkan `SmartFilter` menjadi klausa `WHERE` tambahan beserta argumennya
+/// (audit `A-P2-06`).
+///
+/// Klausa yang dihasilkan **selalu superset** dari hasil Rust: untuk filter berbasis tanggal
+/// (`AddedLastDays`) dipakai kelonggaran satu hari agar batas jam tidak memotong baris yang
+/// seharusnya lolos; sisa penyaringan tetap dilakukan oleh `SmartFilter::matches`.
+fn smart_filter_sql(filter: &SmartFilter, now_year: i32) -> (String, Vec<rusqlite::types::Value>) {
+    use rusqlite::types::Value;
+    let mut sql = String::new();
+    let mut args: Vec<Value> = Vec::new();
+    match filter {
+        SmartFilter::WithoutPdf => sql
+            .push_str(" AND NOT EXISTS (SELECT 1 FROM attachments a WHERE a.reference_id = r.id)"),
+        SmartFilter::NeedsVerification => {
+            sql.push_str(" AND r.verification_status <> ?");
+            args.push(Value::Text(
+                VerificationStatus::Verified.as_str().to_string(),
+            ));
+        }
+        SmartFilter::RetractionAlert => {
+            sql.push_str(" AND r.retraction_status <> 'none'");
+        }
+        // Duplikat ditandai lewat kolom `extra` (JSON); disaring penuh di Rust.
+        SmartFilter::Duplicates => {}
+        SmartFilter::RecentYears { years } => {
+            let min_year = now_year - i32::try_from(*years).unwrap_or(5) + 1;
+            sql.push_str(" AND r.year IS NOT NULL AND r.year >= ?");
+            args.push(Value::Integer(i64::from(min_year)));
+        }
+        SmartFilter::Unread => {
+            sql.push_str(" AND r.reading_status = ?");
+            args.push(Value::Text(ReadingStatus::Unread.as_str().to_string()));
+        }
+        SmartFilter::AddedLastDays { days } => {
+            let kelonggaran = i64::from(*days) + 1;
+            let cutoff = sitasirs_core_model::iso8601_from_unix_seconds(
+                sitasirs_core_model::unix_seconds_now() - kelonggaran * 86_400,
+            );
+            sql.push_str(" AND r.created_at >= ?");
+            args.push(Value::Text(cutoff));
+        }
+        SmartFilter::ReadingStatus { status } => {
+            sql.push_str(" AND r.reading_status = ?");
+            args.push(Value::Text(status.as_str().to_string()));
+        }
+        SmartFilter::Collection { collection_id } => {
+            sql.push_str(
+                " AND r.id IN (SELECT reference_id FROM reference_collections WHERE collection_id = ?)",
+            );
+            args.push(Value::Text(collection_id.clone()));
+        }
+        SmartFilter::Custom {
+            year_min,
+            year_max,
+            has_pdf,
+            required_tags,
+            title_contains,
+        } => {
+            if let Some(min_y) = year_min {
+                sql.push_str(" AND r.year IS NOT NULL AND r.year >= ?");
+                args.push(Value::Integer(i64::from(*min_y)));
+            }
+            if let Some(max_y) = year_max {
+                sql.push_str(" AND r.year IS NOT NULL AND r.year <= ?");
+                args.push(Value::Integer(i64::from(*max_y)));
+            }
+            if let Some(butuh_pdf) = has_pdf {
+                if *butuh_pdf {
+                    sql.push_str(
+                        " AND EXISTS (SELECT 1 FROM attachments a WHERE a.reference_id = r.id)",
+                    );
+                } else {
+                    sql.push_str(
+                        " AND NOT EXISTS (SELECT 1 FROM attachments a WHERE a.reference_id = r.id)",
+                    );
+                }
+            }
+            for tag in required_tags {
+                sql.push_str(
+                    " AND EXISTS (SELECT 1 FROM reference_tags rt JOIN tags t ON t.id = rt.tag_id WHERE rt.reference_id = r.id AND lower(t.name) = lower(?))",
+                );
+                args.push(Value::Text(tag.clone()));
+            }
+            if !title_contains.is_empty() {
+                sql.push_str(" AND lower(r.title) LIKE ?");
+                args.push(Value::Text(format!("%{}%", title_contains.to_lowercase())));
+            }
+        }
+    }
+    (sql, args)
+}
+
+/// Himpunan id referensi yang punya lampiran, dibatasi pada `ids` (audit `A-P2-02`/`A-P2-06`).
+fn attachment_ids_for(conn: &Connection, ids: &[String]) -> Result<HashSet<String>, StorageError> {
+    let mut out = HashSet::new();
+    for chunk in ids.chunks(400) {
+        let placeholders: Vec<String> = (1..=chunk.len()).map(|i| format!("?{i}")).collect();
+        let sql = format!(
+            "SELECT DISTINCT reference_id FROM attachments WHERE reference_id IN ({})",
+            placeholders.join(", ")
+        );
+        let mut stmt = conn.prepare(&sql)?;
+        let params_vec: Vec<&dyn rusqlite::types::ToSql> = chunk
+            .iter()
+            .map(|s| s as &dyn rusqlite::types::ToSql)
+            .collect();
+        let rows = stmt.query_map(params_vec.as_slice(), |r| r.get::<_, String>(0))?;
+        for id in rows {
+            out.insert(id?);
+        }
+    }
+    Ok(out)
+}
+
 fn seed_builtin_smart_folders(conn: &Connection) -> Result<(), StorageError> {
     for sf in builtin_smart_folders() {
         conn.execute(
@@ -1138,4 +1500,25 @@ fn fold_title_key(title: &str) -> String {
         .collect();
     let words: Vec<&str> = cleaned.split_whitespace().take(5).collect();
     words.join(" ")
+}
+
+/// Menelusuri folder PDF secara rekursif dan mengumpulkan berkas yang tidak terdaftar di `attachments`.
+fn collect_orphan_files(dir: &Path, root: &Path, known: &HashSet<String>, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_orphan_files(&path, root, known, out);
+            continue;
+        }
+        let Ok(rel) = path.strip_prefix(root) else {
+            continue;
+        };
+        let rel_str = rel.to_string_lossy().replace('\\', "/");
+        if !known.contains(&rel_str) {
+            out.push(path);
+        }
+    }
 }

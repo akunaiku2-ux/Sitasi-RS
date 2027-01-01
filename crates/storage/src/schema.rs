@@ -5,7 +5,20 @@ use rusqlite::{Connection, params};
 use crate::StorageError;
 use sitasirs_core_model::now_iso8601;
 
-const MIGRATIONS: &[(i64, &str, &str)] = &[(1, "initial_schema_wal_fts5", SCHEMA_V1_SQL)];
+const MIGRATIONS: &[(i64, &str, &str)] = &[
+    (1, "initial_schema_wal_fts5", SCHEMA_V1_SQL),
+    (2, "indeks_relasi_tag_dan_undo", SCHEMA_V2_SQL),
+];
+
+/// Migrasi v2 — indeks untuk jalur panas yang sebelumnya memindai tabel (audit `A-P2-07`).
+///
+/// Keberadaan langkah kedua ini sekaligus menjadi bukti bahwa tangga migrasi bekerja: pengguna
+/// dengan basis data v1 akan dinaikkan ke v2 saat aplikasi dibuka, bukan dibiarkan di skema lama.
+const SCHEMA_V2_SQL: &str = r#"
+CREATE INDEX IF NOT EXISTS idx_ref_coll_ref ON reference_collections(reference_id, collection_id);
+CREATE INDEX IF NOT EXISTS idx_ref_tags_ref ON reference_tags(reference_id);
+CREATE INDEX IF NOT EXISTS idx_undo_log_created ON undo_log(created_at);
+"#;
 
 const SCHEMA_V1_SQL: &str = r#"
 CREATE TABLE IF NOT EXISTS schema_migrations (

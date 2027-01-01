@@ -13,6 +13,50 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Belum Difolderkan" => "Unfiled",
             "Baru Ditambahkan" => "Recently Added",
             "Sampah (Trash)" => "Trash",
+            "Pustaka" => "Library",
+            "Tanpa PDF" => "Without PDF",
+            "Peringatan Retraksi/Koreksi" => "Retraction/Correction Alert",
+            "Kemungkinan Duplikat" => "Possible Duplicates",
+            "Terbitan 5 Tahun Terakhir" => "Published in Last 5 Years",
+            "Ditambahkan 7 Hari Terakhir" => "Added in Last 7 Days",
+            "melebihi batas, dilewati:" => "over limit, skipped:",
+            "Memproses…" => "Working…",
+            "Mencari metadata…" => "Looking up metadata…",
+            "Batalkan antrean" => "Cancel queue",
+            "Palet Perintah" => "Command Palette",
+            "Cari perintah…" => "Search commands…",
+            "Tidak ada perintah yang cocok." => "No matching command.",
+            "Verifikasi Metadata" => "Verify Metadata",
+            "Tema Terang" => "Light Theme",
+            "Tema Gelap" => "Dark Theme",
+            "Tema Sepia" => "Sepia Theme",
+            "Pintasan Papan Ketik" => "Keyboard Shortcuts",
+            "Kosongkan Sampah" => "Empty Trash",
+            "Antrean impor PDF dibatalkan." => "PDF import queue cancelled.",
+            "Sinkronisasi Word…" => "Word sync…",
+            "Isi DOI/PMID/ISBN/URL atau judul dulu." => "Enter a DOI/PMID/ISBN/URL or title first.",
+            "Nama koleksi wajib diisi." => "Collection name is required.",
+            "Nama Smart Folder wajib diisi." => "Smart Folder name is required.",
+            "Antrean impor dijeda: dialog verifikasi terbuka" => {
+                "Import queue paused: verification dialog is open"
+            }
+            "Antrean impor dijeda: analisis PDF masih berjalan" => {
+                "Import queue paused: PDF analysis still running"
+            }
+            "Draf belum disimpan. Klik Batalkan lagi untuk membuang." => {
+                "Draft not saved. Click Cancel again to discard it."
+            }
+            "Buang draf" => "Discard draft",
+            "Tab panel kanan:" => "Right panel tab:",
+            "Gagal memuat koleksi:" => "Failed to load collections:",
+            "Gagal memuat Smart Folder:" => "Failed to load Smart Folders:",
+            "Gagal memuat tag:" => "Failed to load tags:",
+            "Gagal membaca statistik pustaka:" => "Failed to read library statistics:",
+            "Gagal memuat referensi:" => "Failed to load references:",
+            "Perbesaran antarmuka:" => "Interface zoom:",
+            "Perbesaran antarmuka dikembalikan ke 100%." => "Interface zoom reset to 100%.",
+            "berkas PDF dibersihkan." => "PDF files cleaned up.",
+            "Retraksi" => "Retracted",
             "Koleksi" => "Collections",
             "Smart Folder" => "Smart Folders",
             "Tag" => "Tags",
@@ -235,6 +279,18 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Jaringan & Layanan Metadata" => "Network & Metadata Services",
             "Jurnal" => "Journal",
             "Keluar" => "Quit",
+            "Buka SitasiRS" => "Open SitasiRS",
+            "Autostart gagal:" => "Autostart failed:",
+            "Tab panel kanan: Detail & Edit / Pratinjau / Catatan" => {
+                "Right panel tabs: Details & Edit / Preview / Notes"
+            }
+            "Cari gaya di katalog (10.876)" => "Search the style catalog (10,876)",
+            "mis. apa, ieee, nature" => "e.g. apa, ieee, nature",
+            "Tersedia di dalam aplikasi" => "Available inside the app",
+            "Belum diunduh. Sediakan berkas .csl untuk id:" => {
+                "Not downloaded yet. Provide a .csl file for id:"
+            }
+            "Tidak ada gaya yang cocok." => "No matching style.",
             "Keluarkan" => "Remove",
             "Keluarkan Terpilih dari Koleksi Aktif" => "Remove Selected from Active Collection",
             "Keluarkan dari Koleksi Ini" => "Remove from This Collection",
@@ -1032,5 +1088,95 @@ pub fn tr(lang: UiLanguage, key: &str) -> &str {
             "Gagal memulai thread auto-sync:" => "Failed to start auto-sync thread:",
             _ => key,
         },
+    }
+}
+
+#[cfg(test)]
+mod paritas_tests {
+    use super::*;
+
+    /// Istilah yang memang identik di kedua bahasa (nama produk, satuan, tombol teknis baku).
+    const IDENTIK_DIIZINKAN: &[&str] = &[
+        "Audit .docx",
+        "Volume",
+        "DOI",
+        "ISBN",
+        "URL",
+        "Citekey",
+        "Zoom",
+        "Status",
+        "Browse...",
+        "Clean Copy…",
+        "Edit",
+        "Edit Metadata",
+        "File",
+        "Manual",
+        "Quick Add",
+        "Quick Citation Picker — SitasiRS",
+        "Tools",
+        "Traveling Library…",
+        "Word",
+        "1–64 MB",
+        "10–500 MB",
+        "Auto-sync BibTeX (.bib)",
+        "Auto-sync Hayagriva (.yml)",
+        "Auto-sync YAML (.yml)",
+        "Sentence case",
+        "Title Case",
+        "Menu",
+        "Quick Add (Ctrl+N)",
+        "Reset zoom 100% (Ctrl+0)",
+        "Reset",
+        "Manual…",
+        "BibTeX/RIS…",
+        "Format:",
+    ];
+
+    /// Memecah setiap baris `"kunci" => "padanan",` menjadi pasangan.
+    fn pasangan() -> Vec<(String, String)> {
+        let src = include_str!("i18n.rs");
+        let mut out = Vec::new();
+        for line in src.lines() {
+            let line = line.trim();
+            let Some(rest) = line.strip_prefix('"') else {
+                continue;
+            };
+            let Some(idx) = rest.find("\" => \"") else {
+                continue;
+            };
+            let key = &rest[..idx];
+            let after = &rest[idx + 6..];
+            let Some(vend) = after.find('"') else {
+                continue;
+            };
+            out.push((key.to_string(), after[..vend].to_string()));
+        }
+        out
+    }
+
+    #[test]
+    fn tidak_ada_kunci_padanan_ganda() {
+        // Kunci ganda menghasilkan `unreachable_pattern` dan menggagalkan clippy -D warnings
+        // di job Windows; gerbang ini menangkapnya lebih awal (audit A-P4-03/A-P5-05).
+        let mut seen: Vec<String> = Vec::new();
+        for (key, _) in pasangan() {
+            assert!(!seen.contains(&key), "kunci i18n ganda terdeteksi: {key}");
+            seen.push(key);
+        }
+        assert!(seen.len() > 100, "gerbang i18n harus membaca ratusan kunci");
+    }
+
+    #[test]
+    fn setiap_kunci_padanan_punya_terjemahan_bermakna() {
+        for (key, en) in pasangan() {
+            assert!(!en.trim().is_empty(), "padanan '{key}' kosong");
+            assert_ne!(tr(UiLanguage::English, &key), "", "kunci '{key}' kosong");
+            if key == en {
+                assert!(
+                    IDENTIK_DIIZINKAN.contains(&key.as_str()),
+                    "kunci '{key}' belum diterjemahkan (padanan identik dengan Bahasa Indonesia)"
+                );
+            }
+        }
     }
 }

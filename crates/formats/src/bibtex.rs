@@ -1047,8 +1047,60 @@ fn apply_accent(accent: char, base: char) -> Option<char> {
 // ---------------------------------------------------------------------------
 
 /// Menulis string sebagai grup berkurawal BibTeX aman (seimbang).
+///
+/// Dua masalah nyata pada data dunia nyata ditangani di sini:
+/// 1. **Kurung kurawal tak seimbang** di dalam nilai membuat grup berakhir lebih awal sehingga
+///    berkas `.bib` gagal diparse (BibTeX klasik menghitung setiap `{`/`}` tanpa menghormati `\{`).
+///    Karena kurung di dalam nilai hanya berfungsi sebagai pelindung kapitalisasi, kurung
+///    **berlebih** dibuang agar hasil selalu seimbang untuk semua parser.
+/// 2. **Karakter kendali ASCII** (mis. sisa ekstraksi PDF) dibuang; `\n` dan `\t` dipertahankan
+///    karena legal di dalam grup kurawal.
 pub fn format_bibtex_field_value(value: &str) -> String {
-    format!("{{{value}}}")
+    let mut depth: i32 = 0;
+    for c in value.chars() {
+        match c {
+            '{' => depth += 1,
+            '}' => depth -= 1,
+            _ => {}
+        }
+    }
+    let mut out = String::with_capacity(value.len() + 2);
+    out.push('{');
+    if depth > 0 {
+        // Kelebihan `{`: buang mulai dari kanan agar awalan yang bermakna tetap utuh.
+        let mut surplus = depth;
+        let kept: Vec<char> = value
+            .chars()
+            .filter(|c| !is_illegal_bibtex_control(*c))
+            .collect();
+        let mut body: Vec<char> = Vec::with_capacity(kept.len());
+        for c in kept.iter().rev() {
+            if *c == '{' && surplus > 0 {
+                surplus -= 1;
+            } else {
+                body.push(*c);
+            }
+        }
+        body.reverse();
+        out.extend(body);
+    } else {
+        // Seimbang atau kelebihan `}`: buang `}` berlebih mulai dari kiri.
+        let mut deficit = -depth;
+        for c in value.chars().filter(|c| !is_illegal_bibtex_control(*c)) {
+            if c == '}' && deficit > 0 {
+                deficit -= 1;
+            } else {
+                out.push(c);
+            }
+        }
+    }
+    out.push('}');
+    out
+}
+
+/// Karakter kendali ASCII yang tidak boleh muncul di dalam nilai field BibTeX.
+fn is_illegal_bibtex_control(c: char) -> bool {
+    c.is_control() && c != '\n' && c != '\t'
 }
 
 /// Melindungi akronim/kata kunci sensitif huruf kapital (`Indonesia`, `COVID-19`, `IEEE`) dengan `{...}`

@@ -12,6 +12,7 @@ use crate::app::SitasiRsApp;
 use crate::file_picker::{pick_file, pick_files, pick_save_file, supports_native_dialog};
 use crate::i18n::tr;
 use crate::logic::{is_biblio_path, is_pdf_path};
+use crate::msgs;
 use crate::state::{EditForm, NavSelection, PickerMode, StatusFilter, ToolsTab};
 use crate::word_ops::{BridgeWordTarget, insert_citations_in_port, refresh_bib_in_port};
 use crate::worker::WorkerJob;
@@ -221,9 +222,7 @@ impl SitasiRsApp {
             .unwrap_or_else(|| cid.to_string());
         match self.db.delete_collection(cid) {
             Ok(()) => {
-                self.status_message = format!(
-                    "Koleksi '{col_name}' dihapus. Semua referensi di dalamnya tetap aman di pustaka."
-                );
+                self.status_message = msgs::koleksi_dihapus(self.cfg.language, &col_name);
                 if matches!(&self.nav, NavSelection::Collection(active) if active == cid) {
                     self.navigate_to(NavSelection::All);
                 }
@@ -300,10 +299,10 @@ impl SitasiRsApp {
                         .collect::<Vec<_>>()
                         .join("\n\n");
                     ctx.copy_text(text);
-                    self.status_message = format!(
-                        "Sitasi {} referensi (gaya {}) disalin ke papan klip.",
+                    self.status_message = msgs::sitasi_disalin(
+                        self.cfg.language,
                         refs.len(),
-                        self.preview_kind_label()
+                        self.preview_kind_label(),
                     );
                 }
                 Err(e) => {
@@ -415,11 +414,8 @@ impl SitasiRsApp {
             };
             match export_to_path(refs, fmt, &path) {
                 Ok(()) => {
-                    self.status_message = format!(
-                        "Berhasil mengekspor {} referensi ({}). Berkas tersimpan.",
-                        refs.len(),
-                        fmt.label()
-                    );
+                    self.status_message =
+                        msgs::ekspor_berhasil(self.cfg.language, refs.len(), fmt.label());
                     self.tools.export_status = format!(
                         "{} {}",
                         tr(self.cfg.language, "File tersimpan di:"),
@@ -441,11 +437,12 @@ impl SitasiRsApp {
             let dest = dir.join(&file_name);
             match export_to_path(refs, fmt, &dest) {
                 Ok(()) => {
-                    self.status_message = format!(
-                        "Ekspor berhasil: {} referensi tersimpan ke {} ({}).",
+                    let dest_teks = dest.display().to_string();
+                    self.status_message = msgs::ekspor_ke_berkas(
+                        self.cfg.language,
                         refs.len(),
-                        dest.display(),
-                        fmt.label()
+                        &dest_teks,
+                        fmt.label(),
                     );
                     self.tools.export_path = dest.display().to_string();
                     self.tools.export_status = self.status_message.clone();
@@ -478,7 +475,7 @@ impl SitasiRsApp {
         match self.db.write_backup_to_file(&path) {
             Ok(()) => {
                 self.status_message =
-                    format!("Cadangan pustaka berhasil disimpan ke {}", path.display());
+                    msgs::cadangan_disimpan(self.cfg.language, &path.display().to_string());
             }
             Err(e) => {
                 self.status_message = format!(
@@ -509,9 +506,7 @@ impl SitasiRsApp {
         match std::fs::read_to_string(&p) {
             Ok(text) => match self.db.import_backup_json(&text, false) {
                 Ok(n) => {
-                    self.status_message = format!(
-                        "Pemulihan cadangan selesai: {n} entri dipulihkan/digabungkan ke pustaka (tanpa menghapus data lama)."
-                    );
+                    self.status_message = msgs::cadangan_dipulihkan(self.cfg.language, n);
                     self.navigate_to(NavSelection::All);
                     self.refresh_library_view();
                 }
@@ -542,7 +537,12 @@ impl SitasiRsApp {
             tr(self.cfg.language, "Mengimpor berkas referensi:"),
             p.display()
         );
-        self.worker.submit(WorkerJob::ImportFile { path: p });
+        let target_collection = self.target_collection_for_insert();
+        self.worker.submit(WorkerJob::ImportAndSave {
+            path: p,
+            data_root: self.data_root.clone(),
+            target_collection,
+        });
     }
 
     pub(crate) fn open_import_reference_picker(&mut self) {
@@ -585,6 +585,10 @@ impl SitasiRsApp {
     }
 
     pub(crate) fn enqueue_pdf_paths(&mut self, paths: &[PathBuf]) {
+        // Batch baru: hitungan progres dimulai dari nol (audit U-P1-04).
+        if self.pdf_import_queue.is_empty() && !self.pdf_analyze_in_flight {
+            self.pdf_import_done = 0;
+        }
         let mut added = 0_usize;
         for p in paths {
             if !is_pdf_path(p) {
@@ -596,9 +600,7 @@ impl SitasiRsApp {
             }
         }
         if added > 0 {
-            self.status_message = format!(
-                "{added} PDF masuk antrean. SitasiRS menganalisis satu per satu agar Anda dapat meninjau metadata-nya."
-            );
+            self.status_message = msgs::pdf_masuk_antrean(self.cfg.language, added);
         }
         self.pump_pdf_import_queue();
     }
@@ -606,8 +608,33 @@ impl SitasiRsApp {
     pub(crate) fn pump_pdf_import_queue(&mut self) {
         while let Some(next) = self.pdf_import_queue.front().cloned() {
             if self.pdf_analyze_in_flight || self.verify.open {
+                // Antrean tidak boleh macet tanpa penjelasan (audit U-P2-12): beri tahu sekali
+                // per periode jeda, bukan setiap frame.
+                if !self.pdf_queue_pause_reported {
+                    self.pdf_queue_pause_reported = true;
+                    let sisa = self.pdf_import_queue.len();
+                    self.status_message = if self.verify.open {
+                        format!(
+                            "{} ({sisa} berkas menunggu).",
+                            tr(
+                                self.cfg.language,
+                                "Antrean impor dijeda: dialog verifikasi terbuka"
+                            )
+                        )
+                    } else {
+                        format!(
+                            "{} ({sisa} berkas menunggu).",
+                            tr(
+                                self.cfg.language,
+                                "Antrean impor dijeda: analisis PDF masih berjalan"
+                            )
+                        )
+                    };
+                    self.status_message_at = std::time::Instant::now();
+                }
                 break;
             }
+            self.pdf_queue_pause_reported = false;
             self.pdf_import_queue.pop_front();
             self.submit_pdf_import(next);
         }
@@ -633,9 +660,7 @@ impl SitasiRsApp {
             self.enqueue_pdf_paths(&pdfs);
         }
         if skipped > 0 {
-            self.status_message = format!(
-                "{skipped} berkas dilewati (format tidak dikenal). Dukung: .pdf, .bib, .ris, .enw, .nbib, .json, .yml, .yaml."
-            );
+            self.status_message = msgs::berkas_dilewati(self.cfg.language, skipped);
         }
     }
 
@@ -704,16 +729,12 @@ impl SitasiRsApp {
                     "",
                 ) {
                     Ok(cit) => {
-                        self.status_message = format!(
-                            "Sitasi {} referensi berhasil dimasukkan ke dokumen Word: {}",
-                            refs.len(),
-                            cit
-                        );
+                        self.status_message =
+                            msgs::sitasi_word(self.cfg.language, refs.len(), &cit);
                     }
                     Err(e) => {
-                        self.status_message = format!(
-                            "Sisip ke Word gagal: {e} — pastikan Microsoft Word sedang terbuka dan kursor berada di dokumen."
-                        );
+                        self.status_message =
+                            msgs::sisip_word_gagal(self.cfg.language, &e.to_string());
                     }
                 }
             }
@@ -742,14 +763,12 @@ impl SitasiRsApp {
                 };
                 match refresh_bib_in_port(&mut target, &engine) {
                     Ok((c, b)) => {
-                        self.status_message = format!(
-                            "Word diperbarui: {c} sitasi & daftar pustaka {b} entri (gaya {style})."
-                        );
+                        self.status_message =
+                            msgs::word_diperbarui(self.cfg.language, c, b, &style);
                     }
                     Err(e) => {
-                        self.status_message = format!(
-                            "Refresh Word gagal: {e} — buka Microsoft Word terlebih dahulu."
-                        );
+                        self.status_message =
+                            msgs::refresh_word_gagal(self.cfg.language, &e.to_string());
                     }
                 }
             }
@@ -766,28 +785,19 @@ impl SitasiRsApp {
                 "Tidak ada referensi terpilih untuk dipindah ke Sampah.".to_string();
             return;
         }
-        let mut ok = 0_usize;
-        for id in ids {
-            if self.db.trash_reference(id).is_ok() {
-                ok += 1;
-            }
-        }
+        // Satu entri undo untuk seluruh operasi massal (audit U-P1-03).
+        let ok = self.db.trash_references(ids).unwrap_or(0);
         self.checked_ids.retain(|id| !ids.contains(id));
         if self.selected_id.as_ref().is_some_and(|s| ids.contains(s)) {
             self.select_reference(None);
         }
-        self.status_message =
-            format!("{ok} referensi dipindah ke Sampah (dapat dipulihkan lewat menu Sampah).");
+        self.status_message = msgs::pindah_ke_sampah(self.cfg.language, ok);
         self.refresh_library_view();
     }
 
     pub(crate) fn restore_ids_from_trash(&mut self, ids: &[String]) {
-        let mut ok = 0_usize;
-        for id in ids {
-            if self.db.restore_from_trash(id).is_ok() {
-                ok += 1;
-            }
-        }
+        // Satu entri undo untuk seluruh operasi massal (audit U-P1-03).
+        let ok = self.db.restore_references(ids).unwrap_or(0);
         self.status_message = format!(
             "{ok} {}",
             tr(
@@ -799,19 +809,27 @@ impl SitasiRsApp {
     }
 
     pub(crate) fn permanently_delete_ids(&mut self, ids: &[String]) {
+        // Hapus baris DB + berkas lampiran dalam satu langkah agar tidak ada PDF yatim (audit A-P0-03).
         let mut ok = 0_usize;
+        let mut berkas = 0_usize;
         for id in ids {
-            if self.db.delete_reference_permanently(id).is_ok() {
+            if let Ok(paths) = self.db.purge_reference(id) {
                 ok += 1;
+                for path in paths {
+                    if std::fs::remove_file(&path).is_ok() {
+                        berkas += 1;
+                    }
+                }
             }
         }
         self.checked_ids.retain(|id| !ids.contains(id));
         self.status_message = format!(
-            "{ok} {}",
+            "{ok} {} ({berkas} {})",
             tr(
                 self.cfg.language,
                 "referensi dihapus permanen dari database."
-            )
+            ),
+            tr(self.cfg.language, "berkas PDF dibersihkan.")
         );
         self.refresh_library_view();
     }
@@ -819,8 +837,7 @@ impl SitasiRsApp {
     pub(crate) fn empty_trash_now(&mut self) {
         match self.db.empty_trash() {
             Ok(n) => {
-                self.status_message =
-                    format!("Sampah dikosongkan ({n} referensi dihapus permanen).");
+                self.status_message = msgs::sampah_dikosongkan(self.cfg.language, n);
                 self.empty_trash_confirm_open = false;
                 self.refresh_library_view();
             }
@@ -839,10 +856,7 @@ impl SitasiRsApp {
         }
         match self.db.remove_from_collections(ids, cid) {
             Ok(()) => {
-                self.status_message = format!(
-                    "{} referensi dikeluarkan dari koleksi ini. Item tetap tersimpan di pustaka (Semua Referensi).",
-                    ids.len()
-                );
+                self.status_message = msgs::dikeluarkan_dari_koleksi(self.cfg.language, ids.len());
                 self.refresh_library_view();
             }
             Err(e) => {
@@ -870,9 +884,7 @@ impl SitasiRsApp {
                     .find(|c| c.id == cid)
                     .map(|c| c.name.clone())
                     .unwrap_or_else(|| "koleksi".to_string());
-                self.status_message = format!(
-                    "Referensi ditambahkan ke koleksi '{name}' (item lama tidak digandakan)."
-                );
+                self.status_message = msgs::ditambahkan_ke_koleksi(self.cfg.language, &name);
                 self.refresh_library_view();
             }
             Err(e) => {
@@ -963,7 +975,7 @@ impl SitasiRsApp {
     pub(crate) fn undo_action(&mut self) {
         match self.db.undo() {
             Ok(Some(label)) => {
-                self.status_message = format!("Undo: {label}");
+                self.status_message = msgs::undo(self.cfg.language, &label);
                 self.refresh_library_view();
             }
             Ok(None) => {
@@ -980,7 +992,7 @@ impl SitasiRsApp {
     pub(crate) fn redo_action(&mut self) {
         match self.db.redo() {
             Ok(Some(label)) => {
-                self.status_message = format!("Redo: {label}");
+                self.status_message = msgs::redo(self.cfg.language, &label);
                 self.refresh_library_view();
             }
             Ok(None) => {

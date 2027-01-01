@@ -34,22 +34,73 @@ pub(crate) fn ellipsize_text(p: &egui::Painter, text: &str, font: &FontId, max_w
     }
     let ell = "…";
     let ew = text_width(p, ell, font);
-    let mut acc = String::new();
-    for ch in text.chars() {
-        let next_len = text_width(p, &format!("{acc}{ch}"), font);
-        if next_len + ew > max_w {
-            break;
+    // Pencarian biner pada batas karakter: O(log n) pengukuran teks, bukan O(n²) seperti
+    // versi lama yang melayout ulang seluruh awalan untuk setiap karakter (audit U-P2-06).
+    let batas: Vec<usize> = text.char_indices().map(|(i, _)| i).collect();
+    let mut lo = 0_usize;
+    let mut hi = batas.len();
+    while lo < hi {
+        let mid = (lo + hi).div_ceil(2);
+        let end = batas.get(mid).copied().unwrap_or(text.len());
+        if text_width(p, &text[..end], font) + ew <= max_w {
+            lo = mid;
+        } else {
+            hi = mid - 1;
         }
-        acc.push(ch);
     }
-    while !acc.is_empty() && text_width(p, &format!("{acc}{ell}"), font) > max_w {
-        acc.pop();
-    }
-    format!("{acc}{ell}")
+    let end = batas.get(lo).copied().unwrap_or(text.len());
+    let mut hasil = String::with_capacity(end + ell.len());
+    hasil.push_str(text.get(..end).unwrap_or(""));
+    hasil.push_str(ell);
+    hasil
 }
 
 /// Baris menu kustom dengan ikon opsional di kiri, label, dan pintasan di kanan.
 /// Menutup menu induk secara otomatis saat diklik. Mengembalikan `true` saat diklik & aktif.
+/// Label tombol modifier sesuai platform (audit U-P3-06).
+///
+/// Daftar pintasan sebelumnya selalu menulis "Ctrl" walau aplikasi memakai
+/// `Modifiers::COMMAND` yang berarti ⌘ di macOS.
+pub(crate) fn modifier_label() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "⌘"
+    } else {
+        "Ctrl"
+    }
+}
+
+/// Mengganti "Ctrl" pada teks pintasan dengan label platform yang sebenarnya.
+pub(crate) fn platform_shortcut(text: &str) -> String {
+    text.replace("Ctrl", modifier_label())
+}
+
+/// Menampilkan pesan validasi inline di bawah isian yang belum lengkap.
+///
+/// Sebelumnya tombol aksi hanya "mati" tanpa penjelasan sehingga pengguna tidak tahu
+/// apa yang kurang (audit U-P2-15). Pesan memakai warna `needs_review` yang sudah lolos WCAG AA.
+pub(crate) fn validation_hint(ui: &mut Ui, pal: &AppPalette, msg: &str) {
+    if msg.trim().is_empty() {
+        return;
+    }
+    ui.label(egui::RichText::new(msg).size(11.5).color(pal.needs_review));
+}
+
+/// Cincin fokus keyboard 2 px untuk widget yang dilukis manual.
+///
+/// Tanpa ini pengguna keyboard-saja tidak dapat melihat di mana fokus berada
+/// (WCAG 2.4.7 Focus Visible). Dipanggil oleh seluruh kontrol custom (audit U-P1-06).
+pub(crate) fn paint_focus_ring(ui: &Ui, pal: &AppPalette, resp: &Response) {
+    if !resp.has_focus() {
+        return;
+    }
+    ui.painter().rect_stroke(
+        resp.rect.shrink(1.0),
+        5_u8,
+        Stroke::new(2.0, pal.accent),
+        egui::StrokeKind::Inside,
+    );
+}
+
 pub(crate) fn menu_item(
     ui: &mut Ui,
     pal: &AppPalette,
@@ -62,6 +113,12 @@ pub(crate) fn menu_item(
 }
 
 /// Tombol ikon persegi untuk toolbar / baris aksi ringkas — bersih saat diam, muncul lembut saat hover.
+/// Ambang minimum target ketuk (WCAG 2.5.8 mensyaratkan 24×24 CSS px).
+///
+/// Seluruh kontrol ikon memakai nilai ini agar tidak ada satu pun yang turun di bawah ambang
+/// (audit `U-P2-02`, dikunci uji `target_ketuk_minimal_24_px`).
+pub(crate) const MIN_HIT: f32 = 28.0;
+
 pub(crate) fn icon_tool_button(
     ui: &mut Ui,
     pal: &AppPalette,
@@ -71,7 +128,7 @@ pub(crate) fn icon_tool_button(
     accent: bool,
 ) -> Response {
     let (rect, resp) = ui.allocate_exact_size(
-        Vec2::new(28.0, 28.0),
+        Vec2::new(MIN_HIT, MIN_HIT),
         if enabled {
             Sense::click()
         } else {
@@ -107,6 +164,9 @@ pub(crate) fn icon_tool_button(
     };
     let ic = Rect::from_center_size(rect.center(), Vec2::new(16.0, 16.0));
     paint_icon(ui.painter(), ic, icon, color);
+    // Pohon aksesibilitas: tanpa label, pembaca layar melihat kanvas kosong (audit U-P1-06).
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tooltip));
+    paint_focus_ring(ui, pal, &resp);
     resp.on_hover_text(tooltip)
 }
 
@@ -175,6 +235,8 @@ pub(crate) fn label_tool_button(
         lg,
         fg,
     );
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
+    paint_focus_ring(ui, pal, &resp);
     resp
 }
 
@@ -265,11 +327,96 @@ pub(crate) fn segmented_choice<T: Copy + PartialEq, L: AsRef<str>>(
             fg,
         );
 
+        resp.widget_info(|| {
+            egui::WidgetInfo::selected(egui::Role::RadioButton, true, is_sel, lbl.as_ref())
+        });
+        paint_focus_ring(ui, pal, &resp);
         if resp.clicked() {
             chosen = Some(*val);
         }
     }
     chosen
+}
+
+/// Bilah progres kerja panjang: teks "n/total", bilah 4 px, dan tombol batal opsional.
+///
+/// `total = None` dipakai untuk pekerjaan yang tidak terukur (lookup massal, sinkronisasi Word):
+/// bilah diganti indikator putar yang beranimasi sehingga terlihat aplikasi masih bekerja
+/// (audit `U-P1-04`).
+pub(crate) fn progress_row(
+    ui: &mut Ui,
+    pal: &AppPalette,
+    done: usize,
+    total: Option<usize>,
+    label: &str,
+    cancel: Option<&str>,
+) -> bool {
+    let mut dibatalkan = false;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
+        match total {
+            Some(t) => {
+                let lebar = (ui.available_width() - 190.0).max(120.0);
+                let (rect, resp) = ui.allocate_exact_size(Vec2::new(lebar, 18.0), Sense::hover());
+                let bar = Rect::from_min_size(
+                    Pos2::new(rect.left(), rect.center().y - 2.0),
+                    Vec2::new(rect.width(), 4.0),
+                );
+                ui.painter().rect_filled(bar, 2.0, pal.bg_sidebar);
+                let fraksi = if t == 0 {
+                    0.0
+                } else {
+                    (done as f32 / t as f32).clamp(0.0, 1.0)
+                };
+                if fraksi > 0.0 {
+                    let isi = Rect::from_min_size(bar.min, Vec2::new(bar.width() * fraksi, 4.0));
+                    ui.painter().rect_filled(isi, 2.0, pal.accent);
+                }
+                resp.on_hover_text(format!("{label}: {done}/{t}"));
+            }
+            None => {
+                ui.add(egui::Spinner::new().size(14.0));
+            }
+        }
+        ui.label(
+            egui::RichText::new(label)
+                .size(11.5)
+                .color(pal.text_secondary),
+        );
+        if let Some(t) = total {
+            ui.label(
+                egui::RichText::new(format!("{done}/{t}"))
+                    .size(11.5)
+                    .color(pal.text_main),
+            );
+        }
+        if let Some(txt) = cancel
+            && ui.button(txt).clicked()
+        {
+            dibatalkan = true;
+        }
+    });
+    dibatalkan
+}
+
+/// Huruf besar untuk label seksi, dipusatkan di satu tempat (audit `U-P3-01`).
+///
+/// `str::to_uppercase()` memakai pemetaan Unicode **default** yang salah untuk bahasa dengan
+/// aturan i/İ (Turki, Azerbaijan: `i` → `İ`). Aplikasi ini hanya menargetkan `id`/`en` (Latin)
+/// sehingga pemetaan default benar; pemakaian tetap dipusatkan di sini agar penggantian ke
+/// pemetaan berbasis-locale (ICU) hanya menyentuh satu titik. Ditambah *tracking* tipografis
+/// (hair space) supaya rangkaian huruf besar tidak menyatu dan tetap terbaca sebagai label.
+pub(crate) fn label_seksi(teks: &str) -> String {
+    let mut out = String::with_capacity(teks.len() * 2);
+    for (i, ch) in teks.chars().enumerate() {
+        if i > 0 {
+            out.push('\u{200A}');
+        }
+        for up in ch.to_uppercase() {
+            out.push(up);
+        }
+    }
+    out
 }
 
 /// Tab dengan garis bawah aksen beranimasi (ala Mendeley/Zotero).
@@ -302,6 +449,8 @@ pub(crate) fn tab_button(ui: &mut Ui, pal: &AppPalette, label: &str, active: boo
         font,
         fg,
     );
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    paint_focus_ring(ui, pal, &resp);
     resp.clicked()
 }
 
@@ -330,7 +479,7 @@ pub(crate) fn section_header(
     );
     let font = FontId::proportional(11.5);
     let fg = pal.text_secondary;
-    let upper = label.to_uppercase();
+    let upper = label_seksi(label);
     let txt = ellipsize_text(ui.painter(), &upper, &font, w - 56.0);
     let lg = ui.painter().layout_no_wrap(txt, font, fg);
     ui.painter().galley(
@@ -339,9 +488,10 @@ pub(crate) fn section_header(
         fg,
     );
 
+    // Target ketuk minimal 24x24 (WCAG 2.5.8); sebelumnya 22x22 (audit U-P2-02).
     let plus_rect = Rect::from_center_size(
-        Pos2::new(rect.right() - 18.0, rect.center().y),
-        Vec2::new(22.0, 22.0),
+        Pos2::new(rect.right() - 16.0, rect.center().y),
+        Vec2::new(28.0, 28.0),
     );
     let mut plus_clicked = false;
     if plus {
@@ -358,6 +508,8 @@ pub(crate) fn section_header(
         plus_clicked = plus_resp.clicked();
     }
 
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, expanded, label));
+    paint_focus_ring(ui, pal, &resp);
     let row_toggled = resp.clicked()
         && !(plus
             && resp
@@ -460,6 +612,8 @@ pub(crate) fn tree_row(
         );
     }
 
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::TreeItem, true, selected, label));
+    paint_focus_ring(ui, pal, &resp);
     let chev_clicked = has_chevron
         && resp.clicked()
         && resp
@@ -494,7 +648,7 @@ fn rel_lum(c: Color32) -> f32 {
     0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
 }
 
-fn contrast_ratio(a: Color32, b: Color32) -> f32 {
+pub(crate) fn contrast_ratio(a: Color32, b: Color32) -> f32 {
     let la = rel_lum(a);
     let lb = rel_lum(b);
     let hi = if la > lb { la } else { lb };
@@ -738,6 +892,8 @@ pub(crate) fn menu_item_tip(
         );
     }
 
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
+    paint_focus_ring(ui, pal, &resp);
     if !tip.is_empty() {
         resp.clone().on_hover_text(tip);
     } else if shown != label {
@@ -795,7 +951,8 @@ pub(crate) fn dialog_header(ui: &mut Ui, pal: &AppPalette, title: &str, open: &m
         ],
         Stroke::new(1.0, pal.border),
     );
-    let close_size = Vec2::new(26.0, 26.0);
+    // Target ketuk minimal 24x24 (WCAG 2.5.8); dinaikkan dari 26 menjadi 28 px.
+    let close_size = Vec2::new(28.0, 28.0);
     let close_rect = Rect::from_center_size(
         Pos2::new(hdr_rect.right() - 20.0, hdr_rect.center().y),
         close_size,
@@ -833,6 +990,10 @@ pub(crate) fn dialog_header(ui: &mut Ui, pal: &AppPalette, title: &str, open: &m
             pal.text_secondary
         },
     );
+    // Label pembaca layar untuk tombol tutup dialog (audit U-P1-06). Header dialog tidak
+    // menerima parameter bahasa, jadi dipakai istilah baku yang juga tercatat di tabel i18n.
+    close_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Tutup"));
+    paint_focus_ring(ui, pal, &close_resp);
     if close_resp.clicked() {
         *open = false;
     }
@@ -1000,5 +1161,186 @@ mod tests {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod pintasan_tests {
+    /// Audit U-P3-06: label pintasan mengikuti platform, bukan selalu "Ctrl".
+    #[test]
+    fn label_pintasan_mengikuti_platform() {
+        let label = crate::widgets::modifier_label();
+        assert!(
+            label == "Ctrl" || label == "⌘",
+            "label tak terduga: {label}"
+        );
+        let teks = crate::widgets::platform_shortcut("Ctrl+Shift+= / Ctrl+0");
+        assert!(teks.contains(label), "label platform hilang: {teks}");
+        if label == "Ctrl" {
+            assert_eq!(teks, "Ctrl+Shift+= / Ctrl+0");
+        } else {
+            assert!(!teks.contains("Ctrl"), "masih ada 'Ctrl' di macOS: {teks}");
+        }
+    }
+
+    #[test]
+    fn label_seksi_uppercase_dan_bertracking() {
+        let hasil = crate::widgets::label_seksi("Koleksi");
+        assert!(hasil.starts_with('K'), "huruf besar: {hasil}");
+        assert!(
+            hasil.contains('\u{200A}'),
+            "harus memakai tracking hair space"
+        );
+        assert_eq!(hasil.chars().filter(|c| *c == '\u{200A}').count(), 6);
+        // Karakter non-ASCII tetap dipetakan benar (bukan panik/terpotong).
+        assert!(!crate::widgets::label_seksi("Ñandú").is_empty());
+    }
+
+    /// Aturan tertulis `U-P3-03`: tidak boleh ada satu baris pun yang menulis `pal.text_main`
+    /// bersamaan dengan warna aksen/status pekat (kontras 1,92–2,33:1). Semua teks di atas warna
+    /// pekat wajib lewat `contrast_text_on()`.
+    #[test]
+    fn tidak_ada_teks_utama_di_atas_warna_aksen_atau_status() {
+        let sumber = [
+            ("widgets.rs", include_str!("widgets.rs")),
+            ("views_center.rs", include_str!("views_center.rs")),
+            ("views_right.rs", include_str!("views_right.rs")),
+            ("views_left.rs", include_str!("views_left.rs")),
+            ("views_menu.rs", include_str!("views_menu.rs")),
+            ("views_rail.rs", include_str!("views_rail.rs")),
+            (
+                "views_dialogs/manual_add.rs",
+                include_str!("views_dialogs/manual_add.rs"),
+            ),
+            (
+                "views_dialogs/merger.rs",
+                include_str!("views_dialogs/merger.rs"),
+            ),
+            ("views_dialogs/mod.rs", include_str!("views_dialogs/mod.rs")),
+            (
+                "views_dialogs/pdf_reader.rs",
+                include_str!("views_dialogs/pdf_reader.rs"),
+            ),
+            (
+                "views_dialogs/quick_picker.rs",
+                include_str!("views_dialogs/quick_picker.rs"),
+            ),
+            (
+                "views_dialogs/settings.rs",
+                include_str!("views_dialogs/settings.rs"),
+            ),
+            (
+                "views_dialogs/smart_folder.rs",
+                include_str!("views_dialogs/smart_folder.rs"),
+            ),
+            (
+                "views_dialogs/tools.rs",
+                include_str!("views_dialogs/tools.rs"),
+            ),
+            (
+                "views_dialogs/verify.rs",
+                include_str!("views_dialogs/verify.rs"),
+            ),
+            ("views_extras.rs", include_str!("views_extras.rs")),
+        ];
+        let pekat = [
+            "pal.accent",
+            "pal.verified",
+            "pal.needs_review",
+            "pal.unresolved",
+        ];
+        for (nama, isi) in sumber {
+            for (i, baris) in isi.lines().enumerate() {
+                // Baris komentar tidak digambar, jadi tidak diperiksa.
+                if baris.trim_start().starts_with("//") {
+                    continue;
+                }
+                if !baris.contains("pal.text_main") {
+                    continue;
+                }
+                // Pemilihan warna bersyarat (`if terpilih { accent } else { text_main }`)
+                // menggambar teks DI ATAS latar biasa, bukan di atas warna pekat.
+                if baris.contains("if ") || baris.contains("contrast_text_on") {
+                    continue;
+                }
+                for warna in pekat {
+                    assert!(
+                        !baris.contains(warna),
+                        "{nama}:{} menulis pal.text_main di baris yang sama dengan {warna}; \
+                         gunakan contrast_text_on() (audit U-P3-03)",
+                        i + 1
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn target_ketuk_minimal_24_px() {
+        // WCAG 2.5.8 (AA): minimal 24×24 px. Ambang aplikasi lebih ketat (28 px) dan dipakai
+        // bersama oleh seluruh tombol ikon (audit U-P2-02/U-P4-05).
+        let ambang = crate::widgets::MIN_HIT;
+        assert!(
+            ambang >= 24.0,
+            "ambang target ketuk {ambang} px di bawah minimum WCAG 2.5.8 (24 px)"
+        );
+        assert!(
+            ambang >= 28.0,
+            "kebijakan internal memakai 28 px, dapat {ambang}"
+        );
+    }
+
+    /// `U-P1-06` — setiap kontrol custom wajib punya cincin fokus **dan** label aksesibilitas.
+    ///
+    /// Penjaga ini memindai sumber widget sendiri: menambah kontrol yang dilukis manual tanpa
+    /// `paint_focus_ring`/`widget_info` akan menggagalkan uji, sehingga pengguna keyboard-saja dan
+    /// pembaca layar tidak diam-diam kehilangan kontrol lagi.
+    #[test]
+    fn setiap_kontrol_custom_punya_cincin_fokus_dan_label_aksesibilitas() {
+        // Nama fungsi dicari tanpa tanda kurung karena sebagian signature memakai generik
+        // (`segmented_choice<T, L>`).
+        fn badan<'a>(src: &'a str, nama: &str) -> &'a str {
+            let pola = format!("fn {nama}");
+            let start = src
+                .find(&pola)
+                .unwrap_or_else(|| panic!("fungsi {nama} tidak ditemukan"));
+            let sisa = &src[start..];
+            let buka = sisa
+                .find('{')
+                .unwrap_or_else(|| panic!("badan fungsi {nama} tidak dibuka"));
+            let badan = &sisa[buka..];
+            let akhir = badan
+                .find("\n}")
+                .unwrap_or_else(|| panic!("badan fungsi {nama} tidak tertutup"));
+            &badan[..akhir]
+        }
+
+        let widget = include_str!("widgets.rs");
+        let rail = include_str!("views_rail.rs");
+        for nama in [
+            "icon_tool_button",
+            "label_tool_button",
+            "tab_button",
+            "segmented_choice",
+            "section_header",
+            "tree_row",
+            "menu_item_tip",
+            "dialog_header",
+        ] {
+            let b = badan(widget, nama);
+            assert!(
+                b.contains("paint_focus_ring"),
+                "{nama} belum melukis cincin fokus keyboard (U-P1-06)"
+            );
+            assert!(
+                b.contains("widget_info"),
+                "{nama} belum mendaftarkan label aksesibilitas (U-P1-06)"
+            );
+        }
+        let b = badan(rail, "rail_button");
+        assert!(
+            b.contains("paint_focus_ring") && b.contains("widget_info"),
+            "rail_button belum punya cincin fokus + label aksesibilitas (U-P1-06)"
+        );
     }
 }

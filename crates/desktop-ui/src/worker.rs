@@ -10,7 +10,7 @@ use std::thread;
 use egui::Context;
 use sitasirs_core_model::Reference;
 use sitasirs_formats::{
-    LinkedPdfCandidate, ReferenceFormat, import_from_mendeley_sqlite_copy, import_from_path,
+    LinkedPdfCandidate, import_from_mendeley_sqlite_copy, import_from_path,
     import_from_zotero_sqlite_copy,
 };
 use sitasirs_net_lookup::{
@@ -19,6 +19,7 @@ use sitasirs_net_lookup::{
 use sitasirs_pdf_pipeline::{
     extract_local_from_path, sanitize_windows_stem, score_pdf_metadata_match,
 };
+use sitasirs_storage::LibraryDb;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SqliteSource {
@@ -57,8 +58,12 @@ pub enum WorkerJob {
         max_http_response_mb: u32,
         http_timeout_seconds: u64,
     },
-    ImportFile {
+    /// Impor berkas referensi **beserta penyimpanannya** dijalankan di thread pekerja sehingga
+    /// thread UI tidak pernah memblokir selama tulis SQLite massal (audit `A-P2-03`).
+    ImportAndSave {
         path: PathBuf,
+        data_root: PathBuf,
+        target_collection: Option<String>,
     },
     MigrateSqlite {
         path: PathBuf,
@@ -92,9 +97,10 @@ pub enum WorkerEvent {
         dest_pdf: PathBuf,
         result: Result<String, String>,
     },
-    ImportFileParsed {
+    /// Hasil impor berkas: `(label format, baru, digabung, dilewati, doi hasil impor)`.
+    ImportSaved {
         path: PathBuf,
-        result: Result<(ReferenceFormat, Vec<Reference>), String>,
+        result: Result<(String, usize, usize, usize, Vec<String>), String>,
     },
     SqliteMigrated {
         path: PathBuf,
@@ -447,9 +453,30 @@ fn execute_job(
             }
         }
 
-        WorkerJob::ImportFile { path } => {
-            let result = import_from_path(&path).map_err(|e| e.to_string());
-            WorkerEvent::ImportFileParsed { path, result }
+        WorkerJob::ImportAndSave {
+            path,
+            data_root,
+            target_collection,
+        } => {
+            let result = (|| -> Result<(String, usize, usize, usize, Vec<String>), String> {
+                let (fmt, refs) = import_from_path(&path).map_err(|e| e.to_string())?;
+                let mut db = LibraryDb::open(&data_root).map_err(|e| e.to_string())?;
+                let s = db
+                    .import_references_batch(&refs, target_collection.as_deref())
+                    .map_err(|e| e.to_string())?;
+                let dois: Vec<String> = refs
+                    .iter()
+                    .filter_map(|r| sitasirs_id_norm::normalize_doi(&r.doi))
+                    .collect();
+                Ok((
+                    fmt.label().to_string(),
+                    s.inserted,
+                    s.merged_into_existing,
+                    s.skipped_invalid,
+                    dois,
+                ))
+            })();
+            WorkerEvent::ImportSaved { path, result }
         }
 
         WorkerJob::MigrateSqlite { path, source } => {

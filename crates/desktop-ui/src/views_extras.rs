@@ -3,12 +3,16 @@
 //! konfirmasi hapus yang menegaskan referensi tidak ikut terhapus), konfirmasi Sampah, Tentang, dan Pintasan.
 
 use egui::{FontId, Key, Label, RichText, Vec2};
+use sitasirs_core_model::Theme;
 
 use crate::app::SitasiRsApp;
 use crate::i18n::tr;
 use crate::logic::collection_breadcrumb;
 use crate::theme::palette_for;
 use crate::widgets::{danger_button, label_tool_button};
+
+/// Satu baris perintah: `(id, kunci label i18n, label pintasan)` (audit `U-P3-07`).
+type Perintah = (&'static str, &'static str, &'static str);
 
 impl SitasiRsApp {
     pub(crate) fn show_quick_add_window(&mut self, ctx: &egui::Context) {
@@ -27,7 +31,7 @@ impl SitasiRsApp {
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-            .fixed_size(egui::vec2(490.0, 225.0))
+            .fixed_size(egui::vec2(490.0, 268.0))
             .frame(crate::widgets::modal_window_frame(&pal))
             .show(ctx, |ui| {
                 crate::widgets::dialog_header(
@@ -61,10 +65,33 @@ impl SitasiRsApp {
                         input.request_focus();
                         self.focus_quick_add_requested = false;
                     }
+                    let busy = self.quick_add_busy;
                     let enter_pressed =
                         ui.input(|i| i.key_pressed(Key::Enter)) && input.has_focus();
-                    if enter_pressed && !self.quick_add_input.trim().is_empty() {
+                    if enter_pressed && !busy && !self.quick_add_input.trim().is_empty() {
                         do_submit = true;
+                    }
+
+                    // Status di dalam dialog (audit U-P2-01): proses terlihat di tempat, dan
+                    // pesan galat tetap bersama isian pengguna.
+                    if busy {
+                        ui.add_space(6.0);
+                        ui.horizontal(|ui| {
+                            ui.add(egui::Spinner::new().size(14.0));
+                            ui.label(
+                                RichText::new(tr(lang, "Mencari metadata…"))
+                                    .size(12.0)
+                                    .color(pal.text_secondary),
+                            );
+                        });
+                    } else if let Some(err) = self.quick_add_error.clone() {
+                        ui.add_space(6.0);
+                        ui.label(
+                            RichText::new(err)
+                                .size(11.5)
+                                .color(pal.unresolved)
+                                .strong(),
+                        );
                     }
 
                     ui.add_space(8.0);
@@ -115,7 +142,7 @@ impl SitasiRsApp {
                     ui.add_space(10.0);
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
-                        let can = !self.quick_add_input.trim().is_empty();
+                        let can = !busy && !self.quick_add_input.trim().is_empty();
                         if label_tool_button(
                             ui,
                             &pal,
@@ -137,11 +164,159 @@ impl SitasiRsApp {
 
         if do_cancel_qa {
             is_open = false;
+            // Batal saat menunggu = berhenti menunggu; hasil yang telanjur datang hanya menjadi
+            // pesan status, tidak lagi mengubah dialog.
+            self.quick_add_busy = false;
+            self.quick_add_error = None;
         }
         self.quick_add_dialog_open = is_open;
         if do_submit {
             self.submit_quick_add();
-            self.quick_add_dialog_open = false;
+        }
+    }
+
+    /// Daftar perintah yang dapat dicari pada command palette (audit `U-P3-07`).
+    ///
+    /// Label memakai kunci i18n sehingga pencarian mencocokkan teks Indonesia **dan** Inggris.
+    const PERINTAH: &[Perintah] = &[
+        ("quick_add", "Quick Add", "Ctrl+N"),
+        ("manual_add", "Tambah Manual", "Ctrl+Shift+M"),
+        ("settings", "Pengaturan", "Ctrl+,"),
+        ("verify", "Verifikasi Metadata", ""),
+        ("tema_terang", "Tema Terang", ""),
+        ("tema_gelap", "Tema Gelap", ""),
+        ("tema_sepia", "Tema Sepia", ""),
+        ("zoom_reset", "Reset zoom 100%", "Ctrl+Shift+0"),
+        ("shortcuts", "Pintasan Papan Ketik", ""),
+        ("about", "Tentang SitasiRS", ""),
+        ("empty_trash", "Kosongkan Sampah", ""),
+    ];
+
+    pub(crate) fn open_command_palette(&mut self) {
+        self.palette_open = true;
+        self.palette_query.clear();
+        self.palette_index = 0;
+        self.focus_palette_requested = true;
+    }
+
+    /// Perintah yang lolos saringan pencarian (label Indonesia atau Inggris).
+    fn perintah_terfilter(&self) -> Vec<Perintah> {
+        let lang = self.cfg.language;
+        let q = self.palette_query.trim().to_lowercase();
+        Self::PERINTAH
+            .iter()
+            .copied()
+            .filter(|(_, label, _)| {
+                if q.is_empty() {
+                    return true;
+                }
+                label.to_lowercase().contains(&q) || tr(lang, label).to_lowercase().contains(&q)
+            })
+            .collect()
+    }
+
+    fn jalankan_perintah(&mut self, id: &str, ctx: &egui::Context) {
+        match id {
+            "quick_add" => self.open_quick_add_modal(None),
+            "manual_add" => self.open_manual_add_window(),
+            "settings" => self.open_settings_modal(),
+            "verify" => self.open_verify_for_selected(),
+            "tema_terang" => self.set_theme(Theme::Light),
+            "tema_gelap" => self.set_theme(Theme::Dark),
+            "tema_sepia" => self.set_theme(Theme::Sepia),
+            "zoom_reset" => self.reset_ui_zoom(ctx),
+            "shortcuts" => self.shortcuts_open = true,
+            "about" => self.about_open = true,
+            "empty_trash" => self.empty_trash_confirm_open = true,
+            _ => {}
+        }
+        self.palette_open = false;
+        self.palette_query.clear();
+        self.palette_index = 0;
+    }
+
+    pub(crate) fn show_command_palette(&mut self, ctx: &egui::Context) {
+        if !self.palette_open {
+            return;
+        }
+        let lang = self.cfg.language;
+        let pal = palette_for(self.cfg.theme);
+        let mut tutup = false;
+        let mut jalankan: Option<&'static str> = None;
+        let kandidat = self.perintah_terfilter();
+        if self.palette_index >= kandidat.len() {
+            self.palette_index = 0;
+        }
+
+        egui::Window::new(tr(lang, "Palet Perintah"))
+            .id(egui::Id::unique("win_command_palette"))
+            .title_bar(false)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_TOP, egui::Vec2::new(0.0, 90.0))
+            .default_size(egui::vec2(620.0, 320.0))
+            .frame(crate::widgets::modal_window_frame(&pal))
+            .show(ctx, |ui| {
+                crate::widgets::modal_body_frame(&pal).show(ui, |ui| {
+                    let input = ui.add(
+                        egui::TextEdit::singleline(&mut self.palette_query)
+                            .hint_text(tr(lang, "Cari perintah…"))
+                            .desired_width(ui.available_width()),
+                    );
+                    if self.focus_palette_requested {
+                        input.request_focus();
+                        self.focus_palette_requested = false;
+                    }
+                    ui.add_space(6.0);
+                    if kandidat.is_empty() {
+                        ui.label(
+                            RichText::new(tr(lang, "Tidak ada perintah yang cocok."))
+                                .size(12.0)
+                                .color(pal.text_secondary),
+                        );
+                    }
+                    let mut klik_baru: Option<&'static str> = None;
+                    for (i, (id, label, pintasan)) in kandidat.iter().enumerate() {
+                        let terpilih = i == self.palette_index;
+                        let teks = if terpilih {
+                            format!("▸ {}", tr(lang, label))
+                        } else {
+                            format!("  {}", tr(lang, label))
+                        };
+                        let baris =
+                            crate::widgets::menu_item(ui, &pal, None, &teks, pintasan, true);
+                        if baris {
+                            klik_baru = Some(*id);
+                        }
+                    }
+                    if let Some(id) = klik_baru {
+                        jalankan = Some(id);
+                    }
+                    if ui.input(|i| i.key_pressed(Key::Enter))
+                        && let Some((id, _, _)) = kandidat.get(self.palette_index)
+                    {
+                        jalankan = Some(*id);
+                    }
+                    if ui.input(|i| i.key_pressed(Key::Escape)) {
+                        tutup = true;
+                    }
+                    let turun = ui.input(|i| i.key_pressed(Key::ArrowDown));
+                    let naik = ui.input(|i| i.key_pressed(Key::ArrowUp));
+                    if turun && !kandidat.is_empty() {
+                        self.palette_index = (self.palette_index + 1) % kandidat.len();
+                    }
+                    if naik && !kandidat.is_empty() {
+                        self.palette_index =
+                            (self.palette_index + kandidat.len() - 1) % kandidat.len();
+                    }
+                });
+            });
+
+        if tutup {
+            self.palette_open = false;
+        }
+        if let Some(id) = jalankan {
+            self.jalankan_perintah(id, ctx);
         }
     }
 
@@ -179,6 +354,13 @@ impl SitasiRsApp {
                             egui::TextEdit::singleline(&mut self.new_collection_name)
                                 .desired_width(ui.available_width()),
                         );
+                        if self.new_collection_name.trim().is_empty() {
+                            crate::widgets::validation_hint(
+                                ui,
+                                &pal,
+                                tr(lang, "Nama koleksi wajib diisi."),
+                            );
+                        }
                         if ui.input(|i| i.key_pressed(Key::Enter))
                             && !self.new_collection_name.trim().is_empty()
                             && (te.has_focus() || ui.ctx().text_edit_focused())
@@ -627,6 +809,11 @@ impl SitasiRsApp {
                             ("Ctrl+Q", "Keluar sepenuhnya dari aplikasi"),
                             ("← / → / PgUp / PgDn", "Navigasi halaman di Pembaca PDF"),
                             ("Ctrl+= / Ctrl+- / Ctrl+0", "Perbesar / perkecil / reset zoom PDF"),
+                            (
+                                "Ctrl+Shift+= / Ctrl+Shift+- / Ctrl+Shift+0",
+                                "Perbesar / perkecil / reset ukuran teks antarmuka",
+                            ),
+                            ("Ctrl+1 / Ctrl+2 / Ctrl+3", "Tab panel kanan: Detail & Edit / Pratinjau / Catatan"),
                         ];
                         for (keys, desc) in rows {
                             ui.horizontal(|ui| {
@@ -635,7 +822,7 @@ impl SitasiRsApp {
                                 ui.painter().text(
                                     egui::Pos2::new(rect.left(), rect.center().y),
                                     egui::Align2::LEFT_CENTER,
-                                    *keys,
+                                    crate::widgets::platform_shortcut(keys),
                                     FontId::monospace(11.5),
                                     pal.accent,
                                 );

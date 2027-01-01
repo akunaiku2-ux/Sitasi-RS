@@ -3,7 +3,7 @@
 
 use egui::{Align, Align2, FontId, Label, Layout, Pos2, Rect, RichText, Sense, TextEdit, Ui, Vec2};
 use egui_extras::{Column, TableBuilder};
-use sitasirs_core_model::VerificationStatus;
+use sitasirs_core_model::{UiLanguage, VerificationStatus};
 
 use crate::app::SitasiRsApp;
 use crate::i18n::tr;
@@ -19,7 +19,16 @@ use crate::widgets::{
     primary_button,
 };
 
-struct RowData {
+/// Kunci cache daftar baris: berubah bila data, bahasa, tema, atau kepadatan berubah.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct RowsCacheKey {
+    pub(crate) revision: u64,
+    pub(crate) language: UiLanguage,
+    pub(crate) theme: sitasirs_core_model::Theme,
+    pub(crate) compact: bool,
+}
+
+pub(crate) struct RowData {
     id: String,
     title: String,
     authors: String,
@@ -206,7 +215,10 @@ impl SitasiRsApp {
                 }
                 if self.status_filter != StatusFilter::All {
                     ui.label(
-                        RichText::new(format!("• {}", status_filter_label(self.status_filter)))
+                        RichText::new(format!(
+                            "• {}",
+                            tr(lang, status_filter_label(self.status_filter))
+                        ))
                             .size(11.0)
                             .color(pal.text_secondary),
                     );
@@ -214,7 +226,7 @@ impl SitasiRsApp {
                 }
                 if !matches!(self.nav, NavSelection::All) {
                     ui.label(
-                        RichText::new(format!("• {}", self.current_nav_title()))
+                        RichText::new(format!("• {}", tr(lang, &self.current_nav_title())))
                             .size(11.0)
                             .color(pal.text_secondary),
                     );
@@ -282,6 +294,8 @@ impl SitasiRsApp {
             }
             _ => self.current_nav_title(),
         };
+        // Judul panel harus mengikuti bahasa antarmuka (audit U-P1-05).
+        let title = tr(self.cfg.language, title.as_str()).to_string();
 
         let right_txt = if !self.pdf_import_queue.is_empty() {
             format!(
@@ -431,6 +445,29 @@ impl SitasiRsApp {
         );
     }
 
+    /// Mengembalikan daftar baris siap-render; dibangun **hanya** ketika data berubah.
+    ///
+    /// Sebelumnya `build_rows_data()` dipanggil setiap frame untuk seluruh referensi
+    /// (lengkap dengan beberapa alokasi `String` per baris), sehingga virtualisasi pelukisan
+    /// tidak memberi manfaat nyata (audit U-P1-02).
+    fn ensure_rows_cache(&mut self, pal: &AppPalette) -> std::sync::Arc<Vec<RowData>> {
+        let kunci = RowsCacheKey {
+            revision: self.rows_revision,
+            language: self.cfg.language,
+            theme: self.cfg.theme,
+            compact: self.cfg.compact_rows,
+        };
+        let perlu_bangun = self.rows_cache.as_ref().is_none_or(|(k, _)| *k != kunci);
+        if perlu_bangun {
+            let data = self.build_rows_data(pal);
+            self.rows_cache = Some((kunci, std::sync::Arc::new(data)));
+        }
+        match &self.rows_cache {
+            Some((_, arc)) => std::sync::Arc::clone(arc),
+            None => std::sync::Arc::new(Vec::new()),
+        }
+    }
+
     fn build_rows_data(&self, pal: &AppPalette) -> Vec<RowData> {
         let lang = self.cfg.language;
         self.visible_refs
@@ -498,7 +535,7 @@ impl SitasiRsApp {
     }
 
     fn render_refs_cards(&mut self, ui: &mut Ui, pal: &AppPalette) {
-        let rows_data = self.build_rows_data(pal);
+        let rows_data = self.ensure_rows_cache(pal);
         let is_trash_nav = matches!(self.nav, NavSelection::Trash);
         let active_col_id = match &self.nav {
             NavSelection::Collection(c) => Some(c.clone()),
@@ -518,7 +555,8 @@ impl SitasiRsApp {
 
         let font_title = FontId::proportional(if self.cfg.compact_rows { 12.6 } else { 13.4 });
         let font_meta = FontId::proportional(11.4);
-        let font_badge = FontId::proportional(10.3);
+        // 10,3 px terlalu kecil untuk teks informatif penting (audit U-P1-08).
+        let font_badge = FontId::proportional(11.5);
 
         let mut scroll_area = egui::ScrollArea::vertical()
             .id_salt("sitasi_refs_cards")
@@ -644,7 +682,7 @@ impl SitasiRsApp {
 
                 // Pill status verifikasi.
                 let st_galley = painter.layout_no_wrap(
-                    rd.status_label.to_string(),
+                    tr(lang, rd.status_label).to_string(),
                     font_badge.clone(),
                     rd.status_color,
                 );
@@ -1019,7 +1057,7 @@ impl SitasiRsApp {
     }
 
     fn render_refs_table(&mut self, ui: &mut Ui, pal: &AppPalette) {
-        let rows_data = self.build_rows_data(pal);
+        let rows_data = self.ensure_rows_cache(pal);
 
         let is_trash_nav = matches!(self.nav, NavSelection::Trash);
         let active_col_id = match &self.nav {
@@ -1046,6 +1084,11 @@ impl SitasiRsApp {
         let lang = self.cfg.language;
         let row_h = if self.cfg.compact_rows { 26.0 } else { 28.0 };
 
+        // Saat ruang sempit (panel kanan terbuka pada jendela minimum), kolom non-prioritas
+        // menyusut drastis dan judul tetap terbaca utuh — sebelumnya lima `at_least` berjumlah
+        // 528 px memaksa tabel meluap tanpa jalan gulir horizontal (audit U-P2-14).
+        let ruang = ui.available_width();
+        let sempit = ruang < 620.0;
         let mut tbuilder = TableBuilder::new(ui)
             .id_salt("sitasi_refs_table")
             .striped(true)
@@ -1055,11 +1098,31 @@ impl SitasiRsApp {
             .cell_margin(egui::Margin::symmetric(6, 0))
             .auto_shrink([false, false])
             .min_scrolled_height(100.0)
-            .column(Column::initial(104.0).at_least(92.0).clip(true))
-            .column(Column::remainder().at_least(180.0).clip(true))
-            .column(Column::initial(190.0).at_least(110.0).clip(true))
-            .column(Column::initial(64.0).at_least(56.0).clip(true))
-            .column(Column::initial(180.0).at_least(90.0).clip(true));
+            .column(
+                Column::initial(104.0)
+                    .at_least(if sempit { 64.0 } else { 92.0 })
+                    .clip(true),
+            )
+            .column(
+                Column::remainder()
+                    .at_least(if sempit { 120.0 } else { 180.0 })
+                    .clip(true),
+            )
+            .column(
+                Column::initial(190.0)
+                    .at_least(if sempit { 72.0 } else { 110.0 })
+                    .clip(true),
+            )
+            .column(
+                Column::initial(64.0)
+                    .at_least(if sempit { 40.0 } else { 56.0 })
+                    .clip(true),
+            )
+            .column(
+                Column::initial(180.0)
+                    .at_least(if sempit { 48.0 } else { 90.0 })
+                    .clip(true),
+            );
 
         if let Some(r_idx) = self.pending_scroll_row.take() {
             tbuilder = tbuilder.scroll_to_row(r_idx, Some(Align::Center));
@@ -1161,8 +1224,8 @@ impl SitasiRsApp {
                             paint_status_dot(ui, rd.status_color, 3.5);
                             ui.add(
                                 Label::new(
-                                    RichText::new(rd.status_label)
-                                        .size(11.0)
+                                    RichText::new(tr(lang, rd.status_label))
+                                        .size(11.5)
                                         .color(pal.text_main),
                                 )
                                 .truncate()

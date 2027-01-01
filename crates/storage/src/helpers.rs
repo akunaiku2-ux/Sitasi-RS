@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
+use rusqlite::{Connection, OptionalExtension, Row, Transaction, params, params_from_iter};
 use serde::{Deserialize, Serialize};
 use sitasirs_core_model::{
     Attachment, Author, AuthorRole, ItemType, MetadataSource, Note, ReadingStatus, Reference,
@@ -136,43 +136,55 @@ pub(crate) fn hydrate_references(
     if refs.is_empty() {
         return Ok(());
     }
+    // Hanya baris milik referensi yang diminta, bukan seluruh tabel authors/tags
+    // (audit A-P2-02). Dipecah per 400 id agar tetap di bawah batas parameter SQLite.
+    let ids: Vec<String> = refs.iter().map(|r| r.id.clone()).collect();
     let mut authors_map: HashMap<String, Vec<Author>> = HashMap::with_capacity(refs.len());
-    {
-        let mut stmt = conn.prepare(
-            "SELECT reference_id, family_name, given_name, suffix, literal_name, is_single_name, role FROM reference_authors ORDER BY position ASC, rowid ASC",
-        )?;
-        let rows = stmt.query_map([], |row| {
-            let lit: Option<String> = row.get(4)?;
-            let single: i64 = row.get(5)?;
-            let role_str: String = row.get(6)?;
-            Ok((
-                row.get::<_, String>(0)?,
-                Author {
-                    family_name: row.get(1)?,
-                    given_name: row.get(2)?,
-                    suffix: row.get(3)?,
-                    literal_name: lit,
-                    is_single_name: single != 0,
-                    role: AuthorRole::from_str_opt(&role_str).unwrap_or_default(),
-                },
-            ))
-        })?;
-        for r in rows {
-            let (ref_id, author) = r?;
-            authors_map.entry(ref_id).or_default().push(author);
-        }
-    }
     let mut tags_map: HashMap<String, Vec<String>> = HashMap::with_capacity(refs.len());
-    {
-        let mut stmt = conn.prepare(
-            "SELECT rt.reference_id, t.name FROM reference_tags rt JOIN tags t ON t.id = rt.tag_id ORDER BY t.name COLLATE NOCASE",
-        )?;
-        let rows = stmt.query_map([], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-        })?;
-        for r in rows {
-            let (ref_id, name) = r?;
-            tags_map.entry(ref_id).or_default().push(name);
+    for chunk in ids.chunks(400) {
+        let placeholders = vec!["?"; chunk.len()].join(",");
+        let authors_sql = format!(
+            "SELECT reference_id, family_name, given_name, suffix, literal_name, is_single_name, role \
+             FROM reference_authors WHERE reference_id IN ({placeholders}) \
+             ORDER BY position ASC, rowid ASC"
+        );
+        {
+            let mut stmt = conn.prepare(&authors_sql)?;
+            let rows = stmt.query_map(params_from_iter(chunk.iter()), |row| {
+                let lit: Option<String> = row.get(4)?;
+                let single: i64 = row.get(5)?;
+                let role_str: String = row.get(6)?;
+                Ok((
+                    row.get::<_, String>(0)?,
+                    Author {
+                        family_name: row.get(1)?,
+                        given_name: row.get(2)?,
+                        suffix: row.get(3)?,
+                        literal_name: lit,
+                        is_single_name: single != 0,
+                        role: AuthorRole::from_str_opt(&role_str).unwrap_or_default(),
+                    },
+                ))
+            })?;
+            for r in rows {
+                let (ref_id, author) = r?;
+                authors_map.entry(ref_id).or_default().push(author);
+            }
+        }
+        let tags_sql = format!(
+            "SELECT rt.reference_id, t.name FROM reference_tags rt \
+             JOIN tags t ON t.id = rt.tag_id WHERE rt.reference_id IN ({placeholders}) \
+             ORDER BY t.name COLLATE NOCASE"
+        );
+        {
+            let mut stmt = conn.prepare(&tags_sql)?;
+            let rows = stmt.query_map(params_from_iter(chunk.iter()), |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })?;
+            for r in rows {
+                let (ref_id, name) = r?;
+                tags_map.entry(ref_id).or_default().push(name);
+            }
         }
     }
     for r in refs.iter_mut() {
@@ -371,6 +383,40 @@ pub(crate) fn tx_refresh_fts(tx: &Transaction<'_>, reference_id: &str) -> Result
     Ok(())
 }
 
+/// Membangun ulang **seluruh** indeks FTS dalam satu perintah set-based.
+///
+/// `tx_refresh_fts` memakai `DELETE ... WHERE reference_id = ?1`; karena `reference_id` adalah
+/// kolom `UNINDEXED`, FTS5 harus memindai seluruh tabel indeks pada setiap panggilan. Saat impor
+/// massal (mis. 10.000 referensi) pola per-baris itu menjadi O(N²): tolok ukur `A-P4-09` mencatat
+/// **185 detik** hanya untuk tahap indeks. Untuk impor, indeks dikosongkan lalu diisi sekali
+/// dengan satu `INSERT ... SELECT` sehingga biayanya linear. Hasil indeks identik dengan
+/// `tx_refresh_fts` per baris (kolom dan ekspresi sama).
+pub(crate) fn tx_rebuild_fts_all(tx: &Transaction<'_>) -> Result<(), StorageError> {
+    tx.execute("DELETE FROM references_fts", [])?;
+    tx.execute(
+        r#"INSERT INTO references_fts (
+            reference_id, title, authors, abstract_text, container_title, doi, citekey, tags, notes, pdf_text
+        )
+        SELECT
+            r.id,
+            r.title,
+            COALESCE((SELECT group_concat(
+                CASE WHEN COALESCE(literal_name, '') <> '' THEN literal_name
+                     ELSE (family_name || ' ' || given_name) END, ' ')
+                FROM reference_authors WHERE reference_id = r.id), ''),
+            r.abstract_text,
+            r.container_title,
+            r.doi,
+            r.citekey,
+            COALESCE((SELECT group_concat(t.name, ' ') FROM reference_tags rt JOIN tags t ON t.id = rt.tag_id WHERE rt.reference_id = r.id), ''),
+            COALESCE((SELECT group_concat(COALESCE(n.content_md, '') || ' ' || COALESCE(n.quoted_text, ''), ' ') FROM notes n WHERE n.reference_id = r.id), ''),
+            COALESCE((SELECT group_concat(pt.text_content, ' ') FROM pdf_texts pt JOIN attachments a ON a.id = pt.attachment_id WHERE a.reference_id = r.id), '')
+        FROM "references" r"#,
+        [],
+    )?;
+    Ok(())
+}
+
 /// Snapshot keadaan referensi + relasi koleksinya untuk mekanisme Undo/Redo.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct UndoEntry {
@@ -382,6 +428,26 @@ pub(crate) struct UndoEntry {
     pub pdf_texts: Vec<(String, String)>,
     #[serde(default)]
     pub notes: Vec<Note>,
+}
+
+/// Angka-angka sidebar dalam satu kali baca agregat (audit `A-P2-01`, `A-P2-13`).
+///
+/// `refresh_sidebar` sebelumnya memanggil `list_references` sekali per koleksi (pola N+1) dan
+/// menelan galat lewat `unwrap_or_default()`, sehingga kerusakan basis data tampil sebagai
+/// "0 referensi". Struktur ini membedakan "kosong" (semua angka 0) dari galat baca (dikembalikan
+/// sebagai `Err`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SidebarCounts {
+    /// Total referensi aktif (tidak di Trash).
+    pub active_total: usize,
+    /// Referensi aktif yang belum masuk koleksi mana pun.
+    pub unfiled: usize,
+    /// Isi Trash.
+    pub trash: usize,
+    /// id koleksi → jumlah referensi aktif yang langsung terkait.
+    pub per_collection: std::collections::BTreeMap<String, usize>,
+    /// id koleksi → jumlah termasuk seluruh subfolder.
+    pub recursive: std::collections::BTreeMap<String, usize>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -466,6 +532,29 @@ pub(crate) fn notes_for_ref_conn(
         })
     })?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+/// Memuat kembali tumpukan undo dari tabel `undo_log` saat basis data dibuka (audit `A-P2-04`).
+///
+/// Sebelumnya riwayat undo hanya hidup di memori sehingga hilang total setelah aplikasi
+/// ditutup, sementara tabelnya tetap menumpuk di disk. Baris yang gagal di-parse dilewati
+/// (satu entri rusak tidak boleh menghalangi pembukaan pustaka), tetapi galat SQL tetap
+/// dipropagasikan agar korupsi nyata tidak tersembunyi.
+pub(crate) fn load_recent_undo_snapshots(
+    conn: &Connection,
+    limit: usize,
+) -> Result<Vec<UndoSnapshot>, StorageError> {
+    let mut stmt = conn.prepare("SELECT snapshot_json FROM undo_log ORDER BY id DESC LIMIT ?1")?;
+    let rows = stmt.query_map(params![limit as i64], |r| r.get::<_, String>(0))?;
+    let mut snaps = Vec::new();
+    for row in rows {
+        let json = row?;
+        if let Ok(snap) = serde_json::from_str::<UndoSnapshot>(&json) {
+            snaps.push(snap);
+        }
+    }
+    snaps.reverse();
+    Ok(snaps)
 }
 
 pub(crate) fn push_undo_entry(conn: &Connection, entry: &UndoSnapshot) -> Result<(), StorageError> {

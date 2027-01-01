@@ -8,7 +8,7 @@ mod import_pdf;
 mod schema;
 
 pub use error::StorageError;
-pub use helpers::{BulkImportSummary, DuplicatePair, ListScope};
+pub use helpers::{BulkImportSummary, DuplicatePair, ListScope, SidebarCounts};
 pub use import_pdf::{
     attachment_disk_path, hex_lower, link_pdf_copy_into_layout, sanitize_pdf_filename_stem,
     sha256_hex,

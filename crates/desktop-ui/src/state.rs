@@ -166,6 +166,31 @@ impl EditForm {
         Self::from_reference(&Reference::default())
     }
 
+    /// Apakah pengguna sudah mengisi sesuatu yang berarti (audit `U-P3-11`).
+    ///
+    /// Dipakai sebelum membuang draf formulir manual tanpa konfirmasi.
+    pub fn terisi(&self) -> bool {
+        [
+            &self.title,
+            &self.authors_text,
+            &self.year_text,
+            &self.container_title,
+            &self.volume,
+            &self.issue,
+            &self.pages,
+            &self.publisher,
+            &self.doi,
+            &self.isbn,
+            &self.url,
+            &self.citekey,
+            &self.tags_text,
+            &self.abstract_text,
+            &self.language,
+        ]
+        .iter()
+        .any(|v| !v.trim().is_empty())
+    }
+
     pub fn from_reference(r: &Reference) -> Self {
         let authors_text = r
             .authors

@@ -98,8 +98,12 @@ pub(crate) fn render_edit_form_fields(
     form_field(ui, tr(lang, "URL"), &mut form.url);
     form_field(ui, tr(lang, "ISBN"), &mut form.isbn);
     form_field(ui, tr(lang, "Citekey"), &mut form.citekey);
-    form_field(ui, "Bahasa (mis. id / en)", &mut form.language);
-    form_field(ui, "Tag (pisahkan dengan koma)", &mut form.tags_text);
+    form_field(ui, tr(lang, "Bahasa (mis. id / en)"), &mut form.language);
+    form_field(
+        ui,
+        tr(lang, "Tag (pisahkan dengan koma)"),
+        &mut form.tags_text,
+    );
 
     form_label(ui, tr(lang, "Abstrak"));
     ui.add(
@@ -196,7 +200,7 @@ impl SitasiRsApp {
             ui.horizontal(|ui| {
                 paint_status_dot(ui, verification_color(&pal, &r), 4.5);
                 let st = if retracted {
-                    "Retraksi"
+                    tr(lang, "Retraksi")
                 } else {
                     tr(lang, verification_status_label(&r))
                 };

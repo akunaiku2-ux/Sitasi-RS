@@ -67,6 +67,8 @@ fn rail_button(
 
     let icon_rect = Rect::from_center_size(rect.center(), Vec2::new(19.0, 19.0));
     paint_icon(ui.painter(), icon_rect, icon, fg);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tooltip));
+    crate::widgets::paint_focus_ring(ui, pal, &resp);
     resp.on_hover_text(tooltip).clicked()
 }
 

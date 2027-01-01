@@ -446,7 +446,8 @@ fn sitasirs_field_code_roundtrips_all_data_and_lock_is_respected() {
             is_locked: false,
         })],
         &[],
-    );
+    )
+    .expect("paket .docx bersih harus terbentuk");
     let bi = inspect_docx_bytes(&blk_bytes, "t.docx").unwrap();
     assert_eq!(bi.fields.len(), 1);
     assert_eq!(bi.fields[0].field_type, WD_FIELD_ADDIN);
@@ -490,4 +491,14 @@ fn file_level_clean_copy_unlinks_zotero_and_mendeley_fields_in_place_copy_only()
         assert!(!xml.contains("fldChar"), "masih ada fldChar di {nm}");
     }
     let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn write_clean_docx_menghasilkan_paket_zip_valid_atau_galat() {
+    // Hasil harus selalu berupa paket zip lengkap yang bisa dibuka ulang (audit A-P0-05):
+    // dulu galat zip ditelan dan fungsi mengembalikan Vec<u8> rusak tanpa tanda apa pun.
+    let bytes = crate::write_clean_docx(&[], &[]).expect("paket kosong tetap valid");
+    let mut ar = zip::ZipArchive::new(std::io::Cursor::new(bytes)).expect("zip terbaca");
+    assert!(ar.by_name("[Content_Types].xml").is_ok());
+    assert!(ar.by_name("word/document.xml").is_ok());
 }

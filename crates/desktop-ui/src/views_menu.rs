@@ -41,6 +41,7 @@ impl SitasiRsApp {
             || self.empty_trash_confirm_open
             || self.about_open
             || self.shortcuts_open
+            || self.palette_open
             || !self.confirm_perm_delete_ids.is_empty()
     }
 
@@ -138,7 +139,7 @@ impl SitasiRsApp {
         } else {
             16.0
         };
-        let title_str = format!("SitasiRS  ·  {}", self.current_nav_title());
+        let title_str = format!("SitasiRS  ·  {}", tr(lang, &self.current_nav_title()));
         let tfont = egui::FontId::proportional(12.5);
         let shown_title = ellipsize_text(
             ui.painter(),
@@ -305,6 +306,22 @@ impl SitasiRsApp {
                 };
                 resp.clone().on_hover_text(close_tip);
             }
+
+            // Tombol kendali jendela juga wajib punya cincin fokus + label pembaca layar
+            // (audit U-P1-06).
+            let label_btn = match idx {
+                0 => tr(lang, "Minimalkan"),
+                1 => {
+                    if is_max {
+                        tr(lang, "Pulihkan ukuran jendela")
+                    } else {
+                        tr(lang, "Maksimalkan")
+                    }
+                }
+                _ => tr(lang, "Keluar dari aplikasi"),
+            };
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label_btn));
+            crate::widgets::paint_focus_ring(ui, &pal, &resp);
 
             if resp.clicked() {
                 match idx {
@@ -1721,6 +1738,43 @@ impl SitasiRsApp {
         });
     }
 
+    /// Strip progres kerja panjang di bawah toolbar (audit `U-P1-04`).
+    ///
+    /// Antrean impor PDF ditampilkan sebagai bilah "n/total" yang dapat dibatalkan; pekerjaan
+    /// tak terukur (lookup/verifikasi massal, sinkronisasi Word) memakai indikator putar.
+    pub(crate) fn ui_progress_strip(&mut self, ui: &mut egui::Ui) {
+        let lang = self.cfg.language;
+        let pal = palette_for(self.cfg.theme);
+        let total_pdf = self.pdf_import_done
+            + self.pdf_import_queue.len()
+            + usize::from(self.pdf_analyze_in_flight);
+        if total_pdf > 0 {
+            let batal = tr(lang, "Batalkan antrean").to_string();
+            let diklik = crate::widgets::progress_row(
+                ui,
+                &pal,
+                self.pdf_import_done,
+                Some(total_pdf),
+                tr(lang, "Impor PDF"),
+                Some(&batal),
+            );
+            if diklik {
+                self.pdf_import_queue.clear();
+                self.pdf_import_done = 0;
+                self.status_message = tr(lang, "Antrean impor PDF dibatalkan.").to_string();
+            }
+        } else if self.worker.pending > 0 {
+            let label = format!(
+                "{} ({})",
+                tr(lang, "Mencari metadata…"),
+                self.worker.pending
+            );
+            crate::widgets::progress_row(ui, &pal, 0, None, &label, None);
+        } else {
+            crate::widgets::progress_row(ui, &pal, 0, None, tr(lang, "Sinkronisasi Word…"), None);
+        }
+    }
+
     pub(crate) fn ui_status_bar(&mut self, ui: &mut egui::Ui) {
         let lang = self.cfg.language;
         let pal = palette_for(self.cfg.theme);
@@ -1739,7 +1793,7 @@ impl SitasiRsApp {
             self.visible_refs.len(),
             self.scope_refs.len(),
             tr(lang, "item"),
-            self.current_nav_title(),
+            tr(lang, &self.current_nav_title()),
             ver_str
         );
         let rfont = egui::FontId::proportional(11.5);
@@ -1748,12 +1802,29 @@ impl SitasiRsApp {
             .layout_no_wrap(right_txt, rfont.clone(), pal.text_secondary);
         let right_w = rg.size().x;
 
-        let status_max_w = (w - right_w - 36.0).max(40.0);
         let sfont = egui::FontId::proportional(11.5);
+        // Status sibuk juga disampaikan sebagai TEKS, bukan hanya warna titik
+        // (WCAG 1.4.1 Use of Color; audit U-P2-13).
+        let mut pesan_x = rect.left() + 17.0;
+        if busy {
+            let bg = ui.painter().layout_no_wrap(
+                tr(lang, "Memproses…").to_string(),
+                sfont.clone(),
+                pal.needs_review,
+            );
+            let lebar = bg.size().x;
+            ui.painter().galley(
+                egui::Pos2::new(pesan_x, cy - bg.size().y * 0.5),
+                bg,
+                pal.needs_review,
+            );
+            pesan_x += lebar + 8.0;
+        }
+        let status_max_w = (rect.right() - right_w - 36.0 - (pesan_x - rect.left())).max(40.0);
         let smsg = ellipsize_text(ui.painter(), &self.status_message, &sfont, status_max_w);
         let sg = ui.painter().layout_no_wrap(smsg, sfont, pal.text_main);
         ui.painter().galley(
-            egui::Pos2::new(rect.left() + 17.0, cy - sg.size().y * 0.5),
+            egui::Pos2::new(pesan_x, cy - sg.size().y * 0.5),
             sg,
             pal.text_main,
         );
@@ -1777,6 +1848,7 @@ impl SitasiRsApp {
         let sc_search = KeyboardShortcut::new(Modifiers::COMMAND, Key::F);
         let sc_search_k = KeyboardShortcut::new(Modifiers::COMMAND, Key::K);
         let sc_settings = KeyboardShortcut::new(Modifiers::COMMAND, Key::Comma);
+        let sc_palette = KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::SHIFT, Key::P);
         let sc_copy_cit = KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::SHIFT, Key::C);
         let sc_undo = KeyboardShortcut::new(Modifiers::COMMAND, Key::Z);
         let sc_redo = KeyboardShortcut::new(Modifiers::COMMAND, Key::Y);
@@ -1788,6 +1860,9 @@ impl SitasiRsApp {
         if consume(sc_settings) && !self.picker_open {
             self.open_settings_modal();
         }
+        if consume(sc_palette) && !self.any_modal_open() {
+            self.open_command_palette();
+        }
         if !self.any_modal_open() {
             if consume(sc_quick_add) || consume(sc_quick_add_n) {
                 self.open_quick_add_modal(None);
@@ -1798,7 +1873,9 @@ impl SitasiRsApp {
             if consume(sc_copy_cit) {
                 self.copy_citation_to_clipboard(ctx);
             }
-            if !ctx.text_edit_focused() {
+            // Jangan mencuri panah atas/bawah saat kolom teks difokuskan atau dialog terbuka
+            // agar satu ketukan tidak memicu dua aksi (audit U-P2-07).
+            if !ctx.text_edit_focused() && !self.any_modal_open() {
                 if consume(sc_undo) {
                     self.undo_action();
                 }
@@ -1808,14 +1885,32 @@ impl SitasiRsApp {
                 if ctx.input(|i| i.key_pressed(Key::F5)) {
                     self.refresh_library_view();
                 }
-                if ctx.input(|i| i.key_pressed(Key::ArrowDown)) {
+                // `consume_key` memastikan menu/popup yang sudah menangani panah lebih dulu
+                // (mis. navigasi menu) tidak memicu langkah seleksi kedua (audit U-P2-07).
+                let panah_bawah = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowDown));
+                let panah_atas = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowUp));
+                if panah_bawah {
                     self.step_selection(ctx, 1);
-                } else if ctx.input(|i| i.key_pressed(Key::ArrowUp)) {
+                } else if panah_atas {
                     self.step_selection(ctx, -1);
                 }
                 if ctx.input(|i| i.key_pressed(Key::Enter)) && self.selected_ref.is_some() {
                     self.show_right_panel = true;
                     self.right_tab = RightTab::Details;
+                }
+                // Pintasan tab panel kanan (audit U-P3-08): Ctrl+1/2/3.
+                for (kunci, tab) in [
+                    (Key::Num1, RightTab::Details),
+                    (Key::Num2, RightTab::Preview),
+                    (Key::Num3, RightTab::Notes),
+                ] {
+                    if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, kunci)) {
+                        self.show_right_panel = true;
+                        self.right_tab = tab;
+                        self.status_message =
+                            crate::i18n::tr(self.cfg.language, "Tab panel kanan:").to_string();
+                        self.status_message_at = std::time::Instant::now();
+                    }
                 }
                 if ctx.input(|i| i.key_pressed(Key::Delete)) {
                     let ids = self.action_ids();
@@ -1835,6 +1930,18 @@ impl SitasiRsApp {
             self.request_quit(ctx);
         }
 
+        // U-P2-09: zoom teks antarmuka (Ctrl+Shift+= / Ctrl+Shift+- / Ctrl+Shift+0).
+        let zoom_mod = Modifiers::COMMAND | Modifiers::SHIFT;
+        if ctx.input_mut(|i| {
+            i.consume_key(zoom_mod, Key::Plus) || i.consume_key(zoom_mod, Key::Equals)
+        }) {
+            self.adjust_ui_zoom(ctx, 0.1);
+        } else if ctx.input_mut(|i| i.consume_key(zoom_mod, Key::Minus)) {
+            self.adjust_ui_zoom(ctx, -0.1);
+        } else if ctx.input_mut(|i| i.consume_key(zoom_mod, Key::Num0)) {
+            self.reset_ui_zoom(ctx);
+        }
+
         if ctx.input(|i| i.key_pressed(Key::Escape)) {
             if !self.confirm_perm_delete_ids.is_empty() {
                 self.confirm_perm_delete_ids.clear();
@@ -1848,6 +1955,8 @@ impl SitasiRsApp {
                 self.new_collection_dialog_open = false;
             } else if self.smart_folder_dialog_open {
                 self.smart_folder_dialog_open = false;
+            } else if self.palette_open {
+                self.palette_open = false;
             } else if self.shortcuts_open {
                 self.shortcuts_open = false;
             } else if self.about_open {
