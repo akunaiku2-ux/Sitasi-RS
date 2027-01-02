@@ -36,7 +36,7 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <text class="mono" x="492" y="52" font-size="14.5" fill="#4A6B8E" fill-opacity="0.9" letter-spacing="1.2" text-anchor="end">05</text>
 <text x="28" y="90" font-size="30" font-weight="700" fill="#2F3634" letter-spacing="-0.8">Satu folder, pindah bareng</text>
 <text x="28" y="118" font-size="16.5" fill="#2F3634" fill-opacity="0.76">Pustaka, PDF, pengaturan, catatan pemeriksaan,</text>
-<text x="28" y="142" font-size="16.5" fill="#2F3634" fill-opacity="0.76">semuanya numpang di folder yang sama.</text>
+<text x="28" y="142" font-size="16.5" fill="#2F3634" fill-opacity="0.76">semuanya dikumpulin di folder yang sama.</text>
 <rect x="28" y="170" width="464" height="46" rx="14" fill="#FFFFFF" stroke="#E4DCD2" stroke-width="1.5"/>
 <g class="tabglow" style="animation-delay:-0s">
 <rect x="29.5" y="171.5" width="461" height="43" rx="13" fill="#35695B" opacity="0.1"/>
@@ -120,5 +120,5 @@ text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 <g transform="translate(448 698) scale(0.76)" opacity="0.95" stroke="#875D21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.4" width="14.8" height="10.6" rx="2.6"/><path d="M8.2 10.4 V7.4 a3.8 3.8 0 0 1 7.6 0 V8.4"/><path d="M12 14.2 V17.2"/></g>
 <text x="76" y="713" font-size="15" fill="#2F3634" fill-opacity="0.82">instance.lock jaga satu instans</text>
 <path d="M28 771 H492" stroke="#E4DCD2" stroke-width="1.4" stroke-linecap="round" stroke-opacity="0.9"/>
-<text x="28" y="795" font-size="15.5" fill="#2F3634" fill-opacity="0.78">Di Unix, config.toml dan lock dikunci 0600.</text>
+<text x="28" y="795" font-size="15.5" fill="#2F3634" fill-opacity="0.78">Di Unix, config.toml dan lock dibikin 0600.</text>
 <text x="28" y="817" font-size="15.5" fill="#2F3634" fill-opacity="0.78">Kunci API ditulis dpapi lalu hex.</text></svg>
