@@ -3,7 +3,7 @@ name: repo-readme
 description: "Wajib dievaluasi setiap agen SELESAI mengerjakan tugas/PR di SitasiRS. Menentukan apakah README.md (dan diagram .github/assets/*.svg bila arsitektur berubah) harus diperbarui pada commit/PR yang sama, atau dilewati dengan alasan README: N/A. Gunakan sebelum menutup tugas apa pun di repo ini."
 license: MIT
 metadata:
-  version: "2.5"
+  version: "2.6"
   repository: "akunaiku2-ux/Sitasi-RS"
 ---
 
@@ -23,9 +23,12 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
 
 ## Sidik jari identitas repo ini (terkunci, jangan diganti gaya lain)
 
-- **Layout Archetype (v2.5):** A. Ngajak ngobrol. README dibuka seperti orang nyapa kawannya di
-  kedai, bukan dengan perkenalan produk. Kalimat pertama harus berupa ajakan atau sapaan, contohnya
-  `Woi cok, cak lah ko tengok ni.`, lalu masuk ke keluhan yang sama-sama pernah dialami pembaca.
+- **Layout Archetype (v2.6):** A. Ngajak ngobrol. README dibuka seperti orang nyapa kawannya di
+  kedai, bukan dengan perkenalan produk. Kalimat pertama harus berupa ajakan atau sapaan, dan yang
+  paling dianjurkan persis gaya ini: `Woi bujang, cak lah ko tengok ini.` Setelah itu langsung
+  masuk ke keluhan yang sama-sama pernah dialami pembaca. Dilarang membuka dengan `SitasiRS` sebagai
+  subjek, dilarang membuka dengan kalimat yang menjelaskan isi aplikasi, dan dilarang membuka dengan
+  data teknis. Urutan yang benar: sapaan, keluhan, pengalaman pribadi singkat, baru cara pakenya.
   Dilarang memulai README dengan memperkenalkan aplikasinya, dilarang menyebut nama aplikasi di
   kalimat pembuka, dan dilarang menulis paragraf bernada promosi seperti `SitasiRS adalah solusi
   untuk...` atau `SitasiRS hadir untuk membantu...`. Nama aplikasi baru boleh muncul setelah
@@ -86,6 +89,17 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
 - **Voice Persona (v2.4):** kawan ngobrol Medan yang blak-blakan, tengil, dan santai, tapi paham
   isi repo. Blak-blakan 0.5 / tengil 0.3 / santai 0.2. Kalimatnya diucapkan, bukan ditulis. Yang
   penting, pola kalimatnya juga lisan, bukan cuma kosakatanya.
+
+  **Tabel juga diobrolin (v2.6).** Isi sel tabel bukan cuma fakta, nada bicaranya juga lisan. Kolom
+  kiri tetap boleh singkat, tapi kolom kanan ditulis seperti orang ngomong, contohnya `Nulisnya
+  atomik, lewat berkas .tmp baru rename` atau `Dibikin sendiri di sampingnya, soalnya
+  PORTABLE_MODE.txt aktif`. Yang tidak boleh berubah di dalam tabel hanya angka, nama perintah, nama
+  berkas, nama field, dan status. Judul kolom juga lisan, misalnya `Bisa apa` dan `Sampai mana`.
+  Jangan biarkan tabel terasa seperti dokumentasi resmi di tengah README yang ngobrol.
+
+  **Boleh sebut pengalaman pribadi (v2.6).** Penulis boleh ngaku pernah kena masalahnya sendiri,
+  misalnya `Awak pun pernah gitu, makanya awak bikin ini`. Ini yang bikin nadanya jadi obrolan, bukan
+  brosur. Tapi jangan sampai jadi promosi: cukup akui masalahnya, jangan muji aplikasinya sendiri.
 
   **Dilarang promosi (v2.5, mutlak).** Prosa tidak boleh menjual. Tidak ada pujian ke diri sendiri,
   tidak ada `solusi`, `membantu`, `memudahkan`, `canggih`, `praktis`, `modern`, `powerful`, tidak ada
@@ -162,11 +176,11 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
   Batasnya lima sampai delapan penanda dalam satu berkas. Lebih dari itu jadi kostum. Dan jangan
   pakai satu ungkapan di tiga bagian berbeda, karena itulah yang bikin bacanya putar-putar.
 
-  **Sapaan jangan dipaksa (v2.4, koreksi).** Versi 2.3 kebablasan memakai `awak` sampai bunyinya
-  aneh. `awak` itu sah tapi jarang dipakai orang Medan waktu ngobrol cepat, dan kalau dipaksa di
-  tiap kalimat hasilnya jadi kaku. Porsi yang wajar: hampir semua kalimat tanpa subjek, sisanya
-  `ko` atau `kau` waktu menyuruh atau menegur, `kelen` waktu menyapa rame-rame, dan `ku-` atau
-  `-ku` waktu bercerita. `awak` boleh muncul sesekali, jangan lebih dari sekali dalam satu berkas.
+  **Sapaan jangan dipaksa (v2.6).** `ko` untuk yang diajak ngobrol, `kelen` untuk rame-rame,
+  `ku-` atau `-ku` untuk cerita diri, `awak` boleh muncul dua sampai empat kali dalam satu berkas
+  dan paling wajar dipakai di bagian pembuka waktu ngaku pernah kena masalahnya. Yang dilarang itu
+  memaksanya di tiap kalimat, bukan memakainya. Sebagian besar kalimat tetap tanpa subjek, seperti
+  orang ngobrol cepat.
 
   **Pilihan kata harus bervariasi.** Jangan mengulang satu kata kunci di lebih dari dua paragraf.
   Kalau `sitasi` sudah dipakai, giliran `referensi`, `rujukan`, `daftar pustaka`. Kalau `ribet`
@@ -449,7 +463,9 @@ benda nyata di repo ini, kalimat itu gugur.
 
 ### DO / DON'T suara repo ini
 
-- DO: `Woi cok, cak lah ko tengok ni.` (kalimat pertama README, ajakan, bukan perkenalan produk)
+- DO: `Woi bujang, cak lah ko tengok ini.` (kalimat pertama README, ajakan, bukan perkenalan produk)
+- DO: `Ni lah yang awak pakek buat ngurus sitasi.` (kalimat kedua, langsung ke barangnya)
+- DO: `Awak pun pernah gitu. Makanya awak bikin ini, terus awak pakek sendiri.` (ngaku pernah kena, bukan muji diri)
 - DON'T: `SitasiRS adalah aplikasi manajemen referensi yang membantu kamu menyusun sitasi dengan mudah.` (promosi, perkenalan produk, `kamu`)
 - DO: `Kalo nulis skripsi, yang bikin palak itu bukan kalimatnya. Sitasi disuruh ganti gaya. Daftar pustaka disuruh urut ulang. Terus tiba-tiba ada satu jurnal yang udah lupa kapan terakhir dibaca. Nah, itu.`
 - DO: `Dicek satu-satu? Litak, ko.` (satu kata berdiri sendiri, sapaan `ko` di ujung, godaan situasi yang semua orang kenal)
