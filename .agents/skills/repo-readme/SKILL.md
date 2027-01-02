@@ -3,7 +3,7 @@ name: repo-readme
 description: "Wajib dievaluasi setiap agen SELESAI mengerjakan tugas/PR di SitasiRS. Menentukan apakah README.md (dan diagram .github/assets/*.svg bila arsitektur berubah) harus diperbarui pada commit/PR yang sama, atau dilewati dengan alasan README: N/A. Gunakan sebelum menutup tugas apa pun di repo ini."
 license: MIT
 metadata:
-  version: "2.3"
+  version: "2.6"
   repository: "akunaiku2-ux/Sitasi-RS"
 ---
 
@@ -23,9 +23,19 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
 
 ## Sidik jari identitas repo ini (terkunci, jangan diganti gaya lain)
 
-- **Layout Archetype:** A. Tongkrongan. Pembuka pendek yang ngobrol langsung ke pembaca, lead-in
-  satu baris yang masih kebaca blak-blakan di atas tabel teknis yang tajam, spesifikasi tetap dingin
-  dan faktual. Bahasanya Medan, bukan surat cinta dan bukan bahasa makalah.
+- **Layout Archetype (v2.6):** A. Ngajak ngobrol. README dibuka seperti orang nyapa kawannya di
+  kedai, bukan dengan perkenalan produk. Kalimat pertama harus berupa ajakan atau sapaan, dan yang
+  paling dianjurkan persis gaya ini: `Woi bujang, cak lah ko tengok ini.` Setelah itu langsung
+  masuk ke keluhan yang sama-sama pernah dialami pembaca. Dilarang membuka dengan `SitasiRS` sebagai
+  subjek, dilarang membuka dengan kalimat yang menjelaskan isi aplikasi, dan dilarang membuka dengan
+  data teknis. Urutan yang benar: sapaan, keluhan, pengalaman pribadi singkat, baru cara pakenya.
+  Dilarang memulai README dengan memperkenalkan aplikasinya, dilarang menyebut nama aplikasi di
+  kalimat pembuka, dan dilarang menulis paragraf bernada promosi seperti `SitasiRS adalah solusi
+  untuk...` atau `SitasiRS hadir untuk membantu...`. Nama aplikasi baru boleh muncul setelah
+  obrolannya jalan. Judul bagian juga ditulis lisan, bukan lisan-teknis: `Gimana cara kerjanya`,
+  `Yang bisa dipake`, `Angkanya ini`, `Yang belum beres`, `Cara pakenya`, `Mau bangun sendiri`,
+  `Lisensinya`. Kalau judul bagian diganti, TOC di atas wajib ikut disinkronkan supaya jangkar
+  `#heading` tetap hidup. Fakta rinci tetap di tabel, prosa cuma jadi obrolannya.
 - **SVG Visual Motif (v2.0):** garis folio (ruling notebook), pita pembatas buku (bookmark ribbon),
   kurung field sitasi `ADDIN CSL_CITATION` yang bernapas, dan kini lima keluarga pastel. Setiap aset
   punya komposisi dan kosakata gerak sendiri, tidak ada dua aset yang berbagi kerangka. Motif itu
@@ -76,9 +86,43 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
   pusat `0,50` paling tinggi, dan opasitas puncak turun dari `0,8` ke `0,5` supaya tidak terlihat
   seperti coretan kuas di balik tulisan. Gradien hanya boleh muncul sebagai pendar radial itu dan
   sebagai sapuan linear satu keluarga untuk pita pembatas.
-- **Voice Persona (v2.3):** kawan ngobrol Medan yang blak-blakan, tengil, dan santai, tapi paham
+- **Voice Persona (v2.4):** kawan ngobrol Medan yang blak-blakan, tengil, dan santai, tapi paham
   isi repo. Blak-blakan 0.5 / tengil 0.3 / santai 0.2. Kalimatnya diucapkan, bukan ditulis. Yang
   penting, pola kalimatnya juga lisan, bukan cuma kosakatanya.
+
+  **Tabel juga diobrolin (v2.6).** Isi sel tabel bukan cuma fakta, nada bicaranya juga lisan. Kolom
+  kiri tetap boleh singkat, tapi kolom kanan ditulis seperti orang ngomong, contohnya `Nulisnya
+  atomik, lewat berkas .tmp baru rename` atau `Dibikin sendiri di sampingnya, soalnya
+  PORTABLE_MODE.txt aktif`. Yang tidak boleh berubah di dalam tabel hanya angka, nama perintah, nama
+  berkas, nama field, dan status. Judul kolom juga lisan, misalnya `Bisa apa` dan `Sampai mana`.
+  Jangan biarkan tabel terasa seperti dokumentasi resmi di tengah README yang ngobrol.
+
+  **Boleh sebut pengalaman pribadi (v2.6).** Penulis boleh ngaku pernah kena masalahnya sendiri,
+  misalnya `Awak pun pernah gitu, makanya awak bikin ini`. Ini yang bikin nadanya jadi obrolan, bukan
+  brosur. Tapi jangan sampai jadi promosi: cukup akui masalahnya, jangan muji aplikasinya sendiri.
+
+  **Dilarang promosi (v2.5, mutlak).** Prosa tidak boleh menjual. Tidak ada pujian ke diri sendiri,
+  tidak ada `solusi`, `membantu`, `memudahkan`, `canggih`, `praktis`, `modern`, `powerful`, tidak ada
+  perkenalan fitur yang berbunyi seperti brosur. Kalau sebuah kalimat bisa dipindah ke halaman
+  penjualan tanpa ada yang aneh, kalimat itu salah. Yang benar adalah ngobrol: sebut masalahnya,
+  sebut apa yang aplikasi ini lakukan soal masalah itu, lalu berhenti. Sapaan `ko` dan `kau` dipakai
+  selang-seling. `awak` maksimal sekali dalam satu berkas, dan hanya di kalimat yang memang
+  bercerita tentang diri.
+
+  **Jangan jadi buku manual (v2.4, mutlak).** Ini kesalahan yang paling sering lolos. Menjelaskan
+  isi aplikasi dengan rapi justru bikin nadanya balik formal, walaupun kosakatanya sudah Medan.
+  Aturannya: prosa tidak boleh mendaftar fitur, tidak boleh menjelaskan cara kerja komponen satu
+  per satu, tidak boleh mendefinisikan istilah, dan tidak boleh menyimpulkan ulang isi kalimat
+  sebelumnya. Obrolan yang benar itu bilang barangnya buat apa, buat siapa, dan enaknya gimana,
+  lalu berhenti. Rincian crate, tabel, flag, dan angka tetap di tabel dan di blok kode, bukan
+  diramu jadi paragraf. Kalau sebuah paragraf bisa dipindah ke tabel tanpa kehilangan apa pun,
+  paragraf itu harusnya bukan prosa.
+
+  **Cara ngobrolnya, bukan cara nerangin (v2.4).** Bandingkan. Nerangin: `SitasiRS menyediakan
+  antarmuka desktop dengan tema Terang, Gelap, dan Kertas Sepia`. Ngobrol: `Temanya ada tiga, ada
+  yang gelap buat begadang.` Nerangin: `Aplikasi menyimpan data secara lokal dalam basis data
+  SQLite`. Ngobrol: `Datanya di laptop sendiri, nggak ada yang ngumpulin.` Kalimat obrolan selalu
+  punya orang di dalamnya, entah pembacanya atau yang ngomong, dan hampir selalu lebih pendek.
 
   **Larangan lapis sastra (v2.3, mutlak).** Prosa README dan `<text>` SVG wajib bersih dari:
   `puitis`, `kesastraan`, `majas`, `metafora indah`, `simile` atau perumpamaan apa pun, `personifikasi`,
@@ -103,17 +147,28 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
   (`kau`, `kelen`), dan `kita` boleh untuk mengajak. Pembaca diperlakukan seperti kawan yang duduk
   di sebelah, satu lawan satu, bukan seperti pembaca laporan.
 
-  **Kamus rujukan.** Bentuk baku: `gak` bukan `tidak`, `udah` bukan `sudah`, `aja` bukan `saja`,
-  `emang` bukan `memang`, `gitu` bukan `begitu`, `kek` bukan `seperti`, `kali` untuk penguat
-  (padanan `banget`), `cak` untuk `coba`, `tengok` untuk `lihat`, `cakap` untuk `ngomong`, `kekmana`
-  dan `cemana` untuk `bagaimana`, `mo` untuk `mau`, `kelen` untuk `kalian`, `kedan` untuk `teman`,
-  `litak` untuk `lelah`, `hajab` untuk `kacau`, `gerah` untuk `kesal`, `palak` untuk `sebel`,
-  `sor` untuk `suka`, `angek` untuk `iri`, `getek` untuk `genit`, `mentiko` untuk `banyak tingkah`,
-  `celit` untuk `pelit`, `recok` untuk `berisik`, `semak` untuk `berantakan`, `pacak` untuk `bisa`
-  atau `mampu`, `kede` untuk `warung`, `pajak` untuk `pasar`, `kereta` untuk `motor`, dan `kocik`,
-  `sikit`, `pala` sebagai pengecil rasa (`gak pala susah`).
+  **Kamus rujukan.** Bentuk baku: `gak` dan `nggak` untuk `tidak`, `gausa` untuk `gak usah`, `udah`
+  untuk `sudah`, `aja` untuk `saja`, `emang` untuk `memang`, `gitu` untuk `begitu`, `kek` untuk
+  `seperti` dan `kayak`, `pala` untuk `terlalu` (`gak pala susah`, `jan pala formal`), `kali` untuk
+  penguat (padanan `banget`), `cak` untuk `coba`, `tengok` untuk `lihat`, `cakap` untuk `ngomong`,
+  `kekmana` dan `cemana` untuk `bagaimana`, `mo` untuk `mau`, `kelen` untuk `kalian`, `kedan` untuk
+  `teman`, `litak` untuk `lelah`, `hajab` untuk `kacau`, `gerah` untuk `kesal`, `palak` untuk
+  `sebel`, `sor` untuk `suka`, `angek` untuk `iri`, `getek` untuk `genit`, `mentiko` untuk `banyak
+  tingkah`, `celit` untuk `pelit`, `recok` untuk `berisik`, `semak` untuk `berantakan`, `pacak`
+  untuk `bisa` atau `mampu`, `kede` untuk `warung`, `pajak` untuk `pasar`, `kereta` untuk `motor`,
+  dan `kocik`, `sikit` sebagai pengecil.
   Partikel yang biasa nempel di akhir: `lah`, `bah`, `kok`, `ye`, `pulak` (sedikit protes), `dulu`
-  (perintah), `-nya` yang lisan (`tunggunya`, `mananya`).
+  (perintah), `-nya` yang lisan (`tunggunya`, `mananya`). Sapaan yang paling sering dipakai orang
+  Medan justru `ko`, bukan `kau`, jadi `ko` dan `kau` dua-duanya sah dan jangan diulang terus salah
+  satu. Untuk orang pertama, pakai bentuk singkat yang nempel di kata kerja, yaitu awalan `ku-`
+  (`kubilang`, `kulihat`) atau akhiran `-ku` (`catatanku`), karena itu yang keluar kalau orang Medan
+  ngomong cepat.
+
+  **Struktur kalimat jangan rapi-rapi (v2.4).** Jangan menyusun tiga frasa sejajar dengan panjang
+  mirip, jangan memakai pola `X, Y, dan Z` sebagai penjelas, dan jangan mengulang kerangka kalimat
+  yang sama dua kali berurutan. Kalimat boleh rontok, boleh gantung, boleh balik, boleh ada kata
+  yang sebenarnya bisa dibuang. Cukup satu ide per kalimat, habis itu titik. Kalau ada yang mau
+  ditambah, mulai kalimat baru dengan `terus`, `soalnya`, `makanya`, `jadi`, atau `tapi`.
 
   **Ungkapan stok yang boleh dipakai, jangan semua sekaligus.** `aman lah`, `bujang lah`, `sikik
   aaaa`, `cemana`, `iyalah weh`, `tak usah ribet`, `gak usah`, `gas lah`, `sikat`, `selow`, `bentar
@@ -121,10 +176,11 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
   Batasnya lima sampai delapan penanda dalam satu berkas. Lebih dari itu jadi kostum. Dan jangan
   pakai satu ungkapan di tiga bagian berbeda, karena itulah yang bikin bacanya putar-putar.
 
-  **Sapaan jangan dipaksa.** `kau` dan `awak` gak harus muncul di tiap kalimat. Gunakan `kau` saat
-  memang sedang menegur atau menyuruh, `kelen` saat menyapa rame-rame, `awak` saat sedang bercerita
-  tentang diri, dan biarkan sisanya kalimat tanpa subjek seperti orang ngobrol (`Gak ada akun.`,
-  `Tekan Alt+M, cari, Enter.`). Kalimat tanpa subjek itu justru yang bikin nadanya lisan.
+  **Sapaan jangan dipaksa (v2.6).** `ko` untuk yang diajak ngobrol, `kelen` untuk rame-rame,
+  `ku-` atau `-ku` untuk cerita diri, `awak` boleh muncul dua sampai empat kali dalam satu berkas
+  dan paling wajar dipakai di bagian pembuka waktu ngaku pernah kena masalahnya. Yang dilarang itu
+  memaksanya di tiap kalimat, bukan memakainya. Sebagian besar kalimat tetap tanpa subjek, seperti
+  orang ngobrol cepat.
 
   **Pilihan kata harus bervariasi.** Jangan mengulang satu kata kunci di lebih dari dua paragraf.
   Kalau `sitasi` sudah dipakai, giliran `referensi`, `rujukan`, `daftar pustaka`. Kalau `ribet`
@@ -136,15 +192,14 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
 1. **Kata ganti `aku` dilarang**, dalam bentuk apa pun, di prosa README maupun di dalam `<text>` SVG.
    Pola terlarang `(?<![\w-])(aku|akulah|akupun|diriku)(?![\w-])` harus berjumlah nol, tanpa
    pengecualian, termasuk di dalam kutipan dan tabel. Aturan ini sejak v2.2 sengaja dibiarkan sempit
-   supaya tidak menangkap kata biasa seperti `pengakuan` atau `makmur`. Sejak v2.3 orang pertama
-   yang benar-benar dipakai adalah `awak`, dan akhiran `-ku` (`catatanku`, `keretaku`, `punyaku`)
-   juga boleh karena itu bunyi lisan Medan.
-2. **Sapaan resmi repo ini `kau`, `kelen`, `awak`, dan `kita`.** `kamu` sudah tidak dipakai lagi dan
-   harus berjumlah nol di README maupun di `<text>` SVG. `kelen` untuk sapaan jamak atau akrab, `kau`
-   untuk satu orang, `awak` untuk diri sendiri, `kita` untuk mengajak. Sapaan ini opsional, jangan
-   dipaksa masuk ke tiap kalimat. Identitas teknis, nama crate, flag CLI, nama field Word, dan
-   perintah tidak diterjemahkan.
-   Sejak v2.3 pola kalimat juga wajib lisan, lihat larangan prosa kaku di butir 8.
+   supaya tidak menangkap kata biasa seperti `pengakuan` atau `makmur`. Sejak v2.4 orang pertama
+   ditulis dengan awalan `ku-` (`kubilang`, `kulihat`) atau akhiran `-ku` (`catatanku`, `punyaku`),
+   dan `awak` boleh sesekali. Bentuk `aku` tetap nol, karena itu bukan bunyi Medan waktu ngobrol.
+2. **Sapaan resmi repo ini `ko`, `kau`, `kelen`, dan `kita`.** `kamu` sudah tidak dipakai lagi dan
+   harus berjumlah nol di README maupun di `<text>` SVG. `ko` dan `kau` untuk satu orang, `kelen`
+   untuk sapaan jamak atau akrab, `kita` untuk mengajak. Ketiganya opsional, jangan dipaksa masuk ke
+   tiap kalimat. Identitas teknis, nama crate, flag CLI, nama field Word, dan perintah tidak
+   diterjemahkan. Sejak v2.4 pola kalimat juga wajib lisan, lihat butir 8 dan 9.
 3. **Titik dua dilarang di prosa.** Berlaku untuk judul, paragraf, butir daftar, alert `> [!NOTE]`,
    caption, dan teks di dalam SVG. Yang dikecualikan hanya bagian mesin, yaitu URL, blok kode,
    YAML, izin berkas (`0600`, `dpapi:<hex>`), serta atribut CSS/XML.
@@ -159,11 +214,15 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
 7. **Nol em dash dan nol kontras formulaic.** Kontras `bukan X, melainkan Y` maupun `bukan X, tapi Y`
    yang dipakai berulang dilarang. Satu kontras blak-blakan sesekali boleh, selama yang dibandingkan
    benda nyata di repo ini.
-8. **Nol lapis sastra dan nol pola baku.** Prosa tidak boleh berbunyi seperti puisi, cerita, atau
+8. **Nol gaya buku manual.** Prosa tidak boleh menjelaskan isi aplikasi fitur demi fitur, tidak
+   boleh mendefinisikan istilah, dan tidak boleh menyimpulkan ulang kalimat sebelumnya. Kalau isi
+   prosa bisa dipindah ke tabel tanpa kehilangan arti, berarti itu bukan prosa. Rinciannya ada di
+   Voice Persona v2.4 di atas.
+9. **Nol lapis sastra dan nol pola baku.** Prosa tidak boleh berbunyi seperti puisi, cerita, atau
    caption galau, dan tidak boleh memakai kerangka kalimat laporan. Rincian larangan dan cara
    menulis yang benar ada di Voice Persona v2.3 di atas. Ini pemeriksaan keras saat review, bukan
    saran.
-9. **Nol klaim tanpa bukti.** Angka, status `implemented`, dan tautan run CI harus bisa diperiksa.
+10. **Nol klaim tanpa bukti.** Angka, status `implemented`, dan tautan run CI harus bisa diperiksa.
    Status yang hanya lolos mock tetap ditulis `needs-manual-uat` dan tidak pernah dinaikkan.
 
 ### Kontrak gerak untuk aset SVG
@@ -404,16 +463,23 @@ benda nyata di repo ini, kalimat itu gugur.
 
 ### DO / DON'T suara repo ini
 
-- DO: "Semua catatan tinggal di `data/`, sebelah `SitasiRS.exe`. Isinya SQLite, jalannya di laptop sendiri. Gak ada akun, gak ada server, gak ada yang ngumpulin data."
-- DO: "Dicek satu-satu? Litak." (satu kata berdiri sendiri, godaan situasi yang semua orang kenal)
-- DO: "Mau ganti gaya dari APA ke IEEE? Sekali klik."
-- DO: "Satu thread nyimpen satu-satu. Jendela gak ngadat." (fakta worker tunggal, kalimat dipecah)
-- DON'T: "Jam sebelas lewat, draf masih separuh jalan. Kursor berkedip seenaknya di ujung kalimat yang menggantung, nunggu orang yang mulai lupa sumbernya sendiri." (lapis sastra: suasana malam, kursor berkedip, kalimat menggantung)
-- DON'T: "Field itu masih setia menunggu di amplopnya, seperti surat kecil yang terlipat rapi." (simile, dan sudah dilarang sejak v2.2)
-- DON'T: "Selanjutnya, perlu dicatat bahwa SitasiRS merupakan sebuah solusi pengelolaan referensi yang mana hal ini memungkinkan kamu untuk..." (kalke birokratis, pola baku, dan masih memakai `kamu`)
-- DON'T: "SitasiRS nih gengs, auto gacor parah buat skripsi kamu, dijamin anti begal plagiat!!" (gaul tempelan, klise, `kamu`)
-- DON'T: "Dasar penulis malas, pantas saja sitasinya kacau." (menyerang pribadi, melanggar batas tengil)
-- DON'T: memakai `kau` di tiap kalimat sampai bunyinya seperti orang mengomel, atau mengulang `ribet`, `kelar`, `sitasi` di semua paragraf. Variasi kata itu wajib.
+- DO: `Woi bujang, cak lah ko tengok ini.` (kalimat pertama README, ajakan, bukan perkenalan produk)
+- DO: `Ni lah yang awak pakek buat ngurus sitasi.` (kalimat kedua, langsung ke barangnya)
+- DO: `Awak pun pernah gitu. Makanya awak bikin ini, terus awak pakek sendiri.` (ngaku pernah kena, bukan muji diri)
+- DON'T: `SitasiRS adalah aplikasi manajemen referensi yang membantu kamu menyusun sitasi dengan mudah.` (promosi, perkenalan produk, `kamu`)
+- DO: `Kalo nulis skripsi, yang bikin palak itu bukan kalimatnya. Sitasi disuruh ganti gaya. Daftar pustaka disuruh urut ulang. Terus tiba-tiba ada satu jurnal yang udah lupa kapan terakhir dibaca. Nah, itu.`
+- DO: `Dicek satu-satu? Litak, ko.` (satu kata berdiri sendiri, sapaan `ko` di ujung, godaan situasi yang semua orang kenal)
+- DO: `Pakeknya gausa ribet-ribet. Buka Word, tekan Alt+M, cari referensinya, Enter.`
+- DO: `Semua catatannya nongkrong di data/, sebelah SitasiRS.exe. Isinya SQLite. Jalannya di laptop sendiri.`
+- DO: `Kalau mau ganti gaya dari APA ke IEEE? Sekali klik, beres.`
+- DON'T: `SitasiRS menyediakan antarmuka desktop dengan tema Terang, Gelap, dan Kertas Sepia.` (gaya buku manual, walaupun katanya benar)
+- DON'T: `Aplikasi menggunakan basis data SQLite dengan indeks FTS5 untuk mempercepat pencarian.` (gaya buku manual, dan istilahnya membosankan)
+- DON'T: `Jam sebelas lewat, draf masih separuh jalan. Kursor berkedip seenaknya di ujung kalimat yang menggantung.` (lapis sastra)
+- DON'T: `Field itu masih setia menunggu di amplopnya, seperti surat kecil yang terlipat rapi.` (simile)
+- DON'T: `Selanjutnya, perlu dicatat bahwa SitasiRS merupakan sebuah solusi pengelolaan referensi yang mana hal ini memungkinkan kamu untuk...` (kalke birokratis, pola baku, `kamu`)
+- DON'T: `SitasiRS nih gengs, auto gacor parah buat skripsi kamu, dijamin anti begal plagiat!!` (gaul tempelan, klise, `kamu`)
+- DON'T: `Dasar penulis malas, pantas saja sitasinya kacau.` (menyerang pribadi, melanggar batas tengil)
+- DON'T: memakai `kau` atau `ko` di tiap kalimat sampai bunyinya seperti orang mengomel, atau mengulang `ribet`, `kelar`, `sitasi` di semua paragraf. Variasi kata itu wajib.
 
 ## Fakta yang dijadikan bahan lelucon (bukan metafora)
 
