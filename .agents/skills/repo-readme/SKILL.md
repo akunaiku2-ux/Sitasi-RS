@@ -3,7 +3,7 @@ name: repo-readme
 description: "Wajib dievaluasi setiap agen SELESAI mengerjakan tugas/PR di SitasiRS. Menentukan apakah README.md (dan diagram .github/assets/*.svg bila arsitektur berubah) harus diperbarui pada commit/PR yang sama, atau dilewati dengan alasan README: N/A. Gunakan sebelum menutup tugas apa pun di repo ini."
 license: MIT
 metadata:
-  version: "2.4"
+  version: "2.5"
   repository: "akunaiku2-ux/Sitasi-RS"
 ---
 
@@ -23,10 +23,16 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
 
 ## Sidik jari identitas repo ini (terkunci, jangan diganti gaya lain)
 
-- **Layout Archetype:** A. Ngobrol. Prosa ditulis seperti orang menjelaskan aplikasi ini ke
-  temannya di kedai, bukan seperti dokumentasi. Fakta rinci tetap di tabel, sedangkan prosa cuma
-  jadi obrolan pembuka dan penutup tiap bagian. Bahasanya Medan, bukan surat cinta, bukan bahasa
-  makalah, dan bukan bahasa buku manual.
+- **Layout Archetype (v2.5):** A. Ngajak ngobrol. README dibuka seperti orang nyapa kawannya di
+  kedai, bukan dengan perkenalan produk. Kalimat pertama harus berupa ajakan atau sapaan, contohnya
+  `Woi cok, cak lah ko tengok ni.`, lalu masuk ke keluhan yang sama-sama pernah dialami pembaca.
+  Dilarang memulai README dengan memperkenalkan aplikasinya, dilarang menyebut nama aplikasi di
+  kalimat pembuka, dan dilarang menulis paragraf bernada promosi seperti `SitasiRS adalah solusi
+  untuk...` atau `SitasiRS hadir untuk membantu...`. Nama aplikasi baru boleh muncul setelah
+  obrolannya jalan. Judul bagian juga ditulis lisan, bukan lisan-teknis: `Gimana cara kerjanya`,
+  `Yang bisa dipake`, `Angkanya ini`, `Yang belum beres`, `Cara pakenya`, `Mau bangun sendiri`,
+  `Lisensinya`. Kalau judul bagian diganti, TOC di atas wajib ikut disinkronkan supaya jangkar
+  `#heading` tetap hidup. Fakta rinci tetap di tabel, prosa cuma jadi obrolannya.
 - **SVG Visual Motif (v2.0):** garis folio (ruling notebook), pita pembatas buku (bookmark ribbon),
   kurung field sitasi `ADDIN CSL_CITATION` yang bernapas, dan kini lima keluarga pastel. Setiap aset
   punya komposisi dan kosakata gerak sendiri, tidak ada dua aset yang berbagi kerangka. Motif itu
@@ -80,6 +86,14 @@ pribadi, dan workflow hanya menjaga kerusakan teknis, bukan selera.
 - **Voice Persona (v2.4):** kawan ngobrol Medan yang blak-blakan, tengil, dan santai, tapi paham
   isi repo. Blak-blakan 0.5 / tengil 0.3 / santai 0.2. Kalimatnya diucapkan, bukan ditulis. Yang
   penting, pola kalimatnya juga lisan, bukan cuma kosakatanya.
+
+  **Dilarang promosi (v2.5, mutlak).** Prosa tidak boleh menjual. Tidak ada pujian ke diri sendiri,
+  tidak ada `solusi`, `membantu`, `memudahkan`, `canggih`, `praktis`, `modern`, `powerful`, tidak ada
+  perkenalan fitur yang berbunyi seperti brosur. Kalau sebuah kalimat bisa dipindah ke halaman
+  penjualan tanpa ada yang aneh, kalimat itu salah. Yang benar adalah ngobrol: sebut masalahnya,
+  sebut apa yang aplikasi ini lakukan soal masalah itu, lalu berhenti. Sapaan `ko` dan `kau` dipakai
+  selang-seling. `awak` maksimal sekali dalam satu berkas, dan hanya di kalimat yang memang
+  bercerita tentang diri.
 
   **Jangan jadi buku manual (v2.4, mutlak).** Ini kesalahan yang paling sering lolos. Menjelaskan
   isi aplikasi dengan rapi justru bikin nadanya balik formal, walaupun kosakatanya sudah Medan.
@@ -435,6 +449,8 @@ benda nyata di repo ini, kalimat itu gugur.
 
 ### DO / DON'T suara repo ini
 
+- DO: `Woi cok, cak lah ko tengok ni.` (kalimat pertama README, ajakan, bukan perkenalan produk)
+- DON'T: `SitasiRS adalah aplikasi manajemen referensi yang membantu kamu menyusun sitasi dengan mudah.` (promosi, perkenalan produk, `kamu`)
 - DO: `Kalo nulis skripsi, yang bikin palak itu bukan kalimatnya. Sitasi disuruh ganti gaya. Daftar pustaka disuruh urut ulang. Terus tiba-tiba ada satu jurnal yang udah lupa kapan terakhir dibaca. Nah, itu.`
 - DO: `Dicek satu-satu? Litak, ko.` (satu kata berdiri sendiri, sapaan `ko` di ujung, godaan situasi yang semua orang kenal)
 - DO: `Pakeknya gausa ribet-ribet. Buka Word, tekan Alt+M, cari referensinya, Enter.`

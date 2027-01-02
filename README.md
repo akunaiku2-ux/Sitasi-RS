@@ -8,13 +8,13 @@
 
 <p align="center">
   <a href="https://github.com/akunaiku2-ux/Sitasi-RS/releases">Unduh</a> ·
-  <a href="#arsitektur">Arsitektur</a> ·
-  <a href="#kemampuan">Kemampuan</a> ·
-  <a href="#spesifikasi-dan-posisi-keamanan">Spesifikasi</a> ·
-  <a href="#batas-yang-diakui">Batas</a> ·
-  <a href="#mulai-menggunakan">Mulai</a> ·
-  <a href="#membangun-dari-sumber">Bangun dari sumber</a> ·
-  <a href="#lisensi-dan-atribusi">Lisensi</a>
+  <a href="#gimana-cara-kerjanya">Cara kerjanya</a> ·
+  <a href="#yang-bisa-dipake">Yang bisa dipake</a> ·
+  <a href="#angkanya-ini">Angkanya</a> ·
+  <a href="#yang-belum-beres">Yang belum beres</a> ·
+  <a href="#cara-pakenya">Cara pakenya</a> ·
+  <a href="#mau-bangun-sendiri">Bangun sendiri</a> ·
+  <a href="#lisensinya">Lisensinya</a>
 </p>
 
 <p align="center">
@@ -25,17 +25,13 @@
   <a href="LICENSE-MIT"><img alt="Lisensi MIT atau Apache-2.0" src="https://img.shields.io/badge/Lisensi-MIT%20OR%20Apache--2.0-1A6454?style=flat-square"></a>
 </p>
 
-Kalo nulis skripsi, yang bikin palak itu bukan kalimatnya. Sitasi disuruh ganti gaya. Daftar pustaka disuruh urut ulang. Terus tiba-tiba ada satu jurnal yang udah lupa kapan terakhir dibaca. Nah, itu.
+Woi cok, cak lah ko tengok ni.
 
-Dicek satu-satu? Litak, ko.
+Ko lagi nulis skripsi, kan? Bagian sitasi yang bikin palak. Baru selesai satu gaya, disuruh ganti gaya lagi. Daftar pustaka udah rapi, terus ada satu jurnal yang ternyata salah tulis dari awal. Palak kali, bah.
 
-SitasiRS yang ngurus bagian itu. Jadi kau tinggal nulis.
+Awak pun pernah kena gitu, jadi tau rasanya.
 
-Semua catatannya nongkrong di `data/`, sebelah `SitasiRS.exe`. Isinya SQLite. Jalannya di laptop sendiri. Nggak ada akun. Nggak ada server. Nggak ada yang ngumpulin data. Mau pindah laptop? Salin foldernya, kelar.
-
-Pakeknya gausa ribet-ribet. Buka Word, tekan `Alt+M`, cari referensinya, Enter. Sitasi masuk jadi field asli, bukan gambar tempelan. Disalin ke laptop kawan pun field-nya ikut jalan. Mau ganti gaya dari APA ke IEEE? Sekali klik, beres.
-
-Kalimatnya tetap kau yang susun, bah. Ini cuma alat biar kau gak pusing-pusing ngurusin format.
+Gausa pusing. Soalnya begini, `Alt+M` di Word, cari referensinya, Enter. Sitasi masuk, kelar. Bukan gambar tempelan, tapi field asli. Disalin ke laptop kawan pun field-nya ikut jalan. Mau ganti gaya, gausa ngulang dari awal, sekali klik.
 
 <p align="center">
   <picture>
@@ -46,11 +42,11 @@ Kalimatnya tetap kau yang susun, bah. Ini cuma alat biar kau gak pusing-pusing n
 </p>
 
 > [!IMPORTANT]
-> Kubilang dulu biar kau gak salah sangka. Yang belum teruji otomatis itu Word Desktop yang beneran kebuka di layar. CI cuma nguji kompilasi COM, protokol field, dan dokumen uji. Jadi statusnya masih `needs-manual-uat`. Daftar periksa manualnya di [docs/UAT_CHECKLIST_WINDOWS_WORD.md](docs/UAT_CHECKLIST_WINDOWS_WORD.md), catatan hasilnya di Issue [#6](https://github.com/akunaiku2-ux/Sitasi-RS/issues/6).
+> Satu dulu, jan salah sangka. Yang belum teruji otomatis itu Word Desktop yang beneran kebuka di layar. CI cuma nguji kompilasi COM, protokol field, dan dokumen uji. Jadi statusnya masih `needs-manual-uat`. Daftar periksa manualnya di [docs/UAT_CHECKLIST_WINDOWS_WORD.md](docs/UAT_CHECKLIST_WINDOWS_WORD.md), catatan hasilnya di Issue [#6](https://github.com/akunaiku2-ux/Sitasi-RS/issues/6).
 
-## Arsitektur
+## Gimana cara kerjanya
 
-Jalurnya ada dua, tapi muaranya satu. Yang dari Word lewat `Alt+M`. Yang dari berkas lewat impor. Dua-duanya masuk ke `library.sqlite`, habis itu hasilnya dikirim balik ke halaman Word.
+Jalurnya ada dua. Dari Word, lewat `Alt+M`. Dari berkas, lewat impor. Dua-duanya satu muara, `library.sqlite`. Habis itu hasilnya balik lagi ke halaman Word.
 
 <p align="center">
   <picture>
@@ -60,15 +56,15 @@ Jalurnya ada dua, tapi muaranya satu. Yang dari Word lewat `Alt+M`. Yang dari be
   </picture>
 </p>
 
-Ketik `Alt+M`, sitasinya masuk ke SQLite. Kalau datanya kurang, diambilin dari PDF sama layanan daring. Habis itu `csl-engine` nyusun sesuai gaya yang kau pilih, terus dikirim balik ke Word. Jadi field `ADDIN CSL_CITATION` sama daftar pustakanya `ADDIN CSL_BIBLIOGRAPHY`. Tiap perubahan dibungkus `UndoRecord`, jadi salah ketik masih bisa `Ctrl+Z`.
+Jadi gini. Ketik `Alt+M`, sitasinya masuk. Datanya kurang? Dia sendiri yang ngambilin dari PDF sama layanan daring. `csl-engine` nyusun sesuai gaya yang ko pilih, terus dikirim balik ke Word jadi field `ADDIN CSL_CITATION` sama daftar pustaka `ADDIN CSL_BIBLIOGRAPHY`. Tiap perubahan dibungkus `UndoRecord`, jadi salah ketik masih bisa `Ctrl+Z`. Aman lah.
 
-Yang nyimpen itu satu thread latar, namanya `worker`. Barisnya ditulis satu-satu dalam satu transaksi, indeks FTS5-nya ikut. Makanya jendela nggak ngadat walau kau lagi enak-enak ngetik.
+Yang nyimpen itu satu thread latar, namanya `worker`. Ditulisnya satu-satu dalam satu transaksi, indeks FTS5-nya ikut. Makanya jendela nggak ngadat walau ko lagi enak-enak ngetik.
 
-Berkas yang baru diunduh diolah `pdf-pipeline`. Teksnya dibaca, DOI sama metadata XMP-nya diambil, nama filenya dirapiin, baru masuk `data/`. Perlakuan buat ketikan Word dan berkas impor sama aja, nggak ada jalur yang dibedain.
+Berkas yang baru masuk diolah `pdf-pipeline`. Teksnya dibaca, DOI sama metadata XMP-nya diambil, nama filenya dirapiin, baru masuk `data/`. Ketikan Word sama berkas impor diperlakukan sama aja, nggak ada yang dibedain.
 
-## Kemampuan
+## Yang bisa dipake
 
-Ini daftar yang bisa dipake. Nggak semuanya kepake di satu skripsi, ya. Tapi kalau butuh, tinggal pake.
+Nih yang bisa dipake. Nggak semuanya kepake di satu skripsi, ya. Tapi kalau butuh, tinggal pake.
 
 | Bidang | Isi |
 | --- | --- |
@@ -80,7 +76,7 @@ Ini daftar yang bisa dipake. Nggak semuanya kepake di satu skripsi, ya. Tapi kal
 | Pemeriksaan pustaka | Deteksi duplikat dengan penggabungan, peringatan retraksi dari data Retraction Watch, dan audit dokumen `.docx` yang melaporkan field sitasi yang ditemukan. |
 | Antarmuka | Tema Terang, Gelap, dan Kertas Sepia dengan palet *Naskah* di `crates/desktop-ui/src/theme.rs`. Bahasa Indonesia dan English. Baki sistem dengan penjaga satu instans. |
 
-Terus ada auditor. Kasih dia `.docx` lama, dia baca semua field di dalamnya satu-satu, terus ngasih tau mana yang masih idup. Cuma ngitung, nggak ngubah apa pun. Jadi dokumen lama aman diperiksa, dan hasilnya bisa dicek ulang.
+Terus ada auditor. Kasih dia `.docx` lama, dibacanya semua field satu-satu, terus dia ngasih tau mana yang masih idup. Cuma ngitung, nggak ngubah apa pun. Jadi dokumen lama aman, hasilnya juga bisa dicek ulang.
 
 <p align="center">
   <picture>
@@ -90,11 +86,11 @@ Terus ada auditor. Kasih dia `.docx` lama, dia baca semua field di dalamnya satu
   </picture>
 </p>
 
-Satu lagi yang sering kelewat. Ada artikel yang ternyata udah ditarik penerbitnya, tapi masih disitasi. Datanya dari Retraction Watch, lalu muncul lencana di pemilih sitasi. Ketahuan sebelum kalimatnya kekirim, dan masih sempat diganti.
+Satu lagi, ini sering kelewat. Ada artikel yang ternyata udah ditarik penerbitnya, tapi masih disitasi. Datanya dari Retraction Watch, terus muncul lencana di pemilih sitasi. Jadi ketahuan sebelum kalimatnya kekirim. Masih sempat diganti.
 
 Ketahuan dari aplikasinya sendiri lebih enak daripada ketahuan penguji sidang, bah.
 
-Gaya sitasi milih sekali aja. Setelah itu `csl-engine` yang pegang, mau APA, IEEE, Vancouver, atau Chicago. Satu dokumen nggak bakal campur-campur gaya.
+Gaya sitasi milih sekali aja. Setelah itu `csl-engine` yang pegang, mau APA, IEEE, Vancouver, atau Chicago. Satu dokumen nggak bakal campur-campur.
 
 <p align="center">
   <picture>
@@ -104,9 +100,9 @@ Gaya sitasi milih sekali aja. Setelah itu `csl-engine` yang pegang, mau APA, IEE
   </picture>
 </p>
 
-## Spesifikasi dan posisi keamanan
+## Angkanya ini
 
-Isinya angka semua, dan semuanya bisa dicek di repo. Kalau ada yang nggak cocok dengan yang kau alami, lempar aja ke Issue. Nggak usah sungkan.
+Isinya angka semua. Semuanya bisa dicek di repo, gausa percaya gitu aja. Kalau ada yang nggak cocok sama yang ko alami, lempar aja ke Issue. Nggak usah sungkan.
 
 | Aspek | Nilai terverifikasi |
 | --- | --- |
@@ -121,7 +117,7 @@ Isinya angka semua, dan semuanya bisa dicek di repo. Kalau ada yang nggak cocok 
 | Kualitas kode | Tanpa `.unwrap()`/`panic!` di jalur berkas, PDF, XML, HTTP, SQL, dan COM menurut aturan `AGENTS.md`. CI menjalankan `cargo fmt --check`, Clippy `-D warnings`, `cargo deny check`, dan pemeriksaan Rust-only. |
 | Pelaporan kerentanan | Lihat [SECURITY.md](SECURITY.md). |
 
-Semuanya naro di satu folder. Pustaka, PDF, pengaturan, catatan pemeriksaan, nggak ada yang nyempil di luar. Pindahin foldernya, ikut pindah semua. Simpel, ko.
+Semuanya naro di satu folder. Pustaka, PDF, pengaturan, catatan pemeriksaan, nggak ada yang nyempil di luar. Pindahin foldernya, ikut pindah semua. Gitu aja.
 
 <p align="center">
   <picture>
@@ -131,9 +127,9 @@ Semuanya naro di satu folder. Pustaka, PDF, pengaturan, catatan pemeriksaan, ngg
   </picture>
 </p>
 
-## Batas yang diakui
+## Yang belum beres
 
-Yang belum beres jangan dibiarin ngumpet. Ini daftarnya, biar kau tau batasnya sebelum mulai.
+Yang belum beres jangan dibiarin ngumpet. Ini daftarnya, biar ko tau batasnya sebelum mulai.
 
 | Batas | Sejauh mana |
 | --- | --- |
@@ -144,30 +140,30 @@ Yang belum beres jangan dibiarin ngumpet. Ini daftarnya, biar kau tau batasnya s
 | Data bersama | Satu folder data untuk satu pengguna. Tidak ada sinkronisasi ke awan, tidak ada penyuntingan bersama, dan tidak ada telemetri yang mengintip. |
 | Pratinjau PDF | PDFium menempel statis di dalam biner. Unduhan hanya dari sumber akses terbuka yang legal, tanpa menembus halaman login siapa pun. |
 
-## Mulai menggunakan
+## Cara pakenya
 
-Dari nol sampai kepake. Empat langkah, nggak ada yang ribet.
+Dari nol sampai kepake. Empat langkah, gausa ribet.
 
-Rilisnya bentuknya `.zip` portabel, isi enam berkas datar. Isinya `SitasiRS.exe`, `PORTABLE_MODE.txt`, `README_PORTABLE.txt`, `THIRD_PARTY_NOTICES.md`, `LICENSE-MIT`, sama `LICENSE-APACHE`. PDFium nempel di dalam biner, jadi nggak ada `pdfium.dll` yang harus kau taruh terpisah.
+Rilisnya bentuknya `.zip` portabel, isi enam berkas datar. Ada `SitasiRS.exe`, `PORTABLE_MODE.txt`, `README_PORTABLE.txt`, `THIRD_PARTY_NOTICES.md`, `LICENSE-MIT`, sama `LICENSE-APACHE`. PDFium nempel di dalam biner, jadi gausa naruh `pdfium.dll` terpisah.
 
-1. Unduh `SitasiRS-v<versi>-windows-x64-portable.zip` dan `SHA256SUMS.txt` dari [GitHub Releases](https://github.com/akunaiku2-ux/Sitasi-RS/releases).
-2. Jalanin ini di PowerShell, terus cocokkan hasilnya sama isi `SHA256SUMS.txt`.
+1. Unduh `SitasiRS-v<versi>-windows-x64-portable.zip` sama `SHA256SUMS.txt` dari [GitHub Releases](https://github.com/akunaiku2-ux/Sitasi-RS/releases).
+2. Jalanin ini di PowerShell, cocokkan sama isi `SHA256SUMS.txt`.
 
    ```powershell
    (Get-FileHash ./SitasiRS-v<versi>-windows-x64-portable.zip -Algorithm SHA256).Hash.ToLower()
    Get-Content ./SHA256SUMS.txt
    ```
 
-3. Ekstrak ke folder mana aja. Mau di drive D atau di flashdisk juga boleh.
-4. Klik dua kali `SitasiRS.exe`. Folder `data/` dibikin di sampingnya karena `PORTABLE_MODE.txt` aktif.
+3. Ekstrak ke folder mana aja. Di drive D boleh, di flashdisk juga boleh.
+4. Klik dua kali `SitasiRS.exe`. Folder `data/` dibikin sendiri di sampingnya, soalnya `PORTABLE_MODE.txt` aktif.
 
-Binernya belum ditandatangani sertifikat komersial, makanya SmartScreen bakal protes. Kalau hash-nya udah cocok, klik **More info**, lanjut **Run anyway**. Aman lah.
+Binernya belum ditandatangani sertifikat komersial, makanya SmartScreen bakal protes. Kalau hash-nya udah cocok, klik **More info**, lanjut **Run anyway**. Jangan cemen, tinggal jalan.
 
 Nambah referensi gampang. Tempel DOI, PMID, ISBN, arXiv ID, atau judul ke kolom Tambah Cepat. Bisa juga seret PDF ke jendelanya, atau impor `.bib` dan kawan-kawan lewat menu Berkas.
 
-Habis itu buka Word, tekan `Alt+M`, cari, Enter. Kalau mau aman, cadangkan lewat Berkas lalu Cadangkan Pustaka (JSON). Gak usah diulang-ulang, sekali aja.
+Habis itu buka Word, tekan `Alt+M`, cari, Enter. Kalau mau aman, cadangkan lewat Berkas lalu Cadangkan Pustaka (JSON). Sekali aja, gausa diulang-ulang.
 
-### Pintasan keyboard
+### Tombol cepat
 
 | Pintasan | Fungsi |
 | --- | --- |
@@ -178,9 +174,9 @@ Habis itu buka Word, tekan `Alt+M`, cari, Enter. Kalau mau aman, cadangkan lewat
 | `Ctrl+,` | Buka Pengaturan |
 | `Delete` | Pindahkan referensi terpilih ke Sampah |
 
-## Membangun dari sumber
+## Mau bangun sendiri
 
-Kalo mau bangun sendiri, ini caranya. Nggak ada langkah rahasia, perintahnya persis sama dengan yang dipakai CI.
+Mau bangun sendiri? Silakan. Nggak ada langkah rahasia, perintahnya persis sama dengan yang dipakai CI.
 
 Butuhnya toolchain Rust stabil edition 2024 sama pustaka statis PDFium buat Windows. Versi dan checksum PDFium-nya dikunci di `.github/workflows/release-windows.yml`. `chromium/8196` buat Windows, `chromium/8206` buat pengujian inti di Linux. Taruh pustaka itu di folder `pdfium-lib`, baru jalanin perintah ini dari PowerShell.
 
@@ -192,7 +188,7 @@ cargo build --release --package sitasirs-desktop-ui --target x86_64-pc-windows-m
 .\target\x86_64-pc-windows-msvc\release\SitasiRS.exe --self-check
 ```
 
-Kalo mau ngecek sendiri, ini yang dijalankan CI, persis sama.
+Nggak percaya? Cek sendiri. Ini yang dijalankan CI, persis sama.
 
 ```bash
 cargo fmt --all -- --check
@@ -205,7 +201,7 @@ cargo clippy --workspace --exclude sitasirs-word-bridge-win --exclude sitasirs-d
 cargo test --workspace --target x86_64-pc-windows-msvc
 ```
 
-Ada juga beberapa mode lain. `--data-dir <folder>` buat nentuin lokasi data. `-V` sama aja dengan `--version`. `--self-check` nulis `self-check-report.txt` tanpa buka jendela.
+Ada beberapa mode lain juga. `--data-dir <folder>` buat nentuin lokasi data. `-V` sama aja dengan `--version`. `--self-check` nulis `self-check-report.txt` tanpa buka jendela.
 
 <details>
 <summary>Struktur repositori</summary>
@@ -225,7 +221,7 @@ Ada juga beberapa mode lain. `--data-dir <folder>` buat nentuin lokasi data. `-V
 | `crates/desktop-ui` | Aplikasi `SitasiRS.exe`, antarmuka egui, baki sistem, dan CLI |
 | `tools/verify_rust_only` | Pemeriksaan repositori tetap Rust saja |
 
-Dokumen lain ada di [docs/STATE.md](docs/STATE.md), [docs/PROGRESS.md](docs/PROGRESS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [AUDIT_CHECKLIST.md](AUDIT_CHECKLIST.md) buat status tiap temuan audit sekaligus bukti run CI-nya, dan [CHANGELOG.md](CHANGELOG.md). Itu semua buat yang mau ngoprek lebih jauh.
+Dokumen lain ada di [docs/STATE.md](docs/STATE.md), [docs/PROGRESS.md](docs/PROGRESS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [AUDIT_CHECKLIST.md](AUDIT_CHECKLIST.md) buat status tiap temuan audit sekaligus bukti run CI-nya, dan [CHANGELOG.md](CHANGELOG.md). Buat yang mau ngoprek lebih jauh, silakan.
 
 `crates/desktop-ui` dipecah per fitur (`app/`, `views_dialogs/`, `headless_ui_tests/`) supaya nggak ada satu berkas yang jadi ribuan baris. Baki sistem Windows pakai crate `windows` resmi. Nggak ada FFI bikinan sendiri.
 
@@ -234,9 +230,9 @@ Dokumen lain ada di [docs/STATE.md](docs/STATE.md), [docs/PROGRESS.md](docs/PROG
 <details>
 <summary>Kontribusi dan pengembangan</summary>
 
-Mau ngirim perubahan? Baca dulu [CONTRIBUTING.md](CONTRIBUTING.md) sama [AGENTS.md](AGENTS.md). Isi `AGENTS.md` itu aturan wajib buat siapa pun yang ngedit repo ini, termasuk agen. Kalau perubahanmu ngubah perilaku, arsitektur, perintah build, atau posisi keamanan, `README.md` wajib ikut di PR yang sama. Aturan lengkapnya ada di `.agents/skills/repo-readme/SKILL.md`, sekalian sidik jari suara repo ini.
+Mau ngirim perubahan? Baca dulu [CONTRIBUTING.md](CONTRIBUTING.md) sama [AGENTS.md](AGENTS.md). Isi `AGENTS.md` itu aturan wajib buat siapa pun yang ngedit repo ini, termasuk agen. Kalau perubahanmu ngubah perilaku, arsitektur, perintah build, atau posisi keamanan, `README.md` wajib ikut di PR yang sama. Aturan lengkapnya ada di `.agents/skills/repo-readme/SKILL.md`.
 
-Kelen yang ngoprek repo ini, jaga suaranya. Jangan dibalikin ke bahasa kaku. Udah, segitu aja.
+Kelen yang ngoprek repo ini, jaga suaranya. Jan dibalikin ke bahasa kaku. Udah, gitu aja.
 
 </details>
 
@@ -244,13 +240,13 @@ Kelen yang ngoprek repo ini, jaga suaranya. Jangan dibalikin ke bahasa kaku. Uda
 <summary>Pertanyaan umum dan batasan jujur</summary>
 
 **Word asli udah teruji otomatis?**
-Belum. CI cuma ngecek antarmuka headless, protokol field, dan dokumen uji. Yang visual di Word Desktop masih UAT manual. Daftar periksanya di `docs/UAT_CHECKLIST_WINDOWS_WORD.md`, catatannya di Issue #6.
+Belum, jangan berharap dulu. CI cuma ngecek antarmuka headless, protokol field, dan dokumen uji. Yang visual di Word Desktop masih UAT manual. Daftar periksanya di `docs/UAT_CHECKLIST_WINDOWS_WORD.md`, catatannya di Issue #6.
 
 **Aplikasinya ngirim data ke internet?**
-Cuma ke API metadata publik yang diminta, plus unduhan PDF akses terbuka. Telemetri nggak ada sama sekali. Nggak ada yang ngintip dari balik layar.
+Cuma ke API metadata publik yang diminta, plus unduhan PDF akses terbuka. Telemetri nggak ada sama sekali. Datamu di laptop sendiri, nggak ada yang ngintip dari balik layar.
 
 **Kenapa SmartScreen ngasih peringatan?**
-Karena binernya belum disertifikasi. Cek SHA-256 dulu, kalau cocok lanjut pakai aja.
+Karena binernya belum disertifikasi. Cek SHA-256 dulu. Cocok? Lanjut pakai aja.
 
 **Boleh nggak dibangun di luar Windows?**
 Crate intinya bisa dites di Linux, CI juga gitu. Tapi antarmuka desktop dan jembatan Word ya buat Windows MSVC.
@@ -260,8 +256,8 @@ Crate intinya bisa dites di Linux, CI juga gitu. Tapi antarmuka desktop dan jemb
 
 </details>
 
-## Lisensi dan atribusi
+## Lisensinya
 
 Lisensinya ganda, [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE). Pihak ketiga ikut dicatat. PDFium BSD-3-Clause, gaya CSL CC BY-SA 3.0, font JetBrains Mono OFL-1.1, dan SQLite domain publik. Pemberitahuan lengkapnya di [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Selamat nulis. Kalo nanti ada yang nanya angkanya dari mana, tinggal tunjuk sitasinya aja. Udah, gitu aja.
+Udah, segitu dulu. Silakan dicoba. Kalau nanti ada yang nanya angkanya dari mana, tinggal tunjuk sitasinya. Gampang kan?
