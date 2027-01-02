@@ -31,7 +31,7 @@ Ni lah yang awak pakek buat ngurus sitasi. Ko tau lah rasanya, disuruh ganti gay
 
 Awak pun pernah gitu. Makanya awak bikin ini, terus awak pakek sendiri.
 
-Jadi gini. Di Word, tekan `Alt+M`, cari referensinya, Enter. Udah, masuk. Sitasi masuk jadi field asli, bukan gambar tempelan. Jadi kalau naskahnya disalin ke laptop kawan, sitasinya ikut jalan. Mau ganti gaya sekalian? Gausa ngulang dari awal, sekali klik, beres.
+Jadi gini. Di Word, tekan `Alt+M`, cari referensinya, Enter. Udah, masuk. Sitasi masuk jadi field asli, bukan gambar tempelan. Naskahnya disalin ke laptop kawan pun, sitasinya ikut jalan. Mau ganti gaya sekalian, gausa ngulang dari awal. Sekali klik, beres.
 
 <p align="center">
   <picture>
@@ -56,7 +56,7 @@ Jalurnya ada dua. Dari Word lewat `Alt+M`, dari berkas lewat impor. Dua-duanya m
   </picture>
 </p>
 
-Ketik `Alt+M`, sitasinya masuk. Datanya kurang? Dia sendiri yang ngambilin dari PDF sama layanan daring. `csl-engine` nyusun sesuai gaya yang ko pilih, terus dikirim balik ke Word jadi field `ADDIN CSL_CITATION` sama daftar pustaka `ADDIN CSL_BIBLIOGRAPHY`. Tiap perubahan dibungkus `UndoRecord`, jadi salah ketik masih bisa `Ctrl+Z`.
+Ketik `Alt+M`, sitasinya masuk. Datanya kurang, dia sendiri yang ngambilin dari PDF sama layanan daring. `csl-engine` nyusun sesuai gaya yang ko pilih, terus dikirim balik ke Word jadi field `ADDIN CSL_CITATION` sama daftar pustaka `ADDIN CSL_BIBLIOGRAPHY`. Tiap perubahan dibungkus `UndoRecord`, jadi salah ketik masih bisa `Ctrl+Z`.
 
 Yang nyimpen satu thread latar, namanya `worker`. Ditulisnya satu-satu dalam satu transaksi, indeks FTS5-nya ikut. Makanya jendela nggak ngadat walau ko lagi enak-enak ngetik.
 
@@ -176,7 +176,7 @@ Habis itu buka Word, tekan `Alt+M`, cari, Enter. Kalau mau aman, cadangkan lewat
 
 ## Mau bangun sendiri
 
-Mau bangun sendiri? Silakan, gausa minta izin. Nggak ada langkah rahasia, perintahnya persis sama dengan yang dipakai CI.
+Mau bangun sendiri, silakan. Gausa minta izin. Nggak ada langkah rahasia, perintahnya persis sama dengan yang dipakai CI.
 
 Yang butuh disiapin, toolchain Rust stabil edition 2024 sama pustaka statis PDFium buat Windows. Versi dan checksum PDFium-nya dikunci di `.github/workflows/release-windows.yml`. `chromium/8196` buat Windows, `chromium/8206` buat pengujian inti di Linux. Taruh pustaka itu di folder `pdfium-lib`, baru jalanin perintah ini dari PowerShell.
 
@@ -230,7 +230,7 @@ Dokumen lain ada di [docs/STATE.md](docs/STATE.md), [docs/PROGRESS.md](docs/PROG
 <details>
 <summary>Kontribusi dan pengembangan</summary>
 
-Mau ngirim perubahan? Baca dulu [CONTRIBUTING.md](CONTRIBUTING.md) sama [AGENTS.md](AGENTS.md). Isi `AGENTS.md` itu aturan wajib buat siapa pun yang ngedit repo ini, termasuk agen. Kalau perubahanmu ngubah perilaku, arsitektur, perintah build, atau posisi keamanan, `README.md` wajib ikut di PR yang sama. Aturan lengkapnya ada di `.agents/skills/repo-readme/SKILL.md`.
+Kalau mau ngirim perubahan, baca dulu [CONTRIBUTING.md](CONTRIBUTING.md) sama [AGENTS.md](AGENTS.md). Isi `AGENTS.md` itu aturan wajib buat siapa pun yang ngedit repo ini, termasuk agen. Kalau perubahanmu ngubah perilaku, arsitektur, perintah build, atau posisi keamanan, `README.md` wajib ikut di PR yang sama. Aturan lengkapnya ada di `.agents/skills/repo-readme/SKILL.md`.
 
 Kelen yang ngoprek repo ini, baca dulu `.agents/skills/repo-readme/SKILL.md`. Aturan soal suara ada di situ semua. Jan dibalikin ke bahasa kaku, ya.
 
@@ -262,4 +262,4 @@ Lisensinya ganda, [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE). Pihak keti
 
 Udah, segitu dulu. Coba dulu, kalau ada yang aneh bilang aja, awak masih ngoprek ini.
 
-Kalau nanti ada yang nanya angkanya dari mana, tinggal tunjuk sitasinya. Gampang, kan?
+Kalau nanti ada yang nanya angkanya dari mana, tinggal tunjuk sitasinya.
